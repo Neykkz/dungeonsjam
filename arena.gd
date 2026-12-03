@@ -1,8 +1,8 @@
 extends Node2D
 
-const FLOOR := Rect2(16, 20, 288, 144)
-const LEFT_DOOR := Rect2(56, 20, 24, 12)
-const RIGHT_DOOR := Rect2(240, 20, 24, 12)
+const FLOOR := Rect2(16, 34, 288, 130)
+const LEFT_DOOR := Rect2(56, 34, 24, 10)
+const RIGHT_DOOR := Rect2(240, 34, 24, 10)
 const SPEED := 100.0
 const ATTACK_RANGE := 22.0
 
@@ -13,7 +13,6 @@ var enemy := Vector2(160, 80)
 var enemy_alive := true
 var depth := 1
 var attack_flash := 0.0
-var room_color := Color("#332f43")
 
 
 func _ready() -> void:
@@ -46,23 +45,19 @@ func enter_room(right: bool) -> void:
 	depth += 1
 	player = Vector2(160, 138)
 	enemy = Vector2(224, 72) if right else Vector2(96, 72)
-	room_color = Color("#3b2b36") if right else Color("#263946")
+	$DungeonRoom.route = 2 if right else 1
 	enemy_alive = true
 	update_status()
 
 
 func update_status() -> void:
+	$DungeonRoom.cleared = not enemy_alive
+	$DungeonRoom.queue_redraw()
 	var instruction := "Arrows: move   Space: attack" if enemy_alive else "Cleared   Choose a door: left or right"
 	status.text = "Room %d    |    %s" % [depth, instruction]
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 320, 180), Color("#151421"))
-	draw_rect(FLOOR, room_color)
-	draw_rect(FLOOR, Color("#69637c"), false, 1.0)
-	var door_color := Color("#65556a") if enemy_alive else Color("#77d6a5")
-	draw_rect(LEFT_DOOR, door_color)
-	draw_rect(RIGHT_DOOR, door_color)
 	if enemy_alive:
 		draw_rect(Rect2(enemy.round() - Vector2(5, 5), Vector2(10, 10)), Color("#f06b75"))
 	if attack_flash > 0.0:
