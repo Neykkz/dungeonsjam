@@ -18,6 +18,10 @@ config/name="Dungeons Jam"
 run/main_scene="res://arena.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+GameState="*res://game_state.gd"
+
 [display]
 
 window/size/viewport_width=960
@@ -25,6 +29,17 @@ window/size/viewport_height=540
 window/size/window_width_override=1920
 window/size/window_height_override=1080
 window/stretch/mode="viewport"
+
+[dotnet]
+
+project/assembly_name="Dungeons Jam"
+
+[input]
+
+interact={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69)]
+}
 
 [rendering]
 

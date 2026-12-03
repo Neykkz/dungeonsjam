@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/slash_effect.gd" id="1"]
+[ext_resource type="Script" path="res://components/area_splash_component.gd" id="2"]
+
+[node name="PanSlashEffect" type="Node2D"]
+z_index = 2
+script = ExtResource("1")
+radius = 26.0
+duration = 0.32
+knockback_force = 220.0
+arc_color = Color(1, 0.72156864, 0.23921569, 1)
+inner_arc_color = Color(1, 1, 1, 0.8)
+
+[node name="AreaSplashComponent" type="Node2D" parent="."]
+script = ExtResource("2")
+radius = 26.0
+damage = 50.0
+knockback_force = 220.0
+collision_mask = 4

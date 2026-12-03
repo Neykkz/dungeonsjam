@@ -1,63 +1,66 @@
-[gd_scene load_steps=8 format=3 uid="uid://cw2bfj6dyg40n"]
+[gd_scene format=3 uid="uid://cw2bfj6dyg40n"]
 
 [ext_resource type="Script" uid="uid://cdbt0neol1ecd" path="res://arena.gd" id="1"]
-[ext_resource type="Script" path="res://dungeon_room.gd" id="2"]
-
+[ext_resource type="Script" uid="uid://cuncjyndkjaqj" path="res://dungeon_room.gd" id="2"]
 [ext_resource type="PackedScene" path="res://entities/hero.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://entities/slime.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://entities/barrel.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://entities/brazier.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://entities/wall_torch.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://entities/guide.tscn" id="8"]
+[ext_resource type="Script" path="res://ui/player_hud.gd" id="9"]
 
 [node name="Arena" type="Node2D" unique_id=575213715]
 scale = Vector2(3, 3)
 script = ExtResource("1")
 
-[node name="DungeonRoom" type="Node2D" parent="."]
+[node name="DungeonRoom" type="Node2D" parent="." unique_id=1768125153]
 z_index = -1
 script = ExtResource("2")
 
-[node name="Props" type="Node2D" parent="DungeonRoom"]
+[node name="Props" type="Node2D" parent="DungeonRoom" unique_id=45872532]
 
-[node name="ClosedBarrel" parent="DungeonRoom/Props" instance=ExtResource("5")]
-position = Vector2(27.5, 49.5)
+[node name="ClosedBarrel" parent="DungeonRoom/Props" unique_id=826559357 instance=ExtResource("5")]
+position = Vector2(76, 75)
 
-[node name="OpenBarrel" parent="DungeonRoom/Props" instance=ExtResource("5")]
-position = Vector2(292.5, 50)
+[node name="OpenBarrel" parent="DungeonRoom/Props" unique_id=322351027 instance=ExtResource("5")]
+position = Vector2(244, 75)
 opened = true
 
-[node name="LeftBrazier" parent="DungeonRoom/Props" instance=ExtResource("6")]
-position = Vector2(27, 144)
+[node name="LeftBrazier" parent="DungeonRoom/Props" unique_id=700949576 instance=ExtResource("6")]
+position = Vector2(72, 132)
 
-[node name="RightBrazier" parent="DungeonRoom/Props" instance=ExtResource("6")]
-position = Vector2(293, 144)
+[node name="RightBrazier" parent="DungeonRoom/Props" unique_id=209043514 instance=ExtResource("6")]
+position = Vector2(248, 132)
 
-[node name="WallTorches" type="Node2D" parent="DungeonRoom"]
+[node name="WallTorches" type="Node2D" parent="DungeonRoom" unique_id=2141391786]
 
-[node name="Torch1" parent="DungeonRoom/WallTorches" instance=ExtResource("7")]
-position = Vector2(47, 28)
+[node name="Torch1" parent="DungeonRoom/WallTorches" unique_id=1191984691 instance=ExtResource("7")]
+position = Vector2(139, 46.2)
 
-[node name="Torch2" parent="DungeonRoom/WallTorches" instance=ExtResource("7")]
-position = Vector2(89, 28)
+[node name="Torch2" parent="DungeonRoom/WallTorches" unique_id=149735228 instance=ExtResource("7")]
+position = Vector2(181, 46.2)
 
-[node name="Torch3" parent="DungeonRoom/WallTorches" instance=ExtResource("7")]
-position = Vector2(231, 28)
+[node name="Enemies" type="Node2D" parent="." unique_id=1061912583]
 
-[node name="Torch4" parent="DungeonRoom/WallTorches" instance=ExtResource("7")]
-position = Vector2(273, 28)
+[node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Guide" parent="." unique_id=1878598873 node_paths=PackedStringArray("hero") instance=ExtResource("8")]
+position = Vector2(95.66667, 144)
+hero = NodePath("../Hero")
 
-[node name="Slime" parent="Enemies" instance=ExtResource("4")]
-position = Vector2(160, 80)
-
-[node name="Hero" parent="." instance=ExtResource("3")]
-position = Vector2(160, 138)
-movement_bounds = Rect2(20, 38, 280, 122)
+[node name="Hero" parent="." unique_id=723304168 instance=ExtResource("3")]
+position = Vector2(166, 114)
 
 [node name="Status" type="Label" parent="." unique_id=770843357]
 z_index = 1
-offset_left = 16.0
+offset_left = 128.0
+offset_top = 9.0
 offset_right = 304.0
-offset_bottom = 16.0
+offset_bottom = 23.0
 theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
+
+[node name="PlayerHUD" type="Node2D" parent="." node_paths=PackedStringArray("hero")]
+z_index = 2
+script = ExtResource("9")
+hero = NodePath("../Hero")
