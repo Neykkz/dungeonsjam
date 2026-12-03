@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/items/coins.png" id="1"]
+[ext_resource type="Script" path="res://loot_item.gd" id="2"]
+
+[node name="CoinPile" type="Node2D"]
+z_index = -1
+script = ExtResource("2")
+item_id = "coins"
+item_name = "Coins"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1")
+scale = Vector2(0.045, 0.045)

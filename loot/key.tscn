@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/items/key.png" id="1"]
+[ext_resource type="Script" path="res://loot_item.gd" id="2"]
+
+[node name="Key" type="Node2D"]
+z_index = -1
+script = ExtResource("2")
+item_id = "key"
+item_name = "Key"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("1")
+scale = Vector2(0.045, 0.045)

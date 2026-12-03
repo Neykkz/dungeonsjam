@@ -1,0 +1,78 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://chest_random.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/chest_closed.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/items/chest_open.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/items/d20.png" id="4"]
+[ext_resource type="PackedScene" path="res://loot/coins.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://loot/key.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://loot/gem.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://loot/wooden_sword.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://loot/pizza.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://loot/frying_pan.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://loot/guitar.tscn" id="11"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_chest"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2")
+}],
+"loop": false,
+"name": &"closed",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": false,
+"name": &"open",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chest"]
+size = Vector2(24, 18)
+
+[node name="Chest" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+z_index = 1
+script = ExtResource("1")
+common_loot = Array[PackedScene]([ExtResource("5")])
+rare_loot = Array[PackedScene]([ExtResource("6"), ExtResource("5")])
+epic_loot = Array[PackedScene]([ExtResource("7")])
+legendary_loot = Array[PackedScene]([ExtResource("8"), ExtResource("7")])
+weapon_loot = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
+
+[node name="ChestSprite" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.06, 0.06)
+sprite_frames = SubResource("SpriteFrames_chest")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 3)
+shape = SubResource("RectangleShape2D_chest")
+
+[node name="DiceVisual" type="Node2D" parent="."]
+visible = false
+z_index = 10
+position = Vector2(0, -6)
+
+[node name="DiceSprite" type="Sprite2D" parent="DiceVisual"]
+texture = ExtResource("4")
+
+[node name="RollLabel" type="Label" parent="DiceVisual"]
+offset_left = -8.0
+offset_top = -8.0
+offset_right = 8.0
+offset_bottom = 8.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 1
+theme_override_font_sizes/font_size = 8
+text = "20"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LootSpawnPoint" type="Marker2D" parent="."]
+position = Vector2(0, 10)

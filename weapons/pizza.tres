@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://weapons/pizza_projectile.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/items/pizza.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pizza"
+display_name = "Pizza"
+damage = 35.0
+cooldown = 0.45
+attack_scene = ExtResource("2")
+hand_texture = ExtResource("3")
+hand_scale = Vector2(0.55, 0.55)
+hand_offset = Vector2(0, 0)
+hide_hand_while_active = true
