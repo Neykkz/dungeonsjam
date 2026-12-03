@@ -38,10 +38,16 @@ const TORCH_FLAME_HEIGHT := 76.0
 const BRAZIER_FLAME_HEIGHT := 60.0
 const CLOSED_BARREL_RECT := Rect2(22, 43, 11, 13)
 const OPEN_BARREL_RECT := Rect2(287, 44, 11, 12)
-const BRAZIER_CENTERS := [27, 293]
+const BARREL_SLOTS := [
+	Vector2(25, 69), Vector2(284, 70), Vector2(32, 122), Vector2(277, 122),
+	Vector2(100, 111), Vector2(209, 110), Vector2(146, 51), Vector2(172, 51),
+]
 
 var cleared := false
 var route := 0
+var floor_seed := 821
+var barrel_layout: Array[Rect2] = [CLOSED_BARREL_RECT, OPEN_BARREL_RECT]
+var braziers: Array[Vector2] = [Vector2(27, 144), Vector2(293, 144)]
 var intact_barrels: Array[Rect2] = [CLOSED_BARREL_RECT, OPEN_BARREL_RECT]
 var flame_time := 0.0
 
@@ -55,9 +61,9 @@ func _process(delta: float) -> void:
 
 func get_obstacle_bounds() -> Array[Rect2]:
 	var bounds := intact_barrels.duplicate()
-	for x in BRAZIER_CENTERS:
+	for center in braziers:
 		# Only the stone base blocks movement.
-		bounds.append(Rect2(x - 5, 148, 10, 6))
+		bounds.append(Rect2(center + Vector2(-5, 4), Vector2(10, 6)))
 	return bounds
 
 
@@ -66,14 +72,23 @@ func break_barrel(barrel: Rect2) -> void:
 	queue_redraw()
 
 
-func reset_barrels() -> void:
-	intact_barrels.assign([CLOSED_BARREL_RECT, OPEN_BARREL_RECT])
+func generate_furnishings(random: RandomNumberGenerator, right: bool) -> void:
+	route = 2 if right else 1
+	floor_seed = random.randi()
+	braziers.assign([Vector2(96, 53), Vector2(232, 143)] if right else [Vector2(224, 53), Vector2(88, 143)])
+	var slots := BARREL_SLOTS.duplicate()
+	barrel_layout.clear()
+	for index in range(random.randi_range(3, 5)):
+		var slot: Vector2 = slots.pop_at(random.randi_range(0, slots.size() - 1))
+		var size := CLOSED_BARREL_RECT.size if index % 2 == 0 else OPEN_BARREL_RECT.size
+		barrel_layout.append(Rect2(slot, size))
+	intact_barrels.assign(barrel_layout)
 
 
 func draw_floor() -> void:
 	draw_rect(FLOOR, Color("#27283a"))
 	var random := RandomNumberGenerator.new()
-	random.seed = 821 + route
+	random.seed = floor_seed
 	# Stone patches are clustered; the seeded layout stays put when doors open.
 	var left_patch := Vector2(4, 3 + route % 2)
 	var right_patch := Vector2(13, 5 - route % 2)
@@ -169,11 +184,12 @@ func draw_barrel(texture: Texture2D, bounds: Rect2) -> void:
 
 
 func draw_perimeter_props() -> void:
-	draw_barrel(CLOSED_BARREL, CLOSED_BARREL_RECT)
-	draw_barrel(OPEN_BARREL, OPEN_BARREL_RECT)
-	for x in BRAZIER_CENTERS:
-		draw_glow(Vector2(x, 144), 21.0, 0.21)
-		draw_flickering_flame(BRAZIERS, Rect2(x - 6, 138, 12, 16), BRAZIER, BRAZIER_FLAME_HEIGHT, float(x) * 0.13, Color("#e0c9be"))
+	for index in range(barrel_layout.size()):
+		var texture := CLOSED_BARREL if index % 2 == 0 else OPEN_BARREL
+		draw_barrel(texture, barrel_layout[index])
+	for center in braziers:
+		draw_glow(center, 21.0, 0.21)
+		draw_flickering_flame(BRAZIERS, Rect2(center - Vector2(6, 6), Vector2(12, 16)), BRAZIER, BRAZIER_FLAME_HEIGHT, center.x * 0.13, Color("#e0c9be"))
 
 
 func _draw() -> void:

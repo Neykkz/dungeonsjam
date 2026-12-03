@@ -23,16 +23,28 @@ const SLIME_CRAWL_REGIONS := [
 	Rect2(532, 644, 462, 300),
 ]
 
+const PLAYER_SPAWN := Vector2(160, 138)
+const LEFT_SPAWNS := [Vector2(56, 79), Vector2(112, 91), Vector2(73, 117), Vector2(125, 58)]
+const RIGHT_SPAWNS := [Vector2(264, 79), Vector2(208, 91), Vector2(247, 117), Vector2(195, 58)]
+
+
+class SlimeState:
+	var position: Vector2
+	var velocity := Vector2.ZERO
+	var facing_x := 1.0
+	var phase := 0.0
+	var squash := 0.0
+
+	func _init(spawn: Vector2) -> void:
+		position = spawn
+
+
 @onready var status: Label = $Status
 @onready var dungeon_room = $DungeonRoom
 
-var player := Vector2(160, 138)
-var enemy := Vector2(160, 80)
-var enemy_alive := true
-var slime_velocity := Vector2.ZERO
-var slime_facing_x := 1.0
-var slime_phase := 0.0
-var slime_squash := 0.0
+var random := RandomNumberGenerator.new()
+var player := PLAYER_SPAWN
+var enemies: Array[SlimeState] = []
 var depth := 1
 var attack_cooldown := 0.0
 var attack_timer := 0.0
@@ -40,6 +52,8 @@ var facing := Vector2.RIGHT
 
 
 func _ready() -> void:
+	random.randomize()
+	enemies.append(SlimeState.new(Vector2(160, 80)))
 	update_status()
 
 
@@ -49,12 +63,12 @@ func _physics_process(delta: float) -> void:
 		facing = direction.normalized()
 	var obstacles: Array[Rect2] = dungeon_room.get_obstacle_bounds()
 	player = move_on_floor(player, direction * SPEED * delta, obstacles)
-	if enemy_alive:
-		move_slime(delta, obstacles)
+	for slime in enemies:
+		move_slime(slime, delta, obstacles)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	attack_timer = maxf(0.0, attack_timer - delta)
 
-	if not enemy_alive:
+	if enemies.is_empty():
 		if LEFT_DOOR.has_point(player):
 			enter_room(false)
 		elif RIGHT_DOOR.has_point(player):
@@ -62,21 +76,27 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func move_slime(delta: float, obstacles: Array[Rect2]) -> void:
-	var toward_player := player - enemy
+func move_slime(slime: SlimeState, delta: float, obstacles: Array[Rect2]) -> void:
+	var toward_player := player - slime.position
 	if absf(toward_player.x) > 1.5:
-		slime_facing_x = signf(toward_player.x)
+		slime.facing_x = signf(toward_player.x)
 	var available := maxf(0.0, toward_player.length() - SLIME_STOP_DISTANCE)
 	var approach := minf(1.0, available / SLIME_SLOWDOWN_DISTANCE)
 	var desired_velocity := toward_player.normalized() * SLIME_SPEED * approach
-	slime_velocity = slime_velocity.move_toward(desired_velocity, SLIME_ACCELERATION * delta)
-	var motion := (slime_velocity * delta).limit_length(available)
-	var next := move_on_floor(enemy, motion, obstacles)
-	var moved := enemy.distance_to(next)
-	enemy = next
-	slime_phase = fposmod(slime_phase + moved * TAU / 20.0, TAU)
+	# Give the slimes enough room to remain individually visible.
+	for other in enemies:
+		var offset := slime.position - other.position
+		var distance := offset.length()
+		if other != slime and distance > 0.01 and distance < 18.0:
+			desired_velocity += offset.normalized() * (18.0 - distance) * 0.7
+	slime.velocity = slime.velocity.move_toward(desired_velocity, SLIME_ACCELERATION * delta)
+	var motion := (slime.velocity * delta).limit_length(available)
+	var next := move_on_floor(slime.position, motion, obstacles)
+	var moved := slime.position.distance_to(next)
+	slime.position = next
+	slime.phase = fposmod(slime.phase + moved * TAU / 20.0, TAU)
 	var crawl_amount := minf(1.0, moved / (SLIME_SPEED * delta))
-	slime_squash = move_toward(slime_squash, sin(slime_phase) * crawl_amount, delta * 2.5)
+	slime.squash = move_toward(slime.squash, sin(slime.phase) * crawl_amount, delta * 2.5)
 
 
 func move_on_floor(origin: Vector2, motion: Vector2, obstacles: Array[Rect2]) -> Vector2:
@@ -115,8 +135,12 @@ func apply_sword_hit() -> void:
 	for barrel in barrels:
 		if sword_reaches(barrel.get_center()):
 			dungeon_room.break_barrel(barrel)
-	if enemy_alive and sword_reaches(enemy):
-		enemy_alive = false
+	var defeated := false
+	for index in range(enemies.size() - 1, -1, -1):
+		if sword_reaches(enemies[index].position):
+			enemies.remove_at(index)
+			defeated = true
+	if defeated:
 		update_status()
 
 
@@ -127,21 +151,27 @@ func sword_reaches(target: Vector2) -> bool:
 
 func enter_room(right: bool) -> void:
 	depth += 1
-	player = Vector2(160, 138)
-	enemy = Vector2(224, 72) if right else Vector2(96, 72)
-	dungeon_room.route = 2 if right else 1
-	dungeon_room.reset_barrels()
-	enemy_alive = true
-	slime_velocity = Vector2.ZERO
-	slime_phase = 0.0
-	slime_squash = 0.0
+	player = PLAYER_SPAWN
+	dungeon_room.generate_furnishings(random, right)
+	enemies.clear()
+
+	var near_side: Array = (RIGHT_SPAWNS if right else LEFT_SPAWNS).duplicate()
+	var far_side: Array = (LEFT_SPAWNS if right else RIGHT_SPAWNS).duplicate()
+	var count := 2 if depth == 2 else random.randi_range(2, mini(depth, 4))
+	for index in range(count):
+		var points := near_side if index % 2 == 0 else far_side
+		var spawn_index := random.randi_range(0, points.size() - 1)
+		var spawn: Vector2 = points.pop_at(spawn_index)
+		enemies.append(SlimeState.new(spawn))
 	update_status()
 
 
 func update_status() -> void:
-	dungeon_room.cleared = not enemy_alive
+	dungeon_room.cleared = enemies.is_empty()
 	dungeon_room.queue_redraw()
-	var instruction := "Arrows: move   Space: attack" if enemy_alive else "Cleared   Choose a door: left or right"
+	var instruction := "Arrows: move   Space: attack" if depth == 1 else "Slimes left: %d" % enemies.size()
+	if enemies.is_empty():
+		instruction = "Cleared   Choose a door: left or right"
 	status.text = "Room %d    |    %s" % [depth, instruction]
 
 
@@ -154,25 +184,25 @@ func draw_sword() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func draw_slime() -> void:
-	var ground := enemy + Vector2(0, 5)
-	var size := Vector2(20.0 + slime_squash * 1.3, 12.0 - slime_squash * 0.85)
+func draw_slime(slime: SlimeState) -> void:
+	var ground := slime.position + Vector2(0, 5)
+	var size := Vector2(20.0 + slime.squash * 1.3, 12.0 - slime.squash * 0.85)
 	draw_set_transform(ground, 0.0, Vector2(1.0, 0.34))
-	draw_circle(Vector2(0, -1), 10.0 + slime_squash * 0.5, Color("#16132166"))
-	draw_circle(Vector2(0, -2), 7.5 + slime_squash * 0.5, Color("#15112166"))
+	draw_circle(Vector2(0, -1), 10.0 + slime.squash * 0.5, Color("#16132166"))
+	draw_circle(Vector2(0, -2), 7.5 + slime.squash * 0.5, Color("#15112166"))
 	draw_set_transform(Vector2.ZERO)
 	var sprite := Rect2(-Vector2(size.x * 0.55, size.y), size)
 	var region := SLIME_IDLE_REGION
-	if slime_velocity.length_squared() > 1.0:
-		var frame := int(slime_phase * SLIME_CRAWL_REGIONS.size() / TAU) % SLIME_CRAWL_REGIONS.size()
+	if slime.velocity.length_squared() > 1.0:
+		var frame := int(slime.phase * SLIME_CRAWL_REGIONS.size() / TAU) % SLIME_CRAWL_REGIONS.size()
 		region = SLIME_CRAWL_REGIONS[frame]
-	draw_set_transform(ground, 0.0, Vector2(slime_facing_x, 1.0))
+	draw_set_transform(ground, 0.0, Vector2(slime.facing_x, 1.0))
 	draw_texture_rect_region(SLIME, sprite, region, Color("#b5b4bf"))
 	draw_set_transform(Vector2.ZERO)
 
 
 func _draw() -> void:
-	if enemy_alive:
-		draw_slime()
+	for slime in enemies:
+		draw_slime(slime)
 	draw_rect(Rect2(player.round() - Vector2(4, 4), Vector2(8, 8)), Color("#f8e7bb"))
 	draw_sword()
