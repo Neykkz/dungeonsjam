@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjyj62t2lyq7r"
-path="res://.godot/imported/Изображение ChatGPT 3 дек. 2026 г., 14_15_33-3.png-ee5da2cebd9f2ae9b478ccaa035b555c.ctex"
+uid="uid://dkggvrck6k5w7"
+path="res://.godot/imported/columns.png-72202f6d4bf3b36a7cd2c164a88af79a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/location/Изображение ChatGPT 3 дек. 2026 г., 14_15_33-3.png"
-dest_files=["res://.godot/imported/Изображение ChatGPT 3 дек. 2026 г., 14_15_33-3.png-ee5da2cebd9f2ae9b478ccaa035b555c.ctex"]
+source_file="res://assets/location/columns.png"
+dest_files=["res://.godot/imported/columns.png-72202f6d4bf3b36a7cd2c164a88af79a.ctex"]
 
 [params]
 
