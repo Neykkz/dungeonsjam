@@ -32,11 +32,42 @@ const WALL_FACE := Rect2(35, 68, 71, 74)
 const DOOR_CLOSED := Rect2(12, 10, 218, 226)
 const DOOR_OPEN := Rect2(231, 12, 215, 225)
 const COLUMN := Rect2(10, 11, 101, 178)
-const TORCH := Rect2(22, 11, 91, 178)
-const BRAZIER := Rect2(10, 6, 126, 165)
+const TORCH := Rect2(19, 10, 96, 180)
+const BRAZIER := Rect2(10, 0, 126, 171)
+const TORCH_FLAME_HEIGHT := 76.0
+const BRAZIER_FLAME_HEIGHT := 60.0
+const CLOSED_BARREL_RECT := Rect2(22, 43, 11, 13)
+const OPEN_BARREL_RECT := Rect2(287, 44, 11, 12)
+const BRAZIER_CENTERS := [27, 293]
 
 var cleared := false
 var route := 0
+var intact_barrels: Array[Rect2] = [CLOSED_BARREL_RECT, OPEN_BARREL_RECT]
+var flame_time := 0.0
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	flame_time = fposmod(flame_time + delta, TAU)
+	queue_redraw()
+
+
+func get_obstacle_bounds() -> Array[Rect2]:
+	var bounds := intact_barrels.duplicate()
+	for x in BRAZIER_CENTERS:
+		# Only the stone base blocks movement.
+		bounds.append(Rect2(x - 5, 148, 10, 6))
+	return bounds
+
+
+func break_barrel(barrel: Rect2) -> void:
+	intact_barrels.erase(barrel)
+	queue_redraw()
+
+
+func reset_barrels() -> void:
+	intact_barrels.assign([CLOSED_BARREL_RECT, OPEN_BARREL_RECT])
 
 
 func draw_floor() -> void:
@@ -104,21 +135,45 @@ func draw_glow(center: Vector2, radius: float, opacity: float) -> void:
 		draw_primitive(PackedVector2Array([center, a, b]), PackedColorArray([glow, edge, edge]), PackedVector2Array())
 
 
+func draw_flickering_flame(texture: Texture2D, bounds: Rect2, region: Rect2, flame_height: float, phase: float, tint: Color = Color.WHITE) -> void:
+	var height := bounds.size.y * flame_height / region.size.y
+	var base_src := Rect2(region.position + Vector2(0, flame_height), Vector2(region.size.x, region.size.y - flame_height))
+	var base_dst := Rect2(bounds.position + Vector2(0, height), Vector2(bounds.size.x, bounds.size.y - height))
+	draw_texture_rect_region(texture, base_dst, base_src, tint)
+
+	# Stretch the flame from its lower edge so the mount stays still.
+	var flicker := 0.75 * sin(flame_time * 13.0 + phase) + 0.35 * sin(flame_time * 21.0 + phase)
+	var flame_src := Rect2(region.position, Vector2(region.size.x, flame_height))
+	var flame_dst := Rect2(bounds.position - Vector2(0, flicker), Vector2(bounds.size.x, height + flicker))
+	draw_texture_rect_region(texture, flame_dst, flame_src, tint)
+
+
 func draw_exits() -> void:
 	for x in EXIT_CENTERS:
-		for torch_x in [x - 21, x + 21]:
+		for side in [-1, 1]:
+			var torch_x: int = x + side * 21
+			var phase := float(torch_x) * 0.13
 			draw_glow(Vector2(torch_x, 28), 20.0, 0.25)
-			draw_texture_rect_region(TORCHES, Rect2(torch_x - 3, 22, 6, 12), TORCH)
+			draw_flickering_flame(TORCHES, Rect2(torch_x - 3, 22, 6, 12), TORCH, TORCH_FLAME_HEIGHT, phase)
 		var frame := DOOR_OPEN if cleared else DOOR_CLOSED
 		draw_texture_rect_region(DOORS, Rect2(x - 13, 13, 26, 28), frame)
 
 
+func draw_barrel(texture: Texture2D, bounds: Rect2) -> void:
+	if intact_barrels.has(bounds):
+		draw_texture_rect(texture, bounds, false, Color("#baadbd"))
+		return
+	var center := bounds.get_center() + Vector2(0, 3)
+	draw_line(center + Vector2(-4, 0), center + Vector2(-1, -2), Color("#80504d"), 2)
+	draw_line(center + Vector2(1, -1), center + Vector2(4, 1), Color("#80504d"), 2)
+
+
 func draw_perimeter_props() -> void:
-	draw_texture_rect(CLOSED_BARREL, Rect2(22, 43, 11, 13), false, Color("#baadbd"))
-	draw_texture_rect(OPEN_BARREL, Rect2(287, 44, 11, 12), false, Color("#baadbd"))
-	for x in [27, 293]:
+	draw_barrel(CLOSED_BARREL, CLOSED_BARREL_RECT)
+	draw_barrel(OPEN_BARREL, OPEN_BARREL_RECT)
+	for x in BRAZIER_CENTERS:
 		draw_glow(Vector2(x, 144), 21.0, 0.21)
-		draw_texture_rect_region(BRAZIERS, Rect2(x - 6, 138, 12, 16), BRAZIER, Color("#e0c9be"))
+		draw_flickering_flame(BRAZIERS, Rect2(x - 6, 138, 12, 16), BRAZIER, BRAZIER_FLAME_HEIGHT, float(x) * 0.13, Color("#e0c9be"))
 
 
 func _draw() -> void:
