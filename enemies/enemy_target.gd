@@ -1,5 +1,5 @@
 class_name EnemyTarget
-extends Area2D
+extends Node2D
 
 signal died(world_position: Vector2)
 signal damaged(amount: float, health_left: float)
@@ -7,46 +7,50 @@ signal damaged(amount: float, health_left: float)
 @export var max_health: float = 100.0
 @export var body_size: Vector2 = Vector2(10, 10)
 
-@onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var health: HealthComponent = $HealthComponent
+@onready var hurtbox: HurtboxComponent = $HurtboxComponent
+@onready var knockback: KnockbackComponent = $KnockbackComponent
 
-var health: float = 100.0
-var _active := true
+var _active: bool = true
 
 
 func _ready() -> void:
 	add_to_group("enemies")
-	health = max_health
+	health.max_health = max_health
+	health.reset()
+	health.damaged.connect(_on_health_damaged)
+	health.died.connect(_on_health_died)
+	queue_redraw()
 
 
-func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, _source: Node = null) -> void:
+## Совместимый вход для старых вызовов. Новые атаки используют HurtboxComponent.
+func take_damage(amount: float, knockback_vector: Vector2 = Vector2.ZERO, source: Node = null) -> void:
 	if not _active:
 		return
-	health = maxf(0.0, health - amount)
-	if knockback != Vector2.ZERO:
-		position += knockback
-	damaged.emit(amount, health)
-	queue_redraw()
-	if health <= 0.0:
-		_die()
+	hurtbox.receive_hit(amount, source, knockback_vector.normalized(), knockback_vector.length() * 20.0)
 
 
 func reset_target(local_position: Vector2) -> void:
 	position = local_position
-	health = max_health
+	health.reset()
+	knockback.reset()
+	hurtbox.set_active(true)
 	_active = true
 	visible = true
-	set_deferred("monitorable", true)
-	collision_shape.set_deferred("disabled", false)
 	queue_redraw()
 
 
-func _die() -> void:
+func _on_health_damaged(amount: float, health_left: float) -> void:
+	damaged.emit(amount, health_left)
+	queue_redraw()
+
+
+func _on_health_died() -> void:
 	if not _active:
 		return
 	_active = false
 	visible = false
-	set_deferred("monitorable", false)
-	collision_shape.set_deferred("disabled", true)
+	hurtbox.set_active(false)
 	died.emit(global_position)
 
 

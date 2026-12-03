@@ -66,6 +66,15 @@ func break_barrel(barrel: Rect2) -> void:
 	queue_redraw()
 
 
+func try_break_near(origin: Vector2, direction: Vector2, reach: float) -> void:
+	for barrel in intact_barrels.duplicate():
+		var offset: Vector2 = barrel.get_center() - origin
+		if offset.length_squared() > reach * reach:
+			continue
+		if direction.dot(offset.normalized()) >= 0.45:
+			break_barrel(barrel)
+
+
 func reset_barrels() -> void:
 	intact_barrels.assign([CLOSED_BARREL_RECT, OPEN_BARREL_RECT])
 

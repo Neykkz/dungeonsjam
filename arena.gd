@@ -6,8 +6,6 @@ const RIGHT_DOOR := Rect2(240, 34, 24, 10)
 const PLAYER_HALF_SIZE := 4.0
 const SPEED := 100.0
 const ATTACK_RANGE := 26.0
-const ATTACK_DURATION := 0.24
-const SWORD := preload("res://assets/Weapons/wooden sword.png")
 
 @export_group("Chest Drop")
 ## Сцена сундука, которая появляется на месте убитого моба.
@@ -20,27 +18,26 @@ const SWORD := preload("res://assets/Weapons/wooden sword.png")
 @onready var status: Label = $Status
 @onready var dungeon_room = $DungeonRoom
 @onready var player_body: CharacterBody2D = $PlayerBody
-@onready var weapon_controller: WeaponController = $PlayerBody/WeaponController
+@onready var weapon_holder: WeaponHolder = $PlayerBody/WeaponHolder
 @onready var enemy_target: EnemyTarget = $EnemyTarget
 
 var player := Vector2(160, 138)
 var enemy_alive := true
 var depth := 1
-var attack_flash := 0.0
-var attack_timer := 0.0
 var facing := Vector2.RIGHT
-var active_chest: TreasureChest
+var active_chest: Chest
 
 
 func _ready() -> void:
 	add_to_group("play_bounds")
+	add_to_group("world_entities")
 	player_body.position = player
 	enemy_target.position = Vector2(160, 80)
 	enemy_target.died.connect(_on_enemy_died)
 	update_status()
 
 
-## Мировые границы игровой зоны. Пицца использует их для отскока от стен.
+## Мировые границы игровой зоны. Снаряды используют их для отскока от стен.
 func get_play_bounds() -> Rect2:
 	return Rect2(to_global(FLOOR.position), FLOOR.size * global_scale)
 
@@ -49,10 +46,9 @@ func _physics_process(delta: float) -> void:
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if direction != Vector2.ZERO:
 		facing = direction.normalized()
+	weapon_holder.set_aim(facing)
 	move_player(direction * SPEED * delta)
 	player_body.position = player
-	attack_flash = maxf(0.0, attack_flash - delta)
-	attack_timer = maxf(0.0, attack_timer - delta)
 
 	if not enemy_alive:
 		if LEFT_DOOR.has_point(player):
@@ -89,19 +85,8 @@ func stop_at_obstacles(target: float, axis: int, obstacles: Array[Rect2]) -> flo
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
-		attack_flash = 0.12
-		attack_timer = ATTACK_DURATION
-		if not weapon_controller.try_attack():
-			apply_sword_hit()
-
-
-func apply_sword_hit() -> void:
-	var barrels: Array[Rect2] = dungeon_room.intact_barrels.duplicate()
-	for barrel in barrels:
-		if sword_reaches(barrel.get_center()):
-			dungeon_room.break_barrel(barrel)
-	if enemy_alive and sword_reaches(enemy_target.position):
-		enemy_target.take_damage(9999.0)
+		if weapon_holder.attack(facing):
+			dungeon_room.try_break_near(player, facing, ATTACK_RANGE)
 
 
 func _on_enemy_died(world_position: Vector2) -> void:
@@ -118,14 +103,9 @@ func _spawn_chest_at(world_position: Vector2) -> void:
 	if randf() >= chest_spawn_chance:
 		return
 
-	var chest := chest_scene.instantiate() as TreasureChest
+	var chest := SpawnUtils.spawn(self, chest_scene, world_position) as Chest
 	if chest == null:
 		return
-	var container := get_tree().current_scene
-	if container == null:
-		container = self
-	container.add_child(chest)
-	chest.global_position = world_position
 	chest.scale = Vector2.ZERO
 	active_chest = chest
 
@@ -143,11 +123,6 @@ func _clear_encounter() -> void:
 		node.queue_free()
 	for node in get_tree().get_nodes_in_group("player_attack"):
 		node.queue_free()
-
-
-func sword_reaches(target: Vector2) -> bool:
-	var offset := target - player
-	return offset.length_squared() <= ATTACK_RANGE * ATTACK_RANGE and facing.dot(offset.normalized()) >= 0.45
 
 
 func enter_room(right: bool) -> void:
@@ -169,19 +144,5 @@ func update_status() -> void:
 	status.text = "Room %d    |    %s" % [depth, instruction]
 
 
-func draw_sword() -> void:
-	if weapon_controller.has_custom_weapon():
-		return
-	var base_angle := atan2(facing.y, facing.x) + PI * 0.75
-	var swing_progress := 1.0 - attack_timer / ATTACK_DURATION
-	var swing_angle := sin(swing_progress * PI) * 0.85 if attack_timer > 0.0 else 0.0
-	draw_set_transform(player.round() + facing * 3.0, base_angle + swing_angle, Vector2.ONE)
-	draw_texture_rect(SWORD, Rect2(-12, -12, 24, 24), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 func _draw() -> void:
-	if attack_flash > 0.0:
-		draw_circle(player.round(), ATTACK_RANGE, Color("#e9cf91"), false, 1.0)
 	draw_rect(Rect2(player.round() - Vector2(4, 4), Vector2(8, 8)), Color("#f8e7bb"))
-	draw_sword()

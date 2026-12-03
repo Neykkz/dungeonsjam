@@ -1,16 +1,15 @@
-[gd_scene load_steps=8 format=3 uid="uid://cw2bfj6dyg40n"]
+[gd_scene load_steps=7 format=3 uid="uid://cw2bfj6dyg40n"]
 
 [ext_resource type="Script" uid="uid://cdbt0neol1ecd" path="res://arena.gd" id="1"]
 [ext_resource type="Script" path="res://dungeon_room.gd" id="2"]
-[ext_resource type="PackedScene" path="res://chest.tscn" id="3"]
-[ext_resource type="Script" path="res://player_inventory.gd" id="4"]
-[ext_resource type="PackedScene" path="res://enemies/enemy_target.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://weapons/weapon_controller.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://enemies/enemy_target.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://weapons/weapon_holder.tscn" id="5"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(8, 8)
 
-[node name="Arena" type="Node2D" unique_id=575213715]
+[node name="Arena" type="Node2D" groups=["world_entities"] unique_id=575213715]
 scale = Vector2(3, 3)
 script = ExtResource("1")
 chest_scene = ExtResource("3")
@@ -19,7 +18,7 @@ chest_scene = ExtResource("3")
 z_index = -1
 script = ExtResource("2")
 
-[node name="EnemyTarget" parent="." instance=ExtResource("5")]
+[node name="EnemyTarget" parent="." instance=ExtResource("4")]
 position = Vector2(160, 80)
 
 [node name="PlayerBody" type="CharacterBody2D" parent="." groups=["player"]]
@@ -30,10 +29,7 @@ motion_mode = 1
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlayerBody"]
 shape = SubResource("RectangleShape2D_player")
 
-[node name="PlayerInventory" type="Node" parent="PlayerBody"]
-script = ExtResource("4")
-
-[node name="WeaponController" parent="PlayerBody" instance=ExtResource("6")]
+[node name="WeaponHolder" parent="PlayerBody" instance=ExtResource("5")]
 
 [node name="Status" type="Label" parent="." unique_id=770843357]
 offset_left = 16.0

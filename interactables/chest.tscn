@@ -1,0 +1,58 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://interactables/chest.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/chest_closed.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/items/chest_open.png" id="3"]
+[ext_resource type="PackedScene" path="res://interactables/dice_roller.tscn" id="4"]
+[ext_resource type="Resource" path="res://weapons/wooden_sword.tres" id="5"]
+[ext_resource type="Resource" path="res://weapons/frying_pan.tres" id="6"]
+[ext_resource type="Resource" path="res://weapons/guitar.tres" id="7"]
+[ext_resource type="Resource" path="res://weapons/pizza.tres" id="8"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_chest"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2")
+}],
+"loop": false,
+"name": &"closed",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": false,
+"name": &"open",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chest"]
+size = Vector2(24, 18)
+
+[node name="Chest" type="Area2D" groups=["interactables"]]
+collision_layer = 0
+collision_mask = 1
+z_index = 1
+script = ExtResource("1")
+common_weapons = Array[WeaponData]([ExtResource("5")])
+rare_weapons = Array[WeaponData]([ExtResource("6")])
+epic_weapons = Array[WeaponData]([ExtResource("7")])
+legendary_weapons = Array[WeaponData]([ExtResource("8")])
+
+[node name="ChestSprite" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.06, 0.06)
+sprite_frames = SubResource("SpriteFrames_chest")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 3)
+shape = SubResource("RectangleShape2D_chest")
+
+[node name="DiceRoller" parent="." instance=ExtResource("4")]
+visible = false
+position = Vector2(0, -6)
+
+[node name="LootSpawnPoint" type="Marker2D" parent="."]
+position = Vector2(0, 10)

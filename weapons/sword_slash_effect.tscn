@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/slash_effect.gd" id="1"]
+[ext_resource type="Script" path="res://components/area_splash_component.gd" id="2"]
+
+[node name="SwordSlashEffect" type="Node2D"]
+z_index = 2
+script = ExtResource("1")
+radius = 20.0
+duration = 0.22
+knockback_force = 260.0
+arc_color = Color(0.9137255, 0.8117647, 0.5686275, 1)
+inner_arc_color = Color(1, 1, 1, 0.65)
+
+[node name="AreaSplashComponent" type="Node2D" parent="."]
+script = ExtResource("2")
+radius = 20.0
+damage = 100.0
+knockback_force = 260.0
+collision_mask = 2

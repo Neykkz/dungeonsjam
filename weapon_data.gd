@@ -5,12 +5,16 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+@export_multiline var description: String = ""
 @export var damage: float = 50.0
 @export var cooldown: float = 0.5
-## Сцена атаки: снаряд, волна или визуальный удар.
-@export var attack_scene: PackedScene
-@export var hand_texture: Texture2D
-@export var hand_scale: Vector2 = Vector2.ONE
+## Текстура для руки и для универсального WeaponPickup.
+@export var texture: Texture2D
+@export var texture_scale: Vector2 = Vector2.ONE
 @export var hand_offset: Vector2 = Vector2.ZERO
-## Скрывать оружие в руках, пока сцена атаки активна (пицца).
+## Сцена оружия в руках. Именно её инстанцирует WeaponHolder.
+@export var weapon_scene: PackedScene
+## Сцена снаряда/эффекта, которую создаёт оружие при attack().
+@export var projectile_scene: PackedScene
+## Скрывать оружие в руках, пока снаряд активно летит (пицца).
 @export var hide_hand_while_active: bool = false
