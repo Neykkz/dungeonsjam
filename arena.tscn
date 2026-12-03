@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://entities/wall_torch.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://entities/guide.tscn" id="8"]
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="9"]
+[ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="10"]
 
 [node name="Arena" type="Node2D" unique_id=575213715]
 scale = Vector2(3, 3)
@@ -43,6 +44,9 @@ position = Vector2(181, 46.2)
 [node name="Enemies" type="Node2D" parent="." unique_id=1061912583]
 
 [node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
+
+[node name="StarterChest" parent="RoomEntities" instance=ExtResource("10")]
+position = Vector2(160, 91)
 
 [node name="Guide" parent="." unique_id=1878598873 node_paths=PackedStringArray("hero") instance=ExtResource("8")]
 position = Vector2(95.66667, 144)

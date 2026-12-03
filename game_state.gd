@@ -4,12 +4,12 @@ extends Node
 
 signal weapon_changed(weapon_id: StringName)
 
-const DEFAULT_WEAPON: StringName = &"wooden_sword"
+const WOODEN_SWORD: StringName = &"wooden_sword"
 
 ## Разблокированные оружия: id -> true.
-var unlocked_weapons: Dictionary = {DEFAULT_WEAPON: true}
+var unlocked_weapons: Dictionary = {}
 ## Текущее оружие в руках.
-var equipped_weapon_id: StringName = DEFAULT_WEAPON
+var equipped_weapon_id: StringName = &""
 
 
 func unlock_weapon(weapon_id: StringName) -> void:
@@ -32,6 +32,6 @@ func is_weapon_unlocked(weapon_id: StringName) -> bool:
 
 
 func reset_progress() -> void:
-	unlocked_weapons = {DEFAULT_WEAPON: true}
-	equipped_weapon_id = DEFAULT_WEAPON
+	unlocked_weapons.clear()
+	equipped_weapon_id = &""
 	weapon_changed.emit(equipped_weapon_id)

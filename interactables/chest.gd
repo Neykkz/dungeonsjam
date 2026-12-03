@@ -1,13 +1,16 @@
 class_name Chest
 extends Area2D
 
+signal mimic_spawned(mimic: Node)
+
 ## Тонкий контейнер: открывается, запускает DiceRoller и спавнит один
 ## WeaponPickup из пула выпавшей редкости. Никакого другого лута нет.
 
 const WEAPON_PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
+const MIMIC_SCENE := preload("res://enemies/mimic.tscn")
 
 @export_group("Weapon Rarity Pools")
-## Бросок 1–7.
+## Бросок 2–7. На 1 появляется мимик.
 @export var common_weapons: Array[WeaponData] = []
 ## Бросок 8–14.
 @export var rare_weapons: Array[WeaponData] = []
@@ -50,12 +53,17 @@ func open_chest() -> void:
 	var roll_result: int = await dice_roller.roll()
 	if not is_inside_tree():
 		return
+	reward_pending = false
+	if roll_result == 1:
+		var mimic := SpawnUtils.spawn(self, MIMIC_SCENE, global_position)
+		if mimic != null:
+			mimic_spawned.emit(mimic)
+			queue_free()
+		return
 
 	var weapon_data := _pick_weapon(roll_result)
 	if weapon_data != null:
 		_spawn_weapon(weapon_data)
-	else:
-		reward_pending = false
 
 
 func _pick_weapon(roll: int) -> WeaponData:
@@ -82,16 +90,10 @@ func _spawn_weapon(weapon_data: WeaponData) -> void:
 		spawn_point.global_position
 	) as WeaponPickup
 	if pickup == null:
-		reward_pending = false
 		return
-	pickup.collected.connect(_on_reward_collected)
 	pickup.setup(weapon_data)
 	var drop_direction := Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0)).normalized()
 	pickup.start_drop(drop_direction)
-
-
-func _on_reward_collected(_weapon_data: WeaponData) -> void:
-	reward_pending = false
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -58,5 +58,5 @@ theme_override_styles/panel = SubResource("DialogueBox")
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91, 0.77, 1)
 theme_override_font_sizes/font_size = 8
-text = "Guide: You're safe here.
-Take the archway when ready."
+text = "Guide: Take a weapon from
+the chest before you go."

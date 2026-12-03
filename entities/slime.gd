@@ -47,6 +47,8 @@ var hp: float:
 
 var crawl_velocity := Vector2.ZERO
 var knockback_velocity := Vector2.ZERO
+var knockback_blocked := false
+var ai_paused := false
 var facing_x := 1.0
 var phase := 0.0
 var squash := 0.0
@@ -69,7 +71,24 @@ func take_damage(amount: float) -> void:
 
 func apply_knockback(direction: Vector2, force: float) -> void:
 	if hp > 0:
+		knockback_blocked = false
 		knockback_velocity = (knockback_velocity + direction * force * (0.2 if is_boss else 1.0)).limit_length(260.0)
+
+
+func get_knockback_speed() -> float:
+	return knockback_velocity.length()
+
+
+func is_knockback_blocked() -> bool:
+	return knockback_blocked
+
+
+func set_ai_paused(paused: bool) -> void:
+	ai_paused = paused
+	if paused:
+		crawl_velocity = Vector2.ZERO
+		bite_time = -1.0
+	queue_redraw()
 
 
 func _on_damage(_amount: float, _health_left: float) -> void:
@@ -93,8 +112,13 @@ func _physics_process(delta: float) -> void:
 		return
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if knockback_velocity != Vector2.ZERO:
-		Motion.move(self, knockback_velocity * delta, movement_bounds)
+		var motion := knockback_velocity * delta
+		var moved := Motion.move(self, motion, movement_bounds)
+		knockback_blocked = moved < motion.length() * 0.15
 		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)
+	if ai_paused:
+		queue_redraw()
+		return
 	var toward_player := to_local(hero.global_position)
 	var windup := BOSS_SLAM_WINDUP if is_boss else SLIME_BITE_WINDUP
 	if bite_time >= 0.0:

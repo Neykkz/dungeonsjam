@@ -45,12 +45,12 @@ func _ready() -> void:
 func _on_weapon_changed(_weapon_id: StringName) -> void:
 	attack_hit_pending = false
 	attack_timer = 0.0
-	weapon_holder.visible = hp > 0 and not uses_sword()
+	weapon_holder.visible = hp > 0 and weapon_holder.has_weapon() and not uses_sword()
 	queue_redraw()
 
 
 func uses_sword() -> bool:
-	return Engine.is_editor_hint() or GameState.equipped_weapon_id == GameState.DEFAULT_WEAPON
+	return not Engine.is_editor_hint() and GameState.equipped_weapon_id == GameState.WOODEN_SWORD
 
 
 func get_attack_charge() -> float:
@@ -81,14 +81,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or not (event is InputEventKey) or not event.pressed or event.echo:
+	if Engine.is_editor_hint() or not (event is InputEventKey) or event.echo:
 		return
 	if hp == 0:
-		if event.physical_keycode == KEY_R:
+		if event.pressed and event.physical_keycode == KEY_R:
 			GameState.reset_progress()
 			get_tree().reload_current_scene()
 		return
 	if event.physical_keycode != KEY_SPACE:
+		return
+	if not event.pressed:
+		weapon_holder.release_attack()
 		return
 	if not uses_sword():
 		weapon_holder.attack(facing)
@@ -106,6 +109,7 @@ func take_damage(amount: int) -> void:
 	player_hurt_timer = PLAYER_HURT_TIME
 	if hp == 0:
 		weapon_holder.hide()
+		weapon_holder.process_mode = Node.PROCESS_MODE_DISABLED
 	health_changed.emit(hp)
 	queue_redraw()
 

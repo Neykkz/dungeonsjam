@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://interactables/chest.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/items/chest_closed.png" id="2"]
@@ -8,6 +8,12 @@
 [ext_resource type="Resource" path="res://weapons/frying_pan.tres" id="6"]
 [ext_resource type="Resource" path="res://weapons/guitar.tres" id="7"]
 [ext_resource type="Resource" path="res://weapons/pizza.tres" id="8"]
+[ext_resource type="Resource" path="res://weapons/violin.tres" id="9"]
+[ext_resource type="Resource" path="res://weapons/worm_whip.tres" id="10"]
+[ext_resource type="Resource" path="res://weapons/shield.tres" id="11"]
+[ext_resource type="Resource" path="res://weapons/fork_staff.tres" id="12"]
+[ext_resource type="Resource" path="res://weapons/dynamite.tres" id="13"]
+[ext_resource type="Resource" path="res://weapons/baguette_spear.tres" id="14"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_chest"]
 animations = [{
@@ -36,10 +42,10 @@ collision_layer = 0
 collision_mask = 1
 z_index = 1
 script = ExtResource("1")
-common_weapons = Array[WeaponData]([ExtResource("5")])
-rare_weapons = Array[WeaponData]([ExtResource("6")])
-epic_weapons = Array[WeaponData]([ExtResource("7")])
-legendary_weapons = Array[WeaponData]([ExtResource("8")])
+common_weapons = Array[WeaponData]([ExtResource("5"), ExtResource("10"), ExtResource("11")])
+rare_weapons = Array[WeaponData]([ExtResource("6"), ExtResource("14")])
+epic_weapons = Array[WeaponData]([ExtResource("7"), ExtResource("9"), ExtResource("12")])
+legendary_weapons = Array[WeaponData]([ExtResource("8"), ExtResource("13")])
 
 [node name="ChestSprite" type="AnimatedSprite2D" parent="."]
 texture_filter = 1

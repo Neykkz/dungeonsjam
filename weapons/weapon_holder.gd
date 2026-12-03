@@ -24,6 +24,15 @@ func attack(direction: Vector2 = Vector2.ZERO) -> bool:
 	return _current_weapon.attack()
 
 
+func release_attack() -> void:
+	if _current_weapon != null:
+		_current_weapon.set_attack_held(false)
+
+
+func get_weapon_data(weapon_id: StringName) -> WeaponData:
+	return _find_data(weapon_id)
+
+
 func set_aim(direction: Vector2) -> void:
 	if direction != Vector2.ZERO:
 		aim_direction = direction.normalized()
@@ -46,6 +55,8 @@ func get_weapon_name() -> String:
 func get_attack_charge() -> float:
 	if _current_weapon == null or _current_weapon.is_attacking():
 		return 0.0
+	if _current_weapon is ViolinWeapon and _current_weapon.is_charging():
+		return _current_weapon.get_charge_ratio()
 	return 1.0 - clampf(_current_weapon.get_cooldown_left() / maxf(_current_data.cooldown, 0.01), 0.0, 1.0)
 
 
@@ -56,8 +67,6 @@ func has_weapon() -> bool:
 func _equip_from_state() -> void:
 	_clear_weapon()
 	_current_data = _find_data(GameState.equipped_weapon_id)
-	if _current_data == null and not weapons.is_empty():
-		_current_data = weapons[0]
 	if _current_data == null or _current_data.weapon_scene == null:
 		return
 	var instance := _current_data.weapon_scene.instantiate()

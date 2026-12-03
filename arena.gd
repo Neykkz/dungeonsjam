@@ -37,6 +37,9 @@ func _ready() -> void:
 	random.randomize()
 	hero.movement_bounds = WALK_BOUNDS
 	hero.health_changed.connect(_on_hero_health_changed)
+	GameState.weapon_changed.connect(_on_weapon_changed)
+	active_chest = $RoomEntities/StarterChest
+	active_chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	dungeon_room.floor_seed = random.randi()
 	configure_exit()
 	update_status()
@@ -44,6 +47,8 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if hero.hp == 0 or living_enemies > 0:
+		return
+	if depth == 1 and not hero.weapon_holder.has_weapon():
 		return
 	if is_instance_valid(active_chest) and active_chest.reward_pending:
 		return
@@ -72,11 +77,23 @@ func spawn_chest(defeated_at: Vector2, room_depth: int) -> void:
 	chest.position = defeated_at.clamp(chest_bounds.position, chest_bounds.end)
 	room_entities.add_child(chest)
 	active_chest = chest
+	if room_depth == 1:
+		chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	var sprite := chest.chest_sprite
 	var full_scale := sprite.scale
 	sprite.scale = Vector2.ZERO
 	var pop := sprite.create_tween()
 	pop.tween_property(sprite, "scale", full_scale, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_starter_mimic_spawned(mimic: Node) -> void:
+	var chest_position := active_chest.position
+	mimic.tree_exited.connect(_restore_starter_chest.bind(chest_position), CONNECT_ONE_SHOT)
+
+
+func _restore_starter_chest(chest_position: Vector2) -> void:
+	if is_inside_tree() and depth == 1 and hero.hp > 0 and not hero.weapon_holder.has_weapon():
+		spawn_chest.call_deferred(chest_position, 1)
 
 
 func get_play_bounds() -> Rect2:
@@ -85,6 +102,10 @@ func get_play_bounds() -> Rect2:
 
 
 func _on_hero_health_changed(_hp: int) -> void:
+	update_status()
+
+
+func _on_weapon_changed(_weapon_id: StringName) -> void:
 	update_status()
 
 
@@ -161,7 +182,7 @@ func update_status() -> void:
 		if depth == ROOM_COUNT - 1:
 			instruction = "Cleared   Enter the boss gate"
 	if depth == 1:
-		instruction = "Safe room   Find the archway"
+		instruction = "Take the archway" if hero.weapon_holder.has_weapon() else "E: Open chest and take weapon"
 	elif depth == ROOM_COUNT and living_enemies > 0:
 		instruction = "Slime King   Space: attack"
 	if hero.hp == 0:

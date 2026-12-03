@@ -9,6 +9,7 @@ script = ExtResource("1")
 radius = 26.0
 duration = 0.32
 knockback_force = 220.0
+reflect_projectiles = true
 arc_color = Color(1, 0.72156864, 0.23921569, 1)
 inner_arc_color = Color(1, 1, 1, 0.8)
 
