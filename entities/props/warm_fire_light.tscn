@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/props/warm_fire_light.gd" id="1"]
+
+[sub_resource type="Gradient" id="Falloff"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 0.82, 1, 1, 1, 0.29, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Glow"]
+gradient = SubResource("Falloff")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="WarmFireLight" type="PointLight2D"]
+color = Color(1, 0.74, 0.46, 1)
+energy = 0.42
+range_z_min = -1
+texture = SubResource("Glow")
+texture_scale = 0.72
+script = ExtResource("1")

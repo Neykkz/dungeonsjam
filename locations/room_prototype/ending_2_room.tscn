@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://locations/room_prototype/room_map.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
 [ext_resource type="Script" path="res://locations/room_prototype/merchant_ejection.gd" id="3_ejection"]
 

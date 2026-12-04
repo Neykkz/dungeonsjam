@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://oilrdg6cwm7m"]
 
-[ext_resource type="PackedScene" uid="uid://da0om4n8jy3b" path="res://locations/room_prototype/room_map.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
 [ext_resource type="Script" uid="uid://ct2ujctgekibo" path="res://locations/room_prototype/enemy_spawn_point.gd" id="4_point"]
-[ext_resource type="PackedScene" path="res://Props/barrel.tscn" id="barrel"]
 [ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="chest"]
 [ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire_mage"]
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
@@ -17,13 +16,13 @@
 reset_coins_on_enter = true
 starting_weapon = &"excalibur"
 
-[node name="Barrel1" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="2" unique_id=985043392 instance=ExtResource("barrel")]
-position = Vector2(88, 76)
+[node name="CollisionShape2D" parent="Rooms/Room01/Decor/Shelf" index="0"]
+position = Vector2(0, -22)
 
-[node name="Barrel2" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="3" unique_id=416611861 instance=ExtResource("barrel")]
-position = Vector2(110, 76)
+[node name="Sprite" parent="Rooms/Room01/Decor/Shelf" index="1"]
+position = Vector2(-0.33333334, -28.666687)
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="4" unique_id=304372944]
+[node name="Encounter" type="Node2D" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="3" unique_id=304372944]
 z_as_relative = false
 script = ExtResource("3_encounter")
 lock_doors = false
@@ -32,7 +31,7 @@ lock_doors = false
 position = Vector2(160, 91)
 keep_loot_in_room = true
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room02" parent_id_path=PackedInt32Array(2075916204) index="2" unique_id=1735797224]
+[node name="Encounter" type="Node2D" parent="Rooms/Room02" parent_id_path=PackedInt32Array(2075916204) index="3" unique_id=1735797224]
 z_as_relative = false
 script = ExtResource("3_encounter")
 
@@ -46,7 +45,7 @@ position = Vector2(211, 117)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("slime")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room03" parent_id_path=PackedInt32Array(1893183805) index="2" unique_id=204602653]
+[node name="Encounter" type="Node2D" parent="Rooms/Room03" parent_id_path=PackedInt32Array(1893183805) index="3" unique_id=204602653]
 z_as_relative = false
 script = ExtResource("3_encounter")
 
@@ -95,7 +94,7 @@ position = Vector2(174, 136)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room05" parent_id_path=PackedInt32Array(1291790132) index="2" unique_id=2061634035]
+[node name="Encounter" type="Node2D" parent="Rooms/Room05" parent_id_path=PackedInt32Array(1291790132) index="3" unique_id=2061634035]
 z_as_relative = false
 script = ExtResource("3_encounter")
 
@@ -124,7 +123,7 @@ position = Vector2(85, 111.666664)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="2" unique_id=1475058796]
+[node name="Encounter" type="Node2D" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="3" unique_id=1475058796]
 z_as_relative = false
 script = ExtResource("3_encounter")
 
@@ -163,7 +162,7 @@ position = Vector2(215.66667, 118.333336)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("slime")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room07" parent_id_path=PackedInt32Array(1899114981) index="2" unique_id=1750201093]
+[node name="Encounter" type="Node2D" parent="Rooms/Room07" parent_id_path=PackedInt32Array(1899114981) index="3" unique_id=1750201093]
 z_as_relative = false
 script = ExtResource("3_encounter")
 
@@ -187,5 +186,5 @@ position = Vector2(231, 88)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Sales" parent="Rooms/Shop" parent_id_path=PackedInt32Array(2145868170) index="3" unique_id=1325301931 node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
+[node name="Sales" parent="Rooms/Shop" parent_id_path=PackedInt32Array(2145868170) index="4" unique_id=1325301931 node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
 hero = NodePath("../../../Hero")

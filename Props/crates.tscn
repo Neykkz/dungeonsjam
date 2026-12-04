@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Props/barrel.tscn" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(20, 11)
+
+[node name="Crates" instance=ExtResource("1")]
+crates = true
+
+[node name="CollisionShape2D" parent="." index="0"]
+shape = SubResource("Footprint")
+
+[node name="CollisionShape2D" parent="HurtboxComponent" index="0"]
+shape = SubResource("Footprint")

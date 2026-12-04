@@ -21,11 +21,14 @@ static func get_container(context: Node) -> Node:
 	return context.get_parent()
 
 
-static func spawn(context: Node, scene: PackedScene, global_position: Vector2 = Vector2.ZERO) -> Node:
+static func spawn(
+	context: Node, scene: PackedScene, global_position: Vector2 = Vector2.ZERO, container: Node = null
+) -> Node:
 	if scene == null:
 		return null
 	var instance := scene.instantiate()
-	var container := get_container(context)
+	if container == null:
+		container = get_container(context)
 	if container == null:
 		instance.free()
 		return null

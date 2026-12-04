@@ -6,10 +6,18 @@ var _lift := 0.0:
 		_lift = value
 		queue_redraw()
 
-var _heart := PackedVector2Array([
-	Vector2(-5, -3), Vector2(-2, -4), Vector2(0, -2), Vector2(2, -4),
-	Vector2(5, -3), Vector2(5, 0), Vector2(0, 5), Vector2(-5, 0),
-])
+const HEART_PIXELS := [
+	" .::.::. ",
+	".+++++++.",
+	".+++++++.",
+	" .+++++. ",
+	"  .+++.  ",
+	"   .+.   ",
+	"    .    ",
+]
+const HEART_OUTLINE := Color("#59283c")
+const HEART_FILL := Color("#cc4c61")
+const HEART_HIGHLIGHT := Color("#e98282")
 
 
 func _ready() -> void:
@@ -34,9 +42,11 @@ func _collect(body: Node2D) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, 5.0, Color("#16102599"))
-	draw_set_transform(Vector2(0, -3.0 - _lift))
-	draw_colored_polygon(_heart, Color("#69273c"))
-	draw_set_transform(Vector2(0, -3.0 - _lift), 0.0, Vector2(0.76, 0.76))
-	draw_colored_polygon(_heart, Color("#dc5260"))
-	draw_rect(Rect2(-3, -2.5, 2, 1), Color("#ffd2ad"))
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(Vector2(-4, -7 - roundf(_lift)))
+	for y in HEART_PIXELS.size():
+		var row: String = HEART_PIXELS[y]
+		for x in row.length():
+			match row[x]:
+				".": draw_rect(Rect2(x, y, 1, 1), HEART_OUTLINE)
+				"+": draw_rect(Rect2(x, y, 1, 1), HEART_FILL)
+				":": draw_rect(Rect2(x, y, 1, 1), HEART_HIGHLIGHT)

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/location/shop_furniture_atlas.png" id="1_atlas"]
+[ext_resource type="Script" path="res://entities/props/candles.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://entities/props/warm_fire_light.tscn" id="3_light"]
+
+[sub_resource type="AtlasTexture" id="Candles"]
+atlas = ExtResource("1_atlas")
+region = Rect2(1266, 516, 166, 166)
+filter_clip = true
+
+[node name="Candles" type="Node2D"]
+texture_filter = 1
+script = ExtResource("2_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+show_behind_parent = true
+scale = Vector2(0.072289, 0.072289)
+texture = SubResource("Candles")
+
+[node name="WarmFireLight" parent="." instance=ExtResource("3_light")]
+position = Vector2(0, -3)
+energy = 0.34
+texture_scale = 0.62
+flicker_speed = 0.7
