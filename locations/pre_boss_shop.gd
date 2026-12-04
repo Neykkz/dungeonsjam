@@ -2,7 +2,6 @@ extends Node2D
 
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
-const ABANDONED_NOTE := preload("res://interactables/abandoned_shop_note.tscn")
 const ShopStock := preload("res://interactables/shop_stock.gd")
 const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR_TOP, 30.0, 15.0)
 
@@ -88,10 +87,6 @@ func _empty_shop() -> void:
 	merchant.queue_free()
 	for slot: ShopWeaponSlot in stands.get_children():
 		slot.setup(null, 0)
-	var note := ABANDONED_NOTE.instantiate() as Node2D
-	var table := $Stands/Weapon/Table as Sprite2D
-	note.position = to_local(table.global_position) + Vector2(0, -7)
-	add_child(note)
 
 
 func _input(event: InputEvent) -> void:

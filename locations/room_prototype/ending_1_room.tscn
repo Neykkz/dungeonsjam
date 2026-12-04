@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://locations/room_prototype/room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
+[ext_resource type="PackedScene" path="res://Props/barrel.tscn" id="barrel"]
 
 [ext_resource type="Script" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
 [ext_resource type="Script" path="res://locations/room_prototype/enemy_spawn_point.gd" id="4_point"]
@@ -15,6 +16,12 @@
 [node name="Ending1Room" instance=ExtResource("1_map")]
 reset_coins_on_enter = true
 starting_weapon = &"excalibur"
+
+[node name="Barrel1" parent="Rooms/Room01" instance=ExtResource("barrel")]
+position = Vector2(88, 76)
+
+[node name="Barrel2" parent="Rooms/Room01" instance=ExtResource("barrel")]
+position = Vector2(110, 76)
 
 [node name="Encounter" type="Node2D" parent="Rooms/Room02"]
 z_as_relative = false

@@ -4,7 +4,7 @@ enum Layout { STARTER, STORAGE, RUINS, CHAPEL, ARMORY, CRYPT, DUEL }
 enum Decor { CRATES, SHELF, COLUMN, ALTAR, GRATE, RUBBLE, MOSS, CANDLES, BANNER, DEBRIS, BENCH, SACKS, STONE_TABLE, BOOKS }
 
 const ATLAS := preload("res://assets/location/shop_furniture_atlas.png")
-const BARREL := preload("res://entities/props/barrel.tscn")
+const BARREL := preload("res://Props/barrel.tscn")
 const BRAZIER := preload("res://entities/props/brazier.tscn")
 
 # Source rect, rendered width, and depth of the collision footprint at the base.

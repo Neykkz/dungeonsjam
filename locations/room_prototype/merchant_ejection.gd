@@ -3,6 +3,7 @@ extends Node
 signal hero_ejected
 
 const MerchantSales := preload("res://interactables/merchant_sales.gd")
+const ABANDONED_NOTE := preload("res://interactables/abandoned_shop_note.tscn")
 const LAUNCH_X := -45.0
 const LAUNCH_RISE := 22.0
 
@@ -10,6 +11,7 @@ const LAUNCH_RISE := 22.0
 
 @onready var sales := get_parent() as MerchantSales
 @onready var hero := sales.hero
+@onready var weapon_table := sales.get_node("Stands/Weapon/Table") as Sprite2D
 
 var _ejecting := false
 var _abandoned := false
@@ -37,6 +39,9 @@ func _on_purchase_denied() -> void:
 	_abandoned = true
 	merchant.queue_free()
 	sales.clear_stock()
+	var note := ABANDONED_NOTE.instantiate() as Node2D
+	note.position = sales.to_local(weapon_table.global_position) + Vector2(0, -7)
+	sales.add_child(note)
 	hero_ejected.emit()
 	var landing_start := Vector2(LAUNCH_X, _arrival_position.y - LAUNCH_RISE)
 	await hero.play_shop_landing(landing_start, _arrival_position)

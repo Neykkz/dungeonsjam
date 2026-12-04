@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://entities/props/barrel.gd" id="1"]
+[ext_resource type="Script" path="res://Props/barrel.gd" id="1"]
 
 [ext_resource type="Script" path="res://components/health_component.gd" id="2"]
 [ext_resource type="Script" path="res://components/hurtbox_component.gd" id="3"]
