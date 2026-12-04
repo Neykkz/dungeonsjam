@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://weapon_data.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/Weapons/wooden sword.png" id="4"]
+
+[ext_resource type="PackedScene" path="res://weapons/wooden_sword_weapon.tscn" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,4 +15,5 @@ cooldown = 0.68
 texture = ExtResource("4")
 texture_scale = Vector2(0.019, 0.019)
 hand_offset = Vector2(0, 0)
+weapon_scene = ExtResource("2")
 hide_hand_while_active = false

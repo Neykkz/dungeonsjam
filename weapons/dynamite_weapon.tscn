@@ -6,9 +6,9 @@
 [node name="DynamiteWeapon" type="Node2D"]
 z_index = 3
 script = ExtResource("1_weapon")
+max_charge_time = 1.25
 hand_distance = 8.0
 attack_spawn_offset = 0.0
-use_mouse_aim = true
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1

@@ -9,6 +9,7 @@ const CAST_TIME := 0.35
 const CAST_COOLDOWN := 1.4
 const HIT_RECOVERY := 0.3
 const BODY_RADIUS := 8.0
+const SOLID_DECOR_LAYER := 16
 const RETREAT_DISTANCE := 100.0
 
 @export var preferred_distance: float = 190.0
@@ -37,7 +38,7 @@ var _bounds_source: Node
 
 
 func _ready() -> void:
-	collision_mask = wall_mask
+	collision_mask = wall_mask | SOLID_DECOR_LAYER
 	knockback.set_physics_process(false)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)

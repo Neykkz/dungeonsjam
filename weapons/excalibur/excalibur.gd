@@ -27,12 +27,15 @@ func _update_visual() -> void:
 		_sprite.rotation += PI * 0.5
 
 
-func attack() -> bool:
-	var container := SpawnUtils.get_container(self) as Node2D
-	if container == null or data == null or data.projectile_scene == null or _cooldown_left > 0.0:
-		return false
+func _get_attack_cooldown() -> float:
+	return attack_cooldown
 
-	_cooldown_left = attack_cooldown
+
+func _perform_attack() -> Node:
+	var container := SpawnUtils.get_container(self) as Node2D
+	if container == null or data.projectile_scene == null:
+		return null
+
 	combo_step = combo_step % 3 + 1
 	var holy := combo_step == 3
 	var direction := get_launch_direction()
@@ -53,8 +56,7 @@ func attack() -> bool:
 	wave.launch(origin, direction, holy_wave_damage if holy else wave_damage, holy)
 	if holy:
 		$ScreenShakeComponent.shake(1.7, 0.15)
-	attack_fired.emit(wave)
-	return true
+	return wave
 
 
 func _strike(slash: Node2D, origin: Vector2, direction: Vector2) -> void:

@@ -5,6 +5,7 @@ enum State { DESCENDING, GROUNDED, BITE, SHOOT, ASCENDING }
 
 const WEB_SCENE := preload("res://entities/spider/spider_web_projectile.tscn")
 const ENEMY_LAYER := 8
+const SOLID_DECOR_LAYER := 16
 const BITE_WINDUP := 0.12
 const BITE_SNAP := 0.08
 const BITE_DURATION := 0.32
@@ -138,7 +139,7 @@ func _choose_landing(player: Node2D) -> void:
 
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = $CollisionShape2D.shape
-	query.collision_mask = wall_mask | ENEMY_LAYER
+	query.collision_mask = wall_mask | ENEMY_LAYER | SOLID_DECOR_LAYER
 	var player_position := player.global_position
 	var columns := ceili(bounds.size.x / LANDING_GRID_STEP)
 	var rows := ceili(bounds.size.y / LANDING_GRID_STEP)
@@ -249,7 +250,7 @@ func _set_grounded(grounded: bool) -> void:
 	health.invulnerable = not grounded
 	hurtbox.set_active(grounded)
 	collision_layer = ENEMY_LAYER if grounded else 0
-	collision_mask = wall_mask if grounded else 0
+	collision_mask = (wall_mask | SOLID_DECOR_LAYER) if grounded else 0
 	$CollisionShape2D.set_deferred("disabled", not grounded)
 	knockback.reset()
 	_knockback_blocked = false

@@ -60,9 +60,18 @@ func get_weapon_name() -> String:
 func get_attack_charge() -> float:
 	if _current_weapon == null or _current_weapon.is_attacking():
 		return 0.0
-	if _current_weapon is ViolinWeapon and _current_weapon.is_charging():
+	if _current_weapon.is_charging():
 		return _current_weapon.get_charge_ratio()
 	return 1.0 - clampf(_current_weapon.get_cooldown_left() / maxf(_current_data.cooldown, 0.01), 0.0, 1.0)
+
+
+func get_pose_direction(facing: Vector2) -> Vector2:
+	return _current_weapon.get_pose_direction(facing) if _current_weapon != null else facing
+
+
+func draw_held(canvas: CanvasItem, grip: Vector2, direction: Vector2) -> void:
+	if _current_weapon != null:
+		_current_weapon.draw_held(canvas, grip, direction)
 
 
 func has_weapon() -> bool:

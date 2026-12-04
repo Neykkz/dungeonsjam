@@ -42,25 +42,42 @@ func set_aim(direction: Vector2) -> void:
 
 
 func attack() -> bool:
-	if data == null or data.projectile_scene == null:
+	if not _can_attack():
 		return false
-	if _cooldown_left > 0.0 or _active_attack != null:
-		return false
+	return _complete_attack(_perform_attack())
 
-	var launch_direction := get_launch_direction()
-	var origin := global_position + launch_direction * attack_spawn_offset * _world_scale()
-	var attack := SpawnUtils.spawn(self, data.projectile_scene, origin)
-	if attack == null:
-		return false
-	if attack.has_method("launch"):
-		attack.call("launch", global_position, launch_direction, data.damage)
 
-	_track_active_attack(attack)
-	attack_fired.emit(attack)
+func _can_attack() -> bool:
+	return data != null and _cooldown_left <= 0.0 and not is_instance_valid(_active_attack)
+
+
+func _perform_attack() -> Node:
+	if data.projectile_scene == null:
+		return null
+	var direction := get_launch_direction()
+	var origin := global_position + direction * attack_spawn_offset * _world_scale()
+	return _spawn_attack(origin, direction)
+
+
+func _spawn_attack(origin: Vector2, direction: Vector2) -> Node:
+	var spawned := SpawnUtils.spawn(self, data.projectile_scene, origin)
+	if spawned != null and spawned.has_method("launch"):
+		spawned.call("launch", global_position, direction, data.damage)
+	return spawned
+
+
+func _complete_attack(spawned: Node) -> bool:
+	if spawned == null:
+		return false
+	_track_active_attack(spawned)
+	attack_fired.emit(spawned)
 	return true
 
 
-## Переопределяется оружием, которому нужен курсор вместо направления движения.
+func _get_attack_cooldown() -> float:
+	return data.cooldown
+
+
 func get_launch_direction() -> Vector2:
 	return aim_direction
 
@@ -75,21 +92,38 @@ func set_attack_held(_held: bool) -> void:
 
 
 func _track_active_attack(attack: Node) -> void:
-	_cooldown_left = maxf(0.01, data.cooldown)
-	if data == null or not data.hide_hand_while_active:
+	_cooldown_left = maxf(0.01, _get_attack_cooldown())
+	if not data.hide_hand_while_active:
 		_update_visual()
 		return
 	_active_attack = attack
 	if _sprite != null:
 		_sprite.visible = false
+	var on_ended := _on_attack_ended.bind(attack.get_instance_id())
 	if attack.has_signal("finished"):
-		attack.connect("finished", _on_attack_ended, CONNECT_ONE_SHOT)
-	attack.tree_exited.connect(_on_attack_ended, CONNECT_ONE_SHOT)
+		attack.connect("finished", on_ended, CONNECT_ONE_SHOT)
+	attack.tree_exited.connect(on_ended, CONNECT_ONE_SHOT)
 	_update_visual()
 
 
+func is_charging() -> bool:
+	return false
+
+
+func get_charge_ratio() -> float:
+	return 0.0
+
+
 func is_attacking() -> bool:
-	return _active_attack != null
+	return is_instance_valid(_active_attack)
+
+
+func get_pose_direction(facing: Vector2) -> Vector2:
+	return facing
+
+
+func draw_held(_canvas: CanvasItem, _grip: Vector2, _direction: Vector2) -> void:
+	pass
 
 
 func get_cooldown_left() -> float:
@@ -111,8 +145,8 @@ func _update_visual() -> void:
 		_sprite.visible = false
 
 
-func _on_attack_ended() -> void:
-	if _active_attack == null:
+func _on_attack_ended(attack_id: int) -> void:
+	if not is_instance_valid(_active_attack) or _active_attack.get_instance_id() != attack_id:
 		return
 	_active_attack = null
 	if _sprite != null:

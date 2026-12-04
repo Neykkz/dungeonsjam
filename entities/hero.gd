@@ -5,13 +5,6 @@ signal health_changed(current_hp: int)
 
 const Motion := preload("res://entities/actor_motion.gd")
 const SPEED := 100.0
-const ATTACK_RANGE := 27.0
-const ATTACK_HALF_ANGLE := PI / 3.0
-const ATTACK_WINDUP := 0.26
-const ATTACK_SWING_END := ATTACK_WINDUP + 0.16
-const ATTACK_IMPACT_TIME := (ATTACK_WINDUP + ATTACK_SWING_END) / 2.0
-const ATTACK_DURATION := ATTACK_SWING_END + 0.16
-const ATTACK_COOLDOWN := ATTACK_DURATION + 0.10
 const PLAYER_MAX_HP := preload("res://game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
 const FROST_DURATION := 5.0
@@ -24,7 +17,6 @@ const HERO_BACK := preload("res://assets/hero/Hero0back.png")
 const HERO_SIDE := preload("res://assets/hero/Hero0side.png")
 const HERO_REGION := Rect2(80, 62, 96, 144)
 const HERO_HEIGHT := 16.5
-const SWORD := preload("res://assets/Weapons/wooden sword.png")
 
 @export var movement_bounds := Rect2()
 
@@ -32,10 +24,6 @@ const SWORD := preload("res://assets/Weapons/wooden sword.png")
 
 var hp := PLAYER_MAX_HP
 var player_hurt_timer := 0.0
-var attack_cooldown := 0.0
-var attack_timer := 0.0
-var attack_direction := Vector2.RIGHT
-var attack_hit_pending := false
 var facing := Vector2.RIGHT
 var hero_step_phase := 0.0
 var hero_walk_amount := 0.0
@@ -52,21 +40,13 @@ func _ready() -> void:
 
 
 func _on_weapon_changed(_weapon_id: StringName) -> void:
-	attack_hit_pending = false
-	attack_timer = 0.0
-	weapon_holder.visible = hp > 0 and weapon_holder.has_weapon() and not uses_sword()
+	weapon_holder.visible = hp > 0 and weapon_holder.has_weapon()
 	queue_redraw()
-
-
-func uses_sword() -> bool:
-	return not Engine.is_editor_hint() and GameState.equipped_weapon_id == GameState.WOODEN_SWORD
 
 
 func get_attack_charge() -> float:
 	if Engine.is_editor_hint() or hp == 0:
 		return 0.0
-	if uses_sword():
-		return 1.0 - clampf(attack_cooldown / ATTACK_COOLDOWN, 0.0, 1.0)
 	return weapon_holder.get_attack_charge()
 
 
@@ -93,11 +73,6 @@ func _physics_process(delta: float) -> void:
 	var distance := Motion.move(self, direction * speed * delta, movement_bounds)
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
 	hero_walk_amount = move_toward(hero_walk_amount, 1.0 if distance > 0.01 else 0.0, delta * 12.0)
-	attack_cooldown = maxf(0.0, attack_cooldown - delta)
-	attack_timer = maxf(0.0, attack_timer - delta)
-	if attack_hit_pending and ATTACK_DURATION - attack_timer >= ATTACK_IMPACT_TIME:
-		attack_hit_pending = false
-		apply_sword_hit()
 	queue_redraw()
 
 
@@ -114,13 +89,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed:
 		weapon_holder.release_attack()
 		return
-	if not uses_sword():
-		weapon_holder.attack(facing)
-	elif attack_cooldown <= 0.0:
-		attack_cooldown = ATTACK_COOLDOWN
-		attack_timer = ATTACK_DURATION
-		attack_direction = facing
-		attack_hit_pending = true
+	weapon_holder.attack(facing)
 
 
 func receive_frost_hit(damage: int) -> void:
@@ -138,8 +107,6 @@ func receive_frost_hit(damage: int) -> void:
 	if _frost_hits >= freeze_threshold:
 		_freeze_left = FREEZE_DURATION
 		_frost_left = 0.0
-		attack_hit_pending = false
-		attack_timer = 0.0
 		hero_walk_amount = 0.0
 		weapon_holder.cancel_attack()
 	queue_redraw()
@@ -158,6 +125,7 @@ func take_damage(amount: int) -> void:
 	GameState.player_health = hp
 	player_hurt_timer = PLAYER_HURT_TIME
 	if hp == 0:
+		weapon_holder.cancel_attack()
 		weapon_holder.hide()
 		weapon_holder.process_mode = Node.PROCESS_MODE_DISABLED
 	health_changed.emit(hp)
@@ -166,24 +134,15 @@ func take_damage(amount: int) -> void:
 
 func place_at(spawn: Vector2) -> void:
 	position = spawn
-	attack_hit_pending = false
-	attack_timer = 0.0
+	weapon_holder.cancel_attack()
 	hero_step_phase = 0.0
 	hero_walk_amount = 0.0
 	queue_redraw()
 
 
-func apply_sword_hit() -> void:
-	var minimum_alignment := cos(ATTACK_HALF_ANGLE)
-	for target in get_tree().get_nodes_in_group("dungeon_damageable"):
-		var offset := to_local(target.global_position)
-		var alignment := attack_direction.dot(offset.normalized())
-		if offset.length_squared() <= ATTACK_RANGE * ATTACK_RANGE and (alignment >= minimum_alignment or is_equal_approx(alignment, minimum_alignment)):
-			target.take_damage(1)
-
-
 func _draw() -> void:
-	var direction := attack_direction if attack_timer > 0.0 else facing
+	var draw_weapon := not Engine.is_editor_hint() and hp > 0 and is_instance_valid(weapon_holder)
+	var direction := weapon_holder.get_pose_direction(facing) if draw_weapon else facing
 	var side_view := absf(direction.x) > absf(direction.y)
 	var back_view := not side_view and direction.y < 0.0
 	var texture := HERO_SIDE if side_view else (HERO_BACK if back_view else HERO_FRONT)
@@ -200,9 +159,8 @@ func _draw() -> void:
 
 	var grip_x := 2.7 * mirror if side_view else (4.9 if back_view else -4.9)
 	var grip := ground + Vector2(grip_x, -4.6 + bob)
-	var draw_held_sword := hp > 0 and uses_sword()
-	if back_view and draw_held_sword:
-		draw_sword(grip, direction)
+	if back_view and draw_weapon:
+		weapon_holder.draw_held(self, grip, direction)
 
 	var tint := Color.WHITE
 	if player_hurt_timer > 0.0:
@@ -235,30 +193,5 @@ func _draw() -> void:
 		var target := Rect2(-width * 0.5 + foot * width * 0.5, boots_top, width * 0.5, -boots_top - foot_lift)
 		draw_texture_rect_region(texture, target, source, tint)
 	draw_set_transform(Vector2.ZERO)
-	if not back_view and draw_held_sword:
-		draw_sword(grip, direction)
-
-
-func draw_sword(grip: Vector2, direction: Vector2) -> void:
-	var attacking := attack_timer > 0.0
-	var base_angle := direction.angle() + PI * 0.75
-	var idle_angle := -0.78 * signf(direction.x) if absf(direction.x) > absf(direction.y) else 0.72
-	var angle := idle_angle
-	var size := 13.0
-	if attacking:
-		var elapsed := ATTACK_DURATION - attack_timer
-		var sweep := ATTACK_HALF_ANGLE * signf(idle_angle)
-		if elapsed < ATTACK_WINDUP:
-			var progress := smoothstep(0.0, ATTACK_WINDUP, elapsed)
-			angle = lerpf(idle_angle, -sweep, progress)
-			size = lerpf(13.0, 16.0, progress)
-		elif elapsed < ATTACK_SWING_END:
-			angle = lerpf(-sweep, sweep, smoothstep(ATTACK_WINDUP, ATTACK_SWING_END, elapsed))
-			size = 16.0
-		else:
-			var progress := smoothstep(ATTACK_SWING_END, ATTACK_DURATION, elapsed)
-			angle = lerpf(sweep, idle_angle, progress)
-			size = lerpf(16.0, 13.0, progress)
-	draw_set_transform(grip, base_angle + angle)
-	draw_texture_rect(SWORD, Rect2(Vector2(-0.67, -0.77) * size, Vector2.ONE * size), false)
-	draw_set_transform(Vector2.ZERO)
+	if not back_view and draw_weapon:
+		weapon_holder.draw_held(self, grip, direction)
