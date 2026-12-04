@@ -6,6 +6,13 @@
 [ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://ui/restart_menu.tscn" id="5_restart"]
 [ext_resource type="PackedScene" path="res://ui/player_hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_01.tscn" id="room_01"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_02.tscn" id="room_02"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_03.tscn" id="room_03"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_04.tscn" id="room_04"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_05.tscn" id="room_05"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_06.tscn" id="room_06"]
+[ext_resource type="PackedScene" path="res://locations/room_prototype/decor/shop.tscn" id="shop"]
 
 [node name="Ending4Room" type="Node2D"]
 scale = Vector2(3, 3)
@@ -76,3 +83,20 @@ horizontal_alignment = 1
 
 [node name="PlayerHUD" parent="." node_paths=PackedStringArray("hero") instance=ExtResource("6_hud")]
 hero = NodePath("../Hero")
+
+[node name="DungeonAmbient" type="CanvasModulate" parent="."]
+color = Color(0.76, 0.74, 0.80, 1)
+
+[node name="Decor" parent="Rooms/Room01" instance=ExtResource("room_01")]
+
+[node name="Decor" parent="Rooms/Room02" instance=ExtResource("room_02")]
+
+[node name="Decor" parent="Rooms/Room03" instance=ExtResource("room_03")]
+
+[node name="Decor" parent="Rooms/Room04" instance=ExtResource("room_04")]
+
+[node name="Decor" parent="Rooms/Room05" instance=ExtResource("room_05")]
+
+[node name="Decor" parent="Rooms/Room06" instance=ExtResource("room_06")]
+
+[node name="Decor" parent="Rooms/Shop" instance=ExtResource("shop")]

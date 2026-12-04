@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/location/shop_furniture_atlas.png" id="2_atlas"]
+[ext_resource type="Script" path="res://locations/room_prototype/room_decor.gd" id="3_decor"]
+[ext_resource type="PackedScene" path="res://Props/crates.tscn" id="5_crates"]
+[ext_resource type="PackedScene" path="res://entities/props/lit_wall_torch.tscn" id="6_torch"]
+[ext_resource type="PackedScene" path="res://entities/props/brazier.tscn" id="7_brazier"]
+[ext_resource type="PackedScene" path="res://entities/props/candles.tscn" id="8_candles"]
+[ext_resource type="PackedScene" path="res://entities/props/warm_fire_light.tscn" id="9_light"]
+
+[sub_resource type="AtlasTexture" id="Atlas_Banner"]
+atlas = ExtResource("2_atlas")
+region = Rect2(30, 683, 147, 156)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_Bench"]
+atlas = ExtResource("2_atlas")
+region = Rect2(1074, 359, 236, 154)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_Sacks"]
+atlas = ExtResource("2_atlas")
+region = Rect2(686, 196, 124, 135)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_Shelf"]
+atlas = ExtResource("2_atlas")
+region = Rect2(3, 326, 218, 206)
+filter_clip = true
+
+[sub_resource type="RectangleShape2D" id="Footprint_19_2_8"]
+size = Vector2(19.2, 8)
+
+[sub_resource type="RectangleShape2D" id="Footprint_21_6_9"]
+size = Vector2(21.6, 9)
+
+[sub_resource type="AtlasTexture" id="Atlas_Stool"]
+atlas = ExtResource("2_atlas")
+region = Rect2(1315, 381, 124, 121)
+filter_clip = true
+
+[sub_resource type="RectangleShape2D" id="Footprint_Stool"]
+size = Vector2(10.5, 7)
+
+[node name="Decor" type="Node2D"]
+texture_filter = 1
+script = ExtResource("3_decor")
+
+[node name="StockShelf" type="StaticBody2D" parent="."]
+position = Vector2(78, 77)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StockShelf"]
+position = Vector2(0, -4.5)
+shape = SubResource("Footprint_21_6_9")
+
+[node name="Sprite" type="Sprite2D" parent="StockShelf"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(0, -11.48)
+scale = Vector2(0.123853, 0.123853)
+texture = SubResource("Atlas_Shelf")
+
+[node name="Banner" type="Sprite2D" parent="."]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(199, 51)
+scale = Vector2(0.122449, 0.122449)
+texture = SubResource("Atlas_Banner")
+
+[node name="StockCrates" parent="." node_paths=PackedStringArray("loot_container") instance=ExtResource("5_crates")]
+position = Vector2(242, 71)
+loot_container = NodePath("..")
+
+[node name="StockSack" type="Sprite2D" parent="."]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(259, 82)
+scale = Vector2(0.096774, 0.096774)
+texture = SubResource("Atlas_Sacks")
+
+[node name="Candles" parent="." instance=ExtResource("8_candles")]
+position = Vector2(198, 120)
+
+[node name="Bench" type="StaticBody2D" parent="."]
+position = Vector2(218, 131)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bench"]
+position = Vector2(0, -4)
+shape = SubResource("Footprint_19_2_8")
+
+[node name="Sprite" type="Sprite2D" parent="Bench"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(0, -7.05)
+scale = Vector2(0.101695, 0.101695)
+texture = SubResource("Atlas_Bench")
+
+[node name="Stool" type="StaticBody2D" parent="."]
+position = Vector2(198, 133)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Stool"]
+position = Vector2(0, -3.5)
+shape = SubResource("Footprint_Stool")
+
+[node name="Sprite" type="Sprite2D" parent="Stool"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(0, -5)
+scale = Vector2(0.088710, 0.088710)
+texture = SubResource("Atlas_Stool")
+
+[node name="Stool2" type="Sprite2D" parent="."]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
+position = Vector2(235, 126)
+scale = Vector2(0.088710, 0.088710)
+texture = SubResource("Atlas_Stool")
+
+[node name="WallTorch" parent="." instance=ExtResource("6_torch")]
+position = Vector2(111, 45)
+
+[node name="Brazier" parent="." instance=ExtResource("7_brazier")]
+position = Vector2(253, 118)
+
+[node name="WarmFireLight" parent="Brazier" instance=ExtResource("9_light")]
+position = Vector2(0, -2)
+energy = 0.48
+texture_scale = 0.92
+flicker_speed = 0.86

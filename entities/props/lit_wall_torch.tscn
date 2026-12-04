@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/props/wall_torch.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://entities/props/warm_fire_light.tscn" id="2"]
+
+[node name="LitWallTorch" instance=ExtResource("1")]
+
+[node name="WarmFireLight" parent="." instance=ExtResource("2")]
+position = Vector2(0, -2)
+energy = 0.40
+texture_scale = 0.82
+flicker_speed = 1.17
