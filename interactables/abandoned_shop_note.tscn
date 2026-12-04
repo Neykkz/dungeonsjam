@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interactables/abandoned_shop_note.gd" id="1"]
+[ext_resource type="Font" path="res://ui/dialogue_font.tres" id="2"]
+[ext_resource type="StyleBox" path="res://ui/dialogue_panel.tres" id="3"]
+
+[sub_resource type="CircleShape2D" id="ReadRange"]
+radius = 14.0
+
+[node name="AbandonedNote" type="Area2D"]
+texture_filter = 1
+z_index = 2
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("ReadRange")
+
+[node name="Float" type="Node2D" parent="."]
+
+[node name="Paper" type="Polygon2D" parent="Float"]
+rotation = -0.13
+color = Color(0.25, 0.15, 0.13, 1)
+polygon = PackedVector2Array(-14, -11, -5, -10, -2, -12, 6, -10, 12, -11, 11, -6, 14, -3, 12, 1, 13, 7, 8, 7, 5, 11, -1, 9, -5, 11, -12, 9, -11, 4, -14, 1, -12, -4)
+
+[node name="Sheet" type="Polygon2D" parent="Float/Paper"]
+color = Color(1, 0.88, 0.59, 1)
+polygon = PackedVector2Array(-12, -9, -5, -8, -2, -10, 6, -8, 10, -9, 9, -5, 12, -3, 10, 1, 11, 5, 7, 5, 5, 9, -1, 7, -5, 9, -10, 8, -9, 4, -12, 1, -10, -4)
+
+[node name="Stain" type="Polygon2D" parent="Float/Paper"]
+color = Color(0.58, 0.31, 0.17, 0.84)
+polygon = PackedVector2Array(10, -8, 9, -5, 12, -3, 10, 1, 10, 4, 7, 3, 5, 0, 6, -2, 4, -4, 6, -6, 8, -6, 8, -8)
+
+[node name="StainCore" type="Polygon2D" parent="Float/Paper"]
+color = Color(0.42, 0.23, 0.15, 0.72)
+polygon = PackedVector2Array(10, -2, 9, 1, 9, 3, 6, 1, 7, -1, 6, -2, 7, -4, 9, -4)
+
+[node name="Ink" type="Polygon2D" parent="Float/Paper"]
+color = Color(0.53, 0.39, 0.27, 1)
+polygon = PackedVector2Array(-7, -4, 2, -4, 2, -3, -7, -3)
+
+[node name="InkLower" type="Polygon2D" parent="Float/Paper"]
+color = Color(0.58, 0.43, 0.29, 1)
+polygon = PackedVector2Array(-7, -1, 3, -1, 3, 0, -7, 0)
+
+[node name="InkLast" type="Polygon2D" parent="Float/Paper"]
+color = Color(0.58, 0.43, 0.29, 1)
+polygon = PackedVector2Array(-7, 2, 0, 2, 0, 3, -7, 3)
+
+[node name="Message" type="PanelContainer" parent="Float"]
+visible = false
+offset_left = -60.0
+offset_top = -37.0
+offset_right = 60.0
+offset_bottom = -17.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3")
+
+[node name="Text" type="Label" parent="Float/Message"]
+layout_mode = 2
+texture_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.57, 1)
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 8
+text = "Нет денег — нет товара."
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="Float"]
+visible = false
+offset_left = -46.0
+offset_top = -28.0
+offset_right = 46.0
+offset_bottom = -14.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.57, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "[E] Прочитать"
+horizontal_alignment = 1

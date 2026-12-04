@@ -14,8 +14,6 @@
 [ext_resource type="Script" path="res://systems/enemy_spawn_config.gd" id="12_config"]
 [ext_resource type="Resource" path="res://entities/red_mage/red_mage_spawn.tres" id="13_mage"]
 
-[ext_resource type="PackedScene" path="res://entities/npcs/queen.tscn" id="14_queen"]
-
 [node name="Arena" type="Node2D" unique_id=575213715]
 y_sort_enabled = true
 scale = Vector2(3, 3)
@@ -64,9 +62,6 @@ position = Vector2(160, 91)
 [node name="Guide" parent="." unique_id=1878598873 node_paths=PackedStringArray("hero") instance=ExtResource("8")]
 position = Vector2(95.66667, 144)
 hero = NodePath("../Hero")
-
-[node name="Queen" parent="." instance=ExtResource("14_queen")]
-position = Vector2(219, 120)
 
 [node name="Hero" parent="." unique_id=723304168 instance=ExtResource("3")]
 position = Vector2(166, 114)

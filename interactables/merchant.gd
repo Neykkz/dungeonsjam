@@ -7,8 +7,14 @@ const GREETING := "Выбирай снаряжение перед боссом!"
 @onready var speech: Label = $Dialogue/Speech
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var speech_timer: Timer = $SpeechTimer
+@onready var arm: Node2D = $Arm
+@onready var fist: Sprite2D = $Arm/Fist
+@onready var palm: Sprite2D = $Arm/Palm
+@onready var impact_text: Label = $ImpactText
 
 var _player_near := false
+var _swinging := false
+var _idle: Tween
 
 
 func _ready() -> void:
@@ -18,25 +24,98 @@ func _ready() -> void:
 	speech_timer.timeout.connect(_restore_greeting)
 	_restore_greeting()
 
-	var idle := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	idle.tween_property(sprite, "position:y", sprite.position.y - 1.0, 0.8)
-	idle.tween_property(sprite, "position:y", sprite.position.y, 0.8)
+	_start_idle()
+
+
+func _start_idle() -> void:
+	_idle = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_idle.tween_property(sprite, "position:y", -11.0, 0.8)
+	_idle.tween_property(sprite, "position:y", -10.0, 0.8)
+
+
+func warn_customer() -> void:
+	_swinging = true
+	speech_timer.stop()
+	speech.text = "Монет не хватает даже на самый дешёвый товар."
+	dialogue.show()
+
+
+func hide_warning() -> void:
+	var fade := create_tween()
+	fade.tween_property(dialogue, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+	await fade.finished
+	dialogue.hide()
+	dialogue.modulate.a = 1.0
+
+
+func swing_at_customer() -> void:
+	_idle.kill()
+	arm.position = Vector2(3, -7)
+	arm.rotation_degrees = 8.0
+	fist.position.x = 8.0
+	palm.position.x = -2.0
+	fist.modulate.a = 0.0
+	palm.modulate.a = 0.0
+	arm.show()
+
+	var windup := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	windup.tween_property(arm, "position", Vector2(12, -15), 0.76)
+	windup.tween_property(arm, "rotation_degrees", -34.0, 0.76)
+	windup.tween_property(fist, "modulate:a", 1.0, 0.32)
+	windup.tween_property(sprite, "rotation_degrees", 7.0, 0.76)
+	await windup.finished
+
+	GameAudio.play_cue(&"swing")
+	var strike := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	strike.tween_property(arm, "position", Vector2(-15, -5), 0.26)
+	strike.tween_property(arm, "rotation_degrees", 6.0, 0.26)
+	strike.tween_property(fist, "position:x", -5.0, 0.26)
+	strike.tween_property(fist, "modulate:a", 0.0, 0.22)
+	strike.tween_property(palm, "position:x", -13.0, 0.26)
+	strike.tween_property(palm, "modulate:a", 1.0, 0.22)
+	strike.tween_property(sprite, "rotation_degrees", -9.0, 0.26)
+	await strike.finished
+
+	GameAudio.play_cue(&"hero_hurt")
+	impact_text.position = Vector2(-128, -47)
+	impact_text.modulate.a = 1.0
+	impact_text.scale = Vector2.ONE * 0.42
+	impact_text.show()
+	var recover := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	recover.tween_property(impact_text, "scale", Vector2.ONE * 0.5, 0.15)
+	recover.tween_property(impact_text, "position:y", -55.0, 1.09)
+	recover.tween_property(impact_text, "modulate:a", 0.0, 0.24).set_delay(0.85)
+	recover.tween_property(arm, "rotation_degrees", 24.0, 0.33)
+	recover.tween_property(palm, "modulate:a", 0.0, 0.22).set_delay(0.10)
+	recover.tween_property(sprite, "rotation_degrees", 0.0, 0.35)
+	recover.finished.connect(_finish_swing)
+
+
+func _finish_swing() -> void:
+	arm.hide()
+	impact_text.hide()
+	_swinging = false
+	_start_idle()
+	_restore_greeting()
 
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_near = true
-		dialogue.show()
+		if not _swinging:
+			dialogue.show()
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_near = false
-		if speech_timer.is_stopped():
+		if speech_timer.is_stopped() and not _swinging:
 			dialogue.hide()
 
 
 func _on_purchase_denied() -> void:
+	if _swinging:
+		return
 	speech.text = "Не хватает монет!"
 	dialogue.show()
 	speech_timer.start()

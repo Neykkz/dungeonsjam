@@ -5,6 +5,9 @@
 
 [ext_resource type="StyleBox" path="res://ui/dialogue_panel.tres" id="3_panel"]
 [ext_resource type="Font" path="res://ui/dialogue_font.tres" id="4_font"]
+[ext_resource type="Texture2D" path="res://assets/items/armReady.png" id="5_fist"]
+[ext_resource type="Texture2D" path="res://assets/items/armSiebalsya.png" id="6_palm"]
+[ext_resource type="Font" path="res://ui/pixel_effect_font.tres" id="7_pixel"]
 
 [sub_resource type="CircleShape2D" id="Near"]
 radius = 25.0
@@ -36,6 +39,7 @@ theme_override_styles/panel = ExtResource("3_panel")
 
 [node name="Speech" type="Label" parent="Dialogue"]
 layout_mode = 2
+texture_filter = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.91, 0.77, 1)
 theme_override_fonts/font = ExtResource("4_font")
@@ -46,3 +50,31 @@ autowrap_mode = 3
 [node name="SpeechTimer" type="Timer" parent="."]
 wait_time = 1.6
 one_shot = true
+
+[node name="Arm" type="Node2D" parent="."]
+visible = false
+z_index = 4
+
+[node name="Fist" type="Sprite2D" parent="Arm"]
+position = Vector2(8, -1)
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("5_fist")
+
+[node name="Palm" type="Sprite2D" parent="Arm"]
+position = Vector2(-13, 0)
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("6_palm")
+
+[node name="ImpactText" type="Label" parent="."]
+visible = false
+z_index = 6
+offset_right = 200.0
+pivot_offset = Vector2(100, 14)
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.47, 1)
+theme_override_colors/font_outline_color = Color(0.21, 0.065, 0.07, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("7_pixel")
+theme_override_font_sizes/font_size = 27
+text = "ФУ НИЩЕТА"
+horizontal_alignment = 1

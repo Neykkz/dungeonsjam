@@ -21,9 +21,13 @@ var equipped_weapon_id: StringName = &""
 var coins: int = 0
 var player_health: int = MAX_HEALTH
 var potions: Array[PotionData] = []
+var shop_abandoned := false
 var speed_multiplier := 1.0
 var damage_multiplier := 1.0
-var _queen_offerings: Dictionary[StringName, bool] = {}
+var _queen_audiences: Dictionary[StringName, bool] = {}
+var _queen_offerings: Dictionary[StringName, int] = {}
+var _coins_spent_on_route := 0
+var _shop_landing_pending := false
 var _speed_left := 0.0
 var _strength_left := 0.0
 
@@ -69,8 +73,25 @@ func try_spend_coins(amount: int) -> bool:
 	if amount < 0 or amount > coins:
 		return false
 	coins -= amount
+	_coins_spent_on_route += amount
 	EventBus.coins_changed.emit(coins)
 	return true
+
+
+func get_shop_price_floor() -> int:
+	return coins + _coins_spent_on_route
+
+
+func get_queen_shop_price() -> int:
+	return coins + 1 if _queen_offerings.values().has(5) else -1
+
+
+func has_completed_queen_audience(location_id: StringName) -> bool:
+	return _queen_audiences.has(location_id)
+
+
+func complete_queen_audience(location_id: StringName) -> void:
+	_queen_audiences[location_id] = true
 
 
 func has_queen_offering(location_id: StringName) -> bool:
@@ -80,7 +101,7 @@ func has_queen_offering(location_id: StringName) -> bool:
 func try_make_queen_offering(location_id: StringName, amount: int) -> bool:
 	if has_queen_offering(location_id):
 		return false
-	_queen_offerings[location_id] = true
+	_queen_offerings[location_id] = amount
 	if try_spend_coins(amount):
 		return true
 	_queen_offerings.erase(location_id)
@@ -126,9 +147,30 @@ func tick_potion_effects(delta: float) -> void:
 		damage_multiplier = 1.0
 
 
-func restart_run() -> Error:
+func return_to_start() -> Error:
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	var error := get_tree().change_scene_to_file(main_scene)
+	if error == OK:
+		_coins_spent_on_route = 0
+	return error
+
+
+func return_from_shop() -> Error:
+	var error := return_to_start()
+	if error == OK:
+		shop_abandoned = true
+		_shop_landing_pending = true
+	return error
+
+
+func consume_shop_landing() -> bool:
+	var pending := _shop_landing_pending
+	_shop_landing_pending = false
+	return pending
+
+
+func restart_run() -> Error:
+	var error := return_to_start()
 	if error == OK:
 		reset_progress()
 	return error
@@ -138,7 +180,11 @@ func reset_progress() -> void:
 	coins = 0
 	player_health = MAX_HEALTH
 	potions.clear()
+	shop_abandoned = false
+	_shop_landing_pending = false
+	_queen_audiences.clear()
 	_queen_offerings.clear()
+	_coins_spent_on_route = 0
 	_speed_left = 0.0
 	_strength_left = 0.0
 	tick_potion_effects(0.0)

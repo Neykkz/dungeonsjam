@@ -34,16 +34,22 @@ func setup(data: WeaponData, cost: int) -> void:
 		_refresh()
 
 
-func setup_potion(potion: PotionData) -> void:
+func setup_potion(potion: PotionData, cost: int = -1) -> void:
 	weapon_data = null
 	potion_data = potion
-	price = maxi(potion.price, 0)
+	price = potion.price if cost < 0 else cost
 	if is_node_ready():
 		_refresh()
 
 
 func _has_offer() -> bool:
 	return weapon_data != null or potion_data != null
+
+
+func can_afford(balance: int) -> bool:
+	return not sold and _has_offer() and balance >= price and (
+		weapon_data == null or weapon_data.id != GameState.equipped_weapon_id
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:

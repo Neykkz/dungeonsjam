@@ -9,11 +9,13 @@ const GHOST_SCENE := preload("res://entities/ghost.tscn")
 const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const THREAD_SPIDER_SCENE := preload("res://entities/thread_spider/thread_spider.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
+const QUEEN_SCENE := preload("res://entities/npcs/queen.tscn")
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
 	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
 )
 const ROOM_COUNT := 5
+const QUEEN_ROOM := 2
 const CLEAR_REWARD := 5
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
@@ -41,6 +43,8 @@ var victory_pending := false
 var active_chest: Chest
 var room_position := Vector2i.ZERO
 var visited_rooms: Array[Vector2i] = [Vector2i.ZERO]
+var _queen_audience_pending := false
+var _landing_from_shop := false
 
 
 func _ready() -> void:
@@ -52,7 +56,6 @@ func _ready() -> void:
 	if boss_only:
 		depth = ROOM_COUNT
 		$Guide.queue_free()
-		$Queen.queue_free()
 		$RoomEntities/StarterChest.queue_free()
 		hero.place_at(Vector2(DungeonRoom.CENTER_X, DungeonRoom.FLOOR_BOTTOM - 28.0))
 		dungeon_room.boss_entrance_direction = Vector2i.DOWN
@@ -66,10 +69,12 @@ func _ready() -> void:
 	dungeon_room.floor_seed = random.randi()
 	configure_exit()
 	update_status()
+	if GameState.consume_shop_landing():
+		_land_from_shop()
 
 
 func _physics_process(_delta: float) -> void:
-	if boss_only or hero.hp == 0 or living_enemies > 0:
+	if boss_only or hero.hp == 0 or living_enemies > 0 or _queen_audience_pending or _landing_from_shop:
 		return
 	if depth == 1 and not hero.weapon_holder.has_weapon():
 		return
@@ -77,6 +82,19 @@ func _physics_process(_delta: float) -> void:
 		return
 	if dungeon_room.get_exit_trigger().has_point(hero.position):
 		enter_room()
+
+
+func _input(event: InputEvent) -> void:
+	if _landing_from_shop and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+
+
+func _land_from_shop() -> void:
+	_landing_from_shop = true
+	var floor_center := WALK_BOUNDS.get_center()
+	var start := Vector2(DungeonRoom.FLOOR_RIGHT + 58.0, floor_center.y - 25.0)
+	await hero.play_shop_landing(start, floor_center + Vector2(56, 19))
+	_landing_from_shop = false
 
 
 func register_enemy(enemy: Slime) -> void:
@@ -95,6 +113,9 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 			if depth > 1:
 				GameState.add_coins(CLEAR_REWARD)
 			spawn_chest.call_deferred(to_local(enemy.global_position), depth)
+			if depth == QUEEN_ROOM:
+				_queen_audience_pending = hero.hp > 0
+				_spawn_queen.call_deferred()
 	update_status()
 
 
@@ -109,6 +130,29 @@ func spawn_chest(defeated_at: Vector2, room_depth: int) -> void:
 		chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	room_entities.add_child(chest)
 	active_chest = chest
+
+
+func _spawn_queen() -> void:
+	if depth != QUEEN_ROOM or not is_inside_tree() or room_entities.has_node("Queen"):
+		return
+	var queen := QUEEN_SCENE.instantiate() as Queen
+	queen.position = WALK_BOUNDS.get_center() + Vector2(0, 17)
+	if is_instance_valid(active_chest) and queen.position.distance_to(active_chest.position) < 34.0:
+		var side := -1.0 if active_chest.position.x >= queen.position.x else 1.0
+		queen.position.x += side * 44.0
+	queen.hero = hero
+	queen.modulate.a = 0.0
+	room_entities.add_child(queen)
+	queen.create_tween().tween_property(queen, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	if _queen_audience_pending and queen.has_pending_audience() and hero.hp > 0:
+		queen.audience_finished.connect(_on_queen_audience_finished, CONNECT_ONE_SHOT)
+		queen.start_audience()
+	else:
+		_queen_audience_pending = false
+
+
+func _on_queen_audience_finished() -> void:
+	_queen_audience_pending = false
 
 
 func _on_starter_mimic_spawned(mimic: Node) -> void:
@@ -151,6 +195,8 @@ func configure_exit() -> void:
 
 
 func enter_room() -> void:
+	if _queen_audience_pending or _landing_from_shop:
+		return
 	if depth == ROOM_COUNT - 1:
 		var error := get_tree().change_scene_to_file(SHOP_SCENE_PATH)
 		if error != OK:
@@ -158,7 +204,6 @@ func enter_room() -> void:
 		return
 	if depth == 1:
 		$Guide.queue_free()
-		$Queen.queue_free()
 	active_chest = null
 	for node in get_children():
 		if node.is_in_group("encounter") or node.is_in_group("loot"):
