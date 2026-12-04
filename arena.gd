@@ -3,8 +3,9 @@ extends Node2D
 const Hero := preload("res://entities/hero.gd")
 const DungeonRoom := preload("res://dungeon_room.gd")
 const Slime := preload("res://entities/slime.gd")
-const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const SLIME_SCENE := preload("res://entities/slime.tscn")
+const MAGE_SCENE := preload("res://entities/fire_mage.tscn")
+const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
@@ -78,26 +79,18 @@ func _physics_process(_delta: float) -> void:
 		enter_room()
 
 
-func register_slime(slime: Slime) -> void:
-	slime.movement_bounds = WALK_BOUNDS
-	slime.defeated.connect(_on_slime_defeated.bind(slime))
+func register_enemy(enemy: Slime) -> void:
+	enemy.movement_bounds = WALK_BOUNDS
+	enemy.defeated.connect(_on_enemy_defeated.bind(enemy))
 	living_enemies += 1
 
 
-func _on_slime_defeated(slime: Slime) -> void:
-	_on_enemy_defeated(slime.global_position)
-
-
-func _on_spawned_enemy_defeated(enemy: Node2D) -> void:
-	_on_enemy_defeated(enemy.global_position)
-
-
-func _on_enemy_defeated(world_position: Vector2) -> void:
+func _on_enemy_defeated(enemy: Node2D) -> void:
 	living_enemies -= 1
 	if living_enemies == 0:
 		if depth > 1 and not boss_only:
 			GameState.add_coins(CLEAR_REWARD)
-		spawn_chest.call_deferred(to_local(world_position), depth)
+		spawn_chest.call_deferred(to_local(enemy.global_position), depth)
 	update_status()
 
 
@@ -155,7 +148,9 @@ func configure_exit() -> void:
 
 func enter_room() -> void:
 	if depth == ROOM_COUNT - 1:
-		get_tree().change_scene_to_file(SHOP_SCENE_PATH)
+		var error := get_tree().change_scene_to_file(SHOP_SCENE_PATH)
+		if error != OK:
+			status.text = "Не удалось войти к торговцу"
 		return
 	if depth == 1:
 		$Guide.queue_free()
@@ -174,9 +169,9 @@ func enter_room() -> void:
 	configure_exit()
 	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
 	dungeon_room.generate_furnishings(random, right, false)
-	spawn_slimes(right)
-	spawn_spider()
-	_spawn_ranged_wave(right)
+	spawn_enemies(right)
+	if depth >= 3:
+		spawn_reinforcements(right)
 	update_status()
 
 
@@ -186,57 +181,51 @@ func spawn_boss(direction: Vector2i) -> void:
 	boss.is_boss = true
 	boss.position = WALK_BOUNDS.get_center() + Vector2(direction) * Vector2(32, 17)
 	boss.health_changed.connect(queue_redraw)
-	register_slime(boss)
+	register_enemy(boss)
 	enemies.add_child(boss)
 
 
-func spawn_slimes(right: bool) -> void:
+func spawn_enemies(right: bool) -> void:
 	var near_side: Array = (RIGHT_SPAWNS if right else LEFT_SPAWNS).duplicate()
 	var far_side: Array = (LEFT_SPAWNS if right else RIGHT_SPAWNS).duplicate()
 	var count := 2 if depth == 2 else random.randi_range(2, mini(depth, 4))
 	for index in range(count):
 		var points := near_side if index % 2 == 0 else far_side
 		var spawn_index := random.randi_range(0, points.size() - 1)
-		var slime := SLIME_SCENE.instantiate() as Slime
-		slime.position = points.pop_at(spawn_index)
-		register_slime(slime)
-		enemies.add_child(slime)
+		var scene := MAGE_SCENE if index == 0 else SLIME_SCENE
+		var enemy := scene.instantiate() as Slime
+		enemy.position = points.pop_at(spawn_index)
+		register_enemy(enemy)
+		enemies.add_child(enemy)
 
 
-func spawn_spider() -> void:
+func spawn_reinforcements(right: bool) -> void:
 	var spider := SPIDER_SCENE.instantiate() as Spider
-	room_entities.add_child(spider)
-	_register_spawned_enemy(spider)
-
-
-func _spawn_ranged_wave(right: bool) -> void:
+	enemies.add_child(spider)
+	spider.health.died.connect(_on_enemy_defeated.bind(spider), CONNECT_ONE_SHOT)
+	living_enemies += 1
 	var point := Vector2(195 if right else 125, 96)
-	for enemy in wave_director.spawn_wave(room_entities, [to_global(point)], 25):
-		_register_spawned_enemy(enemy)
-
-
-func _register_spawned_enemy(enemy: Node2D) -> void:
-	var health := enemy.get_node_or_null("HealthComponent") as HealthComponent
-	if health != null:
-		health.died.connect(_on_spawned_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
+	for enemy in wave_director.spawn_wave(enemies, [to_global(point)], 25):
+		var health := enemy.get_node("HealthComponent") as HealthComponent
+		health.died.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 		living_enemies += 1
 
 
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0
 	dungeon_room.queue_redraw()
-	var instruction := "Space: attack   Enemies left: %d" % living_enemies
+	var instruction := "Пробел: атака • Врагов: %d" % living_enemies
 	if living_enemies == 0:
-		instruction = "Dungeon cleared" if depth == ROOM_COUNT else "Cleared   Enter the open door"
+		instruction = "Подземелье зачищено" if depth == ROOM_COUNT else "Зачищено. Иди к открытой двери"
 		if depth == ROOM_COUNT - 1:
-			instruction = "Cleared   Enter the merchant room"
+			instruction = "Зачищено. Иди к торговцу"
 	if depth == 1:
-		instruction = "Take the archway" if hero.weapon_holder.has_weapon() else "E: Open chest and take weapon"
+		instruction = "Иди к арке" if hero.weapon_holder.has_weapon() else "[E] Открой сундук и возьми оружие"
 	elif depth == ROOM_COUNT and living_enemies > 0:
-		instruction = "Slime King   Space: attack"
+		instruction = "Король слизней • Пробел: атака"
 	if hero.hp == 0:
-		instruction = "Defeated   R: restart"
-	status.text = "Room %d/%d    |    %s" % [depth, ROOM_COUNT, instruction]
+		instruction = "Поражение • [R] Заново"
+	status.text = "Комната %d/%d • %s" % [depth, ROOM_COUNT, instruction]
 	queue_redraw()
 
 

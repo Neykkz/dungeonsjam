@@ -12,7 +12,7 @@ const ATTACK_SWING_END := ATTACK_WINDUP + 0.16
 const ATTACK_IMPACT_TIME := (ATTACK_WINDUP + ATTACK_SWING_END) / 2.0
 const ATTACK_DURATION := ATTACK_SWING_END + 0.16
 const ATTACK_COOLDOWN := ATTACK_DURATION + 0.10
-const PLAYER_MAX_HP := GameState.MAX_HEALTH
+const PLAYER_MAX_HP := preload("res://game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
 const FROST_DURATION := 5.0
 const FREEZE_DURATION := 2.0
@@ -158,6 +158,7 @@ func take_damage(amount: int) -> void:
 	GameState.player_health = hp
 	player_hurt_timer = PLAYER_HURT_TIME
 	if hp == 0:
+		weapon_holder.cancel_attack()
 		weapon_holder.hide()
 		weapon_holder.process_mode = Node.PROCESS_MODE_DISABLED
 	health_changed.emit(hp)

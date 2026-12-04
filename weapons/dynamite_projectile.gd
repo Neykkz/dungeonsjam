@@ -6,10 +6,12 @@ extends Node2D
 
 signal finished
 
+const DEFAULT_BLAST_RADIUS := 24.0
+
 @export var fuse_time: float = 1.5
 @export var flight_time: float = 0.35
 @export var throw_distance: float = 64.0
-@export var radius: float = 34.0
+@export var radius: float = DEFAULT_BLAST_RADIUS
 @export var knockback_force: float = 320.0
 @export var spin_speed: float = 9.0
 
@@ -19,7 +21,6 @@ signal finished
 
 var _start_position: Vector2 = Vector2.ZERO
 var _land_position: Vector2 = Vector2.ZERO
-var _direction: Vector2 = Vector2.RIGHT
 var _damage: float = 100.0
 var _elapsed: float = 0.0
 var _explosion_elapsed: float = 0.0
@@ -33,16 +34,35 @@ func _ready() -> void:
 	splash.set_source(self)
 
 
+static func get_landing_position(context: Node, origin: Vector2, direction: Vector2, distance: float) -> Vector2:
+	var offset := direction.normalized() * distance
+	var room := context.get_tree().current_scene
+	if room == null or not room.has_method("get_play_bounds"):
+		room = context.get_tree().get_first_node_in_group("play_bounds")
+	if room == null or not room.has_method("get_play_bounds"):
+		return origin + offset
+
+	var bounds: Rect2 = room.get_play_bounds()
+	if not bounds.has_area():
+		return origin + offset
+	origin = origin.clamp(bounds.position, bounds.end)
+	var travel := 1.0
+	for axis in range(2):
+		if not is_zero_approx(offset[axis]):
+			var edge := bounds.end[axis] if offset[axis] > 0.0 else bounds.position[axis]
+			travel = minf(travel, (edge - origin[axis]) / offset[axis])
+	return origin + offset * travel
+
+
 func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:
+	var aim := direction if not direction.is_zero_approx() else Vector2.RIGHT
+	launch_at(origin, get_landing_position(self, origin, aim, throw_distance * _world_scale()), base_damage)
+
+
+func launch_at(origin: Vector2, landing: Vector2, base_damage: float) -> void:
 	global_position = origin
 	_start_position = origin
-	if direction != Vector2.ZERO:
-		_direction = direction.normalized()
-	_land_position = origin + _direction * throw_distance * _world_scale()
-	var arena := get_tree().get_first_node_in_group(&"play_bounds")
-	if arena != null and arena.has_method("get_play_bounds"):
-		var bounds: Rect2 = arena.call("get_play_bounds")
-		_land_position = _land_position.clamp(bounds.position, bounds.end)
+	_land_position = landing
 	_damage = base_damage
 	_elapsed = 0.0
 	_explosion_elapsed = 0.0
@@ -107,6 +127,8 @@ func _draw() -> void:
 	var shadow_position := to_local(_land_position)
 	draw_circle(shadow_position + Vector2(0, 2), 5.0, Color(0.0, 0.0, 0.0, 0.28))
 	if _landed:
+		draw_circle(Vector2.ZERO, radius, Color(1.0, 0.43, 0.19, 0.1))
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(1.0, 0.59, 0.27, 0.75), 1.0)
 		var flicker := 0.6 + 0.4 * sin(_elapsed * 36.0)
 		draw_line(Vector2(2, -8), Vector2(4, -12), Color(0.4, 0.25, 0.1, 0.9), 1.0)
 		draw_circle(Vector2(4, -12), 2.0, Color(1.0, 0.85, 0.2, flicker))

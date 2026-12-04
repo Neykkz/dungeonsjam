@@ -5,9 +5,9 @@
 [ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur_wave.tscn" id="4"]
 
-[sub_resource type="AtlasTexture" id="Sword"]
+[sub_resource type="AtlasTexture" id="SwordWithStone"]
 atlas = ExtResource("2")
-region = Rect2(96, 112, 63, 107)
+region = Rect2(71, 27, 119, 193)
 
 [resource]
 script = ExtResource("1")
@@ -17,7 +17,7 @@ description = "Легендарный меч. Каждый третий взма
 is_legendary = true
 damage = 150.0
 cooldown = 0.42
-texture = SubResource("Sword")
-texture_scale = Vector2(0.23, 0.23)
+texture = SubResource("SwordWithStone")
+texture_scale = Vector2(0.14, 0.14)
 weapon_scene = ExtResource("3")
 projectile_scene = ExtResource("4")

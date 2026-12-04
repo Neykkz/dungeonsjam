@@ -24,6 +24,11 @@ func _ready() -> void:
 	_stock_shop()
 
 
+func get_play_bounds() -> Rect2:
+	var floor := DungeonRoom.FLOOR
+	return Rect2(to_global(floor.position), to_global(floor.end) - to_global(floor.position))
+
+
 func _stock_shop() -> void:
 	var catalog := hero.weapon_holder.weapons
 	var equipped := GameState.equipped_weapon_id

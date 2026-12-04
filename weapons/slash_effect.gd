@@ -145,12 +145,12 @@ func _reflect_plain_projectile(node: Node2D) -> void:
 func _nearest_enemy_direction(origin: Vector2) -> Vector2:
 	var best: Node2D = null
 	var best_distance := INF
-	for node in get_tree().get_nodes_in_group("dungeon_slime"):
+	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Node2D
 		if enemy == null or not enemy.visible:
 			continue
 		var health := _find_health(enemy)
-		if health != null and health.is_dead:
+		if health != null and (health.is_dead or health.invulnerable):
 			continue
 		var distance := origin.distance_squared_to(enemy.global_position)
 		if distance < best_distance:

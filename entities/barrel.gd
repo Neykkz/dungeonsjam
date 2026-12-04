@@ -1,4 +1,5 @@
 @tool
+class_name BreakableBarrel
 extends StaticBody2D
 
 const CLOSED := preload("res://assets/location/barrel_closed.png")
@@ -11,12 +12,24 @@ const OPEN := preload("res://assets/location/barrel_opened.png")
 
 var broken := false
 
+@onready var health: HealthComponent = $HealthComponent
+@onready var hurtbox: HurtboxComponent = $HurtboxComponent
 
-func take_damage(amount: int) -> void:
-	if amount <= 0 or broken:
-		return
+
+func _ready() -> void:
+	if not Engine.is_editor_hint():
+		health.died.connect(_break)
+
+
+func take_damage(amount: float) -> void:
+	if not broken:
+		health.take_damage(amount)
+
+
+func _break() -> void:
 	broken = true
 	set_deferred("collision_layer", 0)
+	hurtbox.set_active(false)
 	queue_redraw()
 
 

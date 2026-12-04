@@ -88,6 +88,14 @@ func _track_active_attack(attack: Node) -> void:
 	_update_visual()
 
 
+func is_charging() -> bool:
+	return false
+
+
+func get_charge_ratio() -> float:
+	return 0.0
+
+
 func is_attacking() -> bool:
 	return _active_attack != null
 

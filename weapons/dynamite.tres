@@ -8,8 +8,8 @@
 [resource]
 script = ExtResource("1")
 id = &"dynamite"
-display_name = "Dynamite"
-description = "Бросок к курсору: взрыв через 1.5 секунды по площади."
+display_name = "Динамит"
+description = "Удерживай пробел, чтобы увеличить дальность броска. Динамит летит туда, куда смотрит герой."
 damage = 1.4
 cooldown = 1.0
 texture = ExtResource("4")

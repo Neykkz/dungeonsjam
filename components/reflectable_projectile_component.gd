@@ -8,7 +8,7 @@ extends Node
 
 signal reflected(direction: Vector2, target: Node2D)
 
-@export var enemy_group: StringName = &"dungeon_slime"
+@export var enemy_group: StringName = &"enemies"
 @export var enemy_projectile_group: StringName = &"enemy_projectile"
 @export var player_attack_group: StringName = &"player_attack"
 @export var reflected_collision_layer: int = 0

@@ -101,6 +101,9 @@ func _find_nearest_enemy(exclude: Node2D) -> Node2D:
 		var enemy := node as Node2D
 		if enemy == null or enemy == exclude or enemy in _visited or not enemy.visible:
 			continue
+		var health := enemy.get_node_or_null("HealthComponent") as HealthComponent
+		if health != null and (health.is_dead or health.invulnerable):
+			continue
 		var distance := host_position.distance_squared_to(enemy.global_position)
 		if distance < best_distance:
 			best_distance = distance

@@ -66,7 +66,8 @@ func _strike(slash: Node2D, origin: Vector2, direction: Vector2) -> void:
 		var target := hurtbox.get_actor()
 		if target in hit_targets or not _in_front(target.global_position - origin, direction):
 			continue
-		if not Combat.wall_hit(space, origin, target.global_position).is_empty():
+		var wall := Combat.wall_hit(space, origin, target.global_position)
+		if not wall.is_empty() and wall.get("collider") != target:
 			continue
 		hit_targets.append(target)
 		hurtbox.receive_hit(melee_damage, slash, direction, knockback_force, origin, false)

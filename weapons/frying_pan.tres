@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"frying_pan"
-display_name = "Frying Pan"
+display_name = "Сковородка"
 description = "Круговая атака с отбрасыванием."
 damage = 0.5
 cooldown = 0.55

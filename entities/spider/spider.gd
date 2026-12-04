@@ -5,6 +5,7 @@ enum State { DESCENDING, GROUNDED, BITE, SHOOT, ASCENDING }
 
 const WEB_SCENE := preload("res://entities/spider/spider_web_projectile.tscn")
 const ENEMY_LAYER := 8
+const SOLID_DECOR_LAYER := 16
 const BITE_WINDUP := 0.12
 const BITE_SNAP := 0.08
 const BITE_DURATION := 0.32
@@ -35,6 +36,7 @@ var _retry_left := 0.0
 var _bite_ready := true
 var _bite_direction := Vector2.DOWN
 var _paused := false
+var _knockback_blocked := false
 var _hurt_tween: Tween
 
 
@@ -70,6 +72,14 @@ func set_ai_paused(value: bool) -> void:
 	_paused = value
 
 
+func get_knockback_speed() -> float:
+	return knockback.velocity.length()
+
+
+func is_knockback_blocked() -> bool:
+	return _knockback_blocked
+
+
 func take_damage(amount: float, impulse: Vector2 = Vector2.ZERO, source: Node = null) -> void:
 	hurtbox.receive_hit(amount, source, impulse.normalized(), impulse.length() * 20.0)
 
@@ -91,7 +101,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not knockback.velocity.is_zero_approx():
-		move_and_collide(knockback.velocity * _world_scale() * delta)
+		_knockback_blocked = move_and_collide(knockback.velocity * _world_scale() * delta) != null
 		var bounds := _get_play_bounds().grow(-9.0 * _world_scale())
 		if bounds.has_area():
 			global_position = global_position.clamp(bounds.position, bounds.end)
@@ -129,7 +139,7 @@ func _choose_landing(player: Node2D) -> void:
 
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = $CollisionShape2D.shape
-	query.collision_mask = wall_mask | ENEMY_LAYER
+	query.collision_mask = wall_mask | ENEMY_LAYER | SOLID_DECOR_LAYER
 	var player_position := player.global_position
 	var columns := ceili(bounds.size.x / LANDING_GRID_STEP)
 	var rows := ceili(bounds.size.y / LANDING_GRID_STEP)
@@ -184,7 +194,8 @@ func _land(player: Node2D) -> void:
 		state = State.SHOOT
 		_action_elapsed = 0.0
 		var web := SpawnUtils.spawn(self, WEB_SCENE, global_position) as SpiderWebProjectile
-		web.launch(global_position, global_position.direction_to(player.global_position), web_damage, wall_mask)
+		if web != null:
+			web.launch(global_position, global_position.direction_to(player.global_position), web_damage, wall_mask)
 
 
 func _can_bite(player: Node2D) -> bool:
@@ -239,9 +250,10 @@ func _set_grounded(grounded: bool) -> void:
 	health.invulnerable = not grounded
 	hurtbox.set_active(grounded)
 	collision_layer = ENEMY_LAYER if grounded else 0
-	collision_mask = wall_mask if grounded else 0
+	collision_mask = (wall_mask | SOLID_DECOR_LAYER) if grounded else 0
 	$CollisionShape2D.set_deferred("disabled", not grounded)
 	knockback.reset()
+	_knockback_blocked = false
 	knockback.enabled = grounded
 	thread.visible = not grounded
 	sprite.rotation = 0.0

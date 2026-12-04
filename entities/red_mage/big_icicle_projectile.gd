@@ -33,6 +33,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var collider := hit.get("collider") as Node2D
-	if collider != null and collider.is_in_group("player") and collider.has_method("receive_frost_hit"):
+	if collider is BreakableBarrel:
+		collider.take_damage(damage)
+	elif collider != null and collider.is_in_group("player") and collider.has_method("receive_frost_hit"):
 		collider.receive_frost_hit(damage)
 	queue_free()

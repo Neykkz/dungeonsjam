@@ -47,7 +47,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var collider := hit.get("collider") as Node2D
-	if reflection.is_reflected and collider is HurtboxComponent:
+	if collider is BreakableBarrel:
+		collider.take_damage(_damage)
+	elif reflection.is_reflected and collider is HurtboxComponent:
 		hitbox.apply_damage_to(collider, collider.get_actor(), _damage, direction)
 	elif not reflection.is_reflected and collider != null and collider.is_in_group("player") and collider.has_method("take_damage"):
 		collider.take_damage(_damage)

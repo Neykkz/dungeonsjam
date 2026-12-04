@@ -41,7 +41,7 @@ theme_override_colors/font_color = Color(1, 0.87, 0.62, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.11, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 8
-text = "E: Talk"
+text = "[E] Поговорить"
 horizontal_alignment = 1
 
 [node name="Dialogue" type="PanelContainer" parent="."]
@@ -58,5 +58,5 @@ theme_override_styles/panel = SubResource("DialogueBox")
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91, 0.77, 1)
 theme_override_font_sizes/font_size = 8
-text = "Guide: Take a weapon from
-the chest before you go."
+text = "Проводник: возьми оружие
+из сундука перед выходом."

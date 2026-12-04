@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"baguette_spear"
-display_name = "Baguette Spear"
+display_name = "Багет-копьё"
 description = "Выпад копья протыкает всех врагов в ряд, не останавливаясь."
 damage = 0.9
 cooldown = 0.55

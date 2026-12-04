@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"guitar"
-display_name = "Guitar"
+display_name = "Гитара"
 description = "Пробивающая звуковая волна, теряет 30% урона после каждого попадания."
 damage = 1.0
 cooldown = 0.8

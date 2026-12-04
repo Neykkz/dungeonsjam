@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"shield"
-display_name = "Shield"
+display_name = "Щит"
 description = "Короткий удар с мощным цепным расталкиванием врагов."
 damage = 0.35
 cooldown = 0.7

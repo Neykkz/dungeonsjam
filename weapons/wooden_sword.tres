@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"wooden_sword"
-display_name = "Wooden Sword"
+display_name = "Деревянный меч"
 description = "Базовый меч. Надёжный удар перед собой."
 damage = 1.0
 cooldown = 0.68

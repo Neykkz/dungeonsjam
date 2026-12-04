@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"pizza"
-display_name = "Pizza"
+display_name = "Пицца"
 description = "Рикошетит между врагами и стенами 2–3 раза."
 damage = 0.35
 cooldown = 0.45

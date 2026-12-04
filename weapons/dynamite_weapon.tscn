@@ -8,7 +8,6 @@ z_index = 3
 script = ExtResource("1_weapon")
 hand_distance = 8.0
 attack_spawn_offset = 0.0
-use_mouse_aim = true
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
