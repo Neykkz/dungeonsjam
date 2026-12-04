@@ -18,20 +18,25 @@ signal collected(weapon: WeaponData)
 
 var _player_in_range: Node2D
 var _can_pickup: bool = true
+var _drop_container: Node
 
 
-static func spawn_drop(context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2) -> WeaponPickup:
+static func spawn_drop(
+	context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2, container: Node = null
+) -> WeaponPickup:
+	var drop_container := container
 	var pickup: WeaponPickup
-	if data.get_rarity() == WeaponData.Rarity.LEGENDARY:
-		var level := context.get_tree().current_scene
-		if level == null:
+	if container == null and data.get_rarity() == WeaponData.Rarity.LEGENDARY:
+		container = context.get_tree().current_scene
+		if container == null:
 			return null
+	elif container == null:
+		container = SpawnUtils.get_container(context)
+	if container != null:
 		pickup = scene.instantiate() as WeaponPickup
-		level.add_child(pickup)
+		container.add_child(pickup)
 		pickup.global_position = origin
-	else:
-		pickup = SpawnUtils.spawn(context, scene, origin) as WeaponPickup
-	if pickup != null:
+		pickup._drop_container = drop_container
 		pickup.setup(data)
 		pickup.start_drop(direction)
 	return pickup
@@ -161,4 +166,4 @@ func _drop_weapon(previous_data: WeaponData) -> void:
 	var pickup_scene := load("res://weapons/weapon_pickup.tscn") as PackedScene
 	if pickup_scene == null:
 		return
-	spawn_drop(self, pickup_scene, previous_data, global_position, Vector2.DOWN)
+	spawn_drop(self, pickup_scene, previous_data, global_position, Vector2.DOWN, _drop_container)

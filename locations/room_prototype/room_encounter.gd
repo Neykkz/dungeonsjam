@@ -4,6 +4,8 @@ const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const EnemySpawnPoint := preload("res://locations/room_prototype/enemy_spawn_point.gd")
 const Slime := preload("res://entities/slime/slime.gd")
 
+@export var lock_doors := true
+
 @onready var _room := get_parent() as DungeonRoom
 
 var _started := false

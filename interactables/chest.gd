@@ -9,6 +9,8 @@ signal mimic_spawned(mimic: Node)
 const WEAPON_PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 const MIMIC_SCENE := preload("res://entities/mimic/mimic.tscn")
 
+@export var keep_loot_in_room := false
+
 @export_group("Weapon Rarity Pools")
 ## Бросок 2–7. На 1 появляется мимик.
 @export var common_weapons: Array[WeaponData] = []
@@ -101,7 +103,8 @@ func _spawn_weapon(weapon_data: WeaponData) -> void:
 	var hero := get_tree().get_first_node_in_group("dungeon_hero") as Node2D
 	var horizontal := -1.0 if hero != null and hero.global_position.x >= global_position.x else 1.0
 	var drop_direction := Vector2(horizontal, 0.65).normalized()
-	WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction)
+	var container := get_parent() if keep_loot_in_room else null
+	WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction, container)
 
 
 

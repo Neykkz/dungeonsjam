@@ -51,7 +51,8 @@ func _ready() -> void:
 			if rooms_by_cell.has(cell + direction) or shop_entrances.get(cell) == direction:
 				archways.append(direction)
 		var exit_kind := DungeonRoom.ExitKind.ARCHWAY
-		if room.has_node("Encounter"):
+		var encounter := room.get_node_or_null("Encounter") as RoomEncounter
+		if encounter != null and encounter.lock_doors:
 			exit_kind = DungeonRoom.ExitKind.DOOR
 		room.set_exit_direction(Vector2i.ZERO, exit_kind)
 		room.additional_archways = archways
