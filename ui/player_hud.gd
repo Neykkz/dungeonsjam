@@ -2,6 +2,7 @@
 extends Node2D
 
 const Hero := preload("res://entities/hero/hero.gd")
+const RESTART_MENU := preload("res://ui/restart_menu.tscn")
 const PORTRAIT_SOURCE := Rect2(89, 66, 76, 76)
 const PORTRAIT_CENTER := Vector2(27, 18)
 const PORTRAIT_RADIUS := 12.5
@@ -28,6 +29,7 @@ var displayed_weapon := ""
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	add_child(RESTART_MENU.instantiate())
 	EventBus.coins_changed.connect(_on_coins_changed)
 	GameState.weapon_changed.connect(_on_weapon_changed)
 	_on_coins_changed(GameState.coins)

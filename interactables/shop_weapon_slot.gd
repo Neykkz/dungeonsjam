@@ -7,6 +7,7 @@ const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 @export_range(0, 999) var price: int = 5
 
 @onready var icon: Sprite2D = $Weapon
+@onready var table: Sprite2D = $Table
 @onready var tag: Label = $Price
 @onready var prompt: Label = $Prompt
 @onready var receipt: Label = $Receipt
@@ -116,6 +117,8 @@ func _refresh() -> void:
 		if icon.texture != null:
 			var size := icon.texture.get_size()
 			icon.scale = Vector2.ONE * (22.0 / maxf(size.x, size.y))
+			var table_width := maxf(icon.scale.x * size.x + 5.0, 20.0)
+			table.scale = Vector2.ONE * (table_width / table.texture.get_width())
 	tag.text = "ПРОДАНО" if sold else "%d" % price
 	tag.visible = weapon_data != null
 	prompt.visible = not sold and weapon_data != null and is_instance_valid(_player)
@@ -124,8 +127,6 @@ func _refresh() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-18, -5, 36, 13), Color("#211823"))
-	draw_rect(Rect2(-17, -6, 34, 5), Color("#a97749"))
-	draw_rect(Rect2(-16, -5, 32, 3), WeaponPickup.GOLD if weapon_data != null and weapon_data.is_legendary else Color("#d2a166"))
-	draw_rect(Rect2(-14, 0, 28, 7), Color("#593749"))
-	draw_rect(Rect2(-11, 0, 22, 7), Color("#352533"))
+	if weapon_data != null and weapon_data.is_legendary and not sold:
+		var table_width := table.scale.x * table.texture.get_width()
+		draw_rect(Rect2(-table_width * 0.4, 13, table_width * 0.8, 2), Color(WeaponPickup.GOLD, 0.6))
