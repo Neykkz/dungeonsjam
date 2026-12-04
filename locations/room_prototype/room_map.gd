@@ -2,6 +2,7 @@ extends Node2D
 
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
+const RoomEncounter := preload("res://locations/room_prototype/room_encounter.gd")
 const ROOM_SIZE := Vector2(320, 180)
 const START_CELL := Vector2i(0, 2)
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -16,6 +17,7 @@ const WALK_BOUNDS := Rect2(
 }
 @export var shop_label := "Торговец"
 @export var reset_coins_on_enter := false
+@export var starting_weapon: StringName
 
 @onready var rooms: Node2D = $Rooms
 @onready var shop: DungeonRoom = $Rooms/Shop
@@ -31,6 +33,10 @@ var current_cell := START_CELL
 func _ready() -> void:
 	if reset_coins_on_enter:
 		GameState.reset_coins()
+	if starting_weapon != &"":
+		GameState.unlock_weapon(starting_weapon)
+		GameState.equip_weapon(starting_weapon)
+	add_to_group(&"play_bounds")
 	hero.movement_bounds = WALK_BOUNDS
 	shop.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
 	shop.hide()
@@ -44,7 +50,10 @@ func _ready() -> void:
 		for direction in DIRECTIONS:
 			if rooms_by_cell.has(cell + direction) or shop_entrances.get(cell) == direction:
 				archways.append(direction)
-		room.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
+		var exit_kind := DungeonRoom.ExitKind.ARCHWAY
+		if room.has_node("Encounter"):
+			exit_kind = DungeonRoom.ExitKind.DOOR
+		room.set_exit_direction(Vector2i.ZERO, exit_kind)
 		room.additional_archways = archways
 		room.hide()
 	show_room(current_cell)
@@ -52,6 +61,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	door_hint.visible = nearby_door() != Vector2i.ZERO
+	door_hint.text = "Победите всех врагов" if _doors_locked() else "E — перейти"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,6 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var direction := nearby_door()
 	if direction == Vector2i.ZERO:
+		return
+	get_viewport().set_input_as_handled()
+	if _doors_locked():
 		return
 
 	if current_room == shop:
@@ -71,7 +84,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		show_room(current_cell + direction)
 	var entrance: Rect2 = DungeonRoom.EXIT_TRIGGERS[-direction]
 	hero.place_at(entrance.get_center() + Vector2(direction) * 10.0)
-	get_viewport().set_input_as_handled()
+
+
+func _doors_locked() -> bool:
+	return current_room.exit_kind == DungeonRoom.ExitKind.DOOR and not current_room.cleared
+
+
+func get_play_bounds() -> Rect2:
+	var floor_rect := DungeonRoom.FLOOR
+	return Rect2(to_global(floor_rect.position), to_global(floor_rect.end) - to_global(floor_rect.position))
 
 
 func nearby_door() -> Vector2i:
@@ -95,8 +116,14 @@ func return_to_start() -> void:
 
 func display_room(room: DungeonRoom, label: String) -> void:
 	if current_room != null:
+		var previous_encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
+		if previous_encounter != null:
+			previous_encounter.deactivate()
 		current_room.hide()
 	current_room = room
 	rooms.position = -current_room.position
 	current_room.show()
+	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
+	if encounter != null:
+		encounter.activate(WALK_BOUNDS)
 	room_label.text = label

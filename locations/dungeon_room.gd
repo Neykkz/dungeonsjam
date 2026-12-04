@@ -304,7 +304,10 @@ func _draw() -> void:
 		draw_walls()
 	draw_corner_webs()
 	draw_exit()
+	var archway_frame := ExitFrame.ARCHWAY
+	if exit_kind == ExitKind.DOOR:
+		archway_frame = ExitFrame.OPEN if cleared else ExitFrame.CLOSED
 	for direction in additional_archways:
-		draw_directional_door(direction, ExitFrame.ARCHWAY)
+		draw_directional_door(direction, archway_frame)
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)

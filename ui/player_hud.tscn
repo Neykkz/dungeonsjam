@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/player_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://ui/player_hud_art.gd" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/items/coin.png" id="3_coin"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ChargeTrack"]
+bg_color = Color(0.082353, 0.105882, 0.188235, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ChargeFill"]
+bg_color = Color(0.207843, 0.435294, 0.760784, 1)
+border_width_top = 2
+border_color = Color(0.411765, 0.729412, 0.960784, 1)
+
+[node name="PlayerHUD" type="CanvasLayer"]
+layer = 5
+script = ExtResource("1_hud")
+
+[node name="Layout" type="Control" parent="."]
+layout_mode = 0
+scale = Vector2(3, 3)
+mouse_filter = 2
+
+[node name="Art" type="Control" parent="Layout"]
+layout_mode = 0
+offset_right = 128.0
+offset_bottom = 32.0
+mouse_filter = 2
+script = ExtResource("2_art")
+
+[node name="AttackCharge" type="ProgressBar" parent="Layout"]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 23.0
+offset_right = 119.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_ChargeTrack")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ChargeFill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="CoinIcon" type="TextureRect" parent="Layout"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 36.0
+offset_right = 20.0
+offset_bottom = 43.0
+mouse_filter = 2
+texture = ExtResource("3_coin")
+expand_mode = 1
+
+[node name="Equipment" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 35.0
+offset_right = 153.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.890196, 0.658824, 1)
+theme_override_colors/font_outline_color = Color(0.090196, 0.066667, 0.113725, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+text = "0   |   —"
+text_overrun_behavior = 3
+
+[node name="Potion" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 13.0
+offset_top = 47.0
+offset_right = 153.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.705882, 0.882353, 0.803922, 1)
+theme_override_colors/font_outline_color = Color(0.090196, 0.066667, 0.113725, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+text_overrun_behavior = 3

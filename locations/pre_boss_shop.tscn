@@ -7,7 +7,8 @@
 [ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://entities/props/wall_torch.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://entities/props/brazier.tscn" id="7"]
-[ext_resource type="Script" path="res://ui/player_hud.gd" id="8"]
+[ext_resource type="PackedScene" path="res://ui/player_hud.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://ui/restart_menu.tscn" id="hud_restart"]
 
 [ext_resource type="Font" path="res://ui/pixel_effect_font.tres" id="9_font"]
 
@@ -100,7 +101,7 @@ offset_bottom = 23.0
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 2
 
-[node name="PlayerHUD" type="Node2D" parent="." node_paths=PackedStringArray("hero")]
-z_index = 2
-script = ExtResource("8")
+[node name="PlayerHUD" parent="." node_paths=PackedStringArray("hero") instance=ExtResource("8")]
 hero = NodePath("../Hero")
+
+[node name="RestartMenu" parent="." instance=ExtResource("hud_restart")]

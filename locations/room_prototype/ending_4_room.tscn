@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://entities/hero/hero.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://ui/restart_menu.tscn" id="5_restart"]
+[ext_resource type="PackedScene" path="res://ui/player_hud.tscn" id="6_hud"]
 
 [node name="Ending4Room" type="Node2D"]
 scale = Vector2(3, 3)
@@ -72,3 +73,6 @@ text = "E — перейти"
 horizontal_alignment = 1
 
 [node name="RestartMenu" parent="." instance=ExtResource("5_restart")]
+
+[node name="PlayerHUD" parent="." node_paths=PackedStringArray("hero") instance=ExtResource("6_hud")]
+hero = NodePath("../Hero")
