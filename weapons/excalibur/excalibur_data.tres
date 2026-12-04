@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://bhb822kpf6e2v"]
 
 [ext_resource type="Script" uid="uid://vwe10fdmdufo" path="res://weapons/weapon_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/weapons/StoneEskalibur.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://ddrx6f5vgtw1j" path="res://assets/weapons/StoneEskalibur.png" id="2"]
 [ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur_wave.tscn" id="4"]
 

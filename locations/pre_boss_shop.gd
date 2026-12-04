@@ -3,12 +3,7 @@ extends Node2D
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
 const ABANDONED_NOTE := preload("res://interactables/abandoned_shop_note.tscn")
-const PRICE_TIERS := [
-	[&"wooden_sword", &"shield", &"worm_whip", &"violin"],
-	[&"pizza", &"frying_pan", &"baguette_spear"],
-	[&"dynamite", &"fork_staff", &"guitar"],
-]
-const PRICES := [5, 8, 12]
+const ShopStock := preload("res://interactables/shop_stock.gd")
 const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR_TOP, 30.0, 15.0)
 
 @export_file("*.tscn") var boss_scene_path: String
@@ -65,34 +60,10 @@ func get_play_bounds() -> Rect2:
 
 
 func _stock_shop() -> void:
-	var regular: Array[WeaponData] = []
-	for item in hero.weapon_holder.weapons:
-		if item != null and item.id not in [GameState.equipped_weapon_id, &"excalibur"]:
-			regular.append(item)
-	regular.shuffle()
-
 	# Цена отсчитывается от суммы до трат, в том числе до подношения.
-	var price_floor := GameState.get_shop_price_floor()
-	var offering_price := GameState.get_queen_shop_price()
-	var potion_slot := $Stands/Potion as ShopWeaponSlot
-	var potion: PotionData = GameState.POTIONS.pick_random()
-	var potion_price := offering_price if offering_price >= 0 else maxi(potion.price, price_floor)
-	potion_slot.setup_potion(potion, potion_price)
-	var weapon_slot := $Stands/Weapon as ShopWeaponSlot
-	if not regular.is_empty():
-		var weapon: WeaponData = regular.pop_back()
-		weapon_slot.setup(weapon, maxi(_weapon_price(weapon.id), price_floor))
-	var other_slot := $Stands/Alternate as ShopWeaponSlot
-	if not regular.is_empty():
-		var alternate: WeaponData = regular.pop_back()
-		other_slot.setup(alternate, maxi(_weapon_price(alternate.id), price_floor))
-
-
-func _weapon_price(id: StringName) -> int:
-	for index in range(PRICE_TIERS.size()):
-		if id in PRICE_TIERS[index]:
-			return PRICES[index]
-	return PRICES[0]
+	ShopStock.fill(
+		stands, hero.weapon_holder.weapons, GameState.get_shop_price_floor(), GameState.get_queen_shop_price()
+	)
 
 
 func _physics_process(_delta: float) -> void:

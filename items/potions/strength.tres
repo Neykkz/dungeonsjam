@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="PotionData" format=3]
+[gd_resource type="Resource" script_class="PotionData" format=3 uid="uid://dwo3gjywagpt"]
 
-[ext_resource type="Script" path="res://items/potions/potion_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/items/Strenghtpoison.png" id="2"]
+[ext_resource type="Script" uid="uid://cf0qqyshyns6i" path="res://items/potions/potion_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bn33t3mc0d33p" path="res://assets/items/Strenghtpoison.png" id="2"]
 
 [sub_resource type="AtlasTexture" id="Bottle"]
 atlas = ExtResource("2")

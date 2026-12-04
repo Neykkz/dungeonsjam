@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="PotionData" format=3]
+[gd_resource type="Resource" script_class="PotionData" format=3 uid="uid://jd6pfy4nwxis"]
 
-[ext_resource type="Script" path="res://items/potions/potion_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/items/Healthpoison(1).png" id="2"]
+[ext_resource type="Script" uid="uid://cf0qqyshyns6i" path="res://items/potions/potion_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c3uknuy5ygo52" path="res://assets/items/Healthpoison(1).png" id="2"]
 
 [sub_resource type="AtlasTexture" id="Bottle"]
 atlas = ExtResource("2")
@@ -10,10 +10,7 @@ filter_clip = true
 
 [resource]
 script = ExtResource("1")
-kind = 0
 display_name = "Зелье лечения"
 description = "Восстанавливает 2 HP."
 texture = SubResource("Bottle")
-price = 5
 amount = 2.0
-duration = 0.0

@@ -75,6 +75,10 @@ var cleared := false
 var exit_direction := Vector2i.UP
 var exit_kind := ExitKind.ARCHWAY
 var boss_entrance_direction := Vector2i.ZERO
+var additional_archways: Array[Vector2i] = []:
+	set(value):
+		additional_archways = value
+		queue_redraw()
 var floor_seed := 821
 @onready var props: Node2D = $Props
 @onready var wall_torches: Node2D = $WallTorches
@@ -211,7 +215,7 @@ func draw_wall_strip(
 	var opening_width := 0.0
 	if direction == boss_entrance_direction or (direction == exit_direction and exit_kind == ExitKind.BOSS_GATE):
 		opening_width = 31.0
-	elif direction == exit_direction:
+	elif direction == exit_direction or direction in additional_archways:
 		opening_width = 26.0
 
 	draw_set_transform(center, 0.0, texture_scale)
@@ -270,7 +274,12 @@ func draw_exit() -> void:
 		draw_boss_gate(center, cleared)
 		return
 	var state := ExitFrame.ARCHWAY if exit_kind == ExitKind.ARCHWAY else (ExitFrame.OPEN if cleared else ExitFrame.CLOSED)
-	var frame: Rect2 = EXIT_FRAMES[exit_direction][state]
+	draw_directional_door(exit_direction, state)
+
+
+func draw_directional_door(direction: Vector2i, state: ExitFrame) -> void:
+	var center: Vector2 = EXIT_CENTERS[direction]
+	var frame: Rect2 = EXIT_FRAMES[direction][state]
 	var size := frame.size * (28.0 / frame.size.y)
 	draw_texture_rect_region(DOORS, Rect2(center - size / 2.0, size), frame)
 
@@ -295,5 +304,7 @@ func _draw() -> void:
 		draw_walls()
 	draw_corner_webs()
 	draw_exit()
+	for direction in additional_archways:
+		draw_directional_door(direction, ExitFrame.ARCHWAY)
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)
