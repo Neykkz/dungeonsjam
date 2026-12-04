@@ -52,7 +52,7 @@ func _fire_web(player: CharacterBody2D) -> void:
 	_clear_thread()
 	_shoot_left = shoot_interval
 	var endpoint := _get_thread_endpoint(origin, aim)
-	var ray := PhysicsRayQueryParameters2D.create(origin, endpoint, wall_mask | player.collision_layer, [get_rid()])
+	var ray := PhysicsRayQueryParameters2D.create(origin, endpoint, collision_mask | player.collision_layer, [get_rid()])
 	ray.hit_from_inside = true
 	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty():
@@ -99,7 +99,6 @@ func _anchor_thread(endpoint: Vector2, origin: Vector2) -> void:
 		_dash_target = _dash_target.clamp(bounds.position, bounds.end)
 	_dashing = true
 	knockback.reset()
-	collision_mask = wall_mask
 
 
 func _move_along_thread(delta: float) -> void:
@@ -107,7 +106,6 @@ func _move_along_thread(delta: float) -> void:
 	sprite.rotation = motion.angle() - PI * 0.5
 	if move_and_collide(motion) != null or global_position.distance_to(_dash_target) <= 1.0:
 		_dashing = false
-		collision_mask = wall_mask | SOLID_DECOR_LAYER
 		sprite.rotation = 0.0
 
 

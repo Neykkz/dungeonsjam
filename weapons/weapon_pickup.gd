@@ -2,6 +2,7 @@ class_name WeaponPickup
 extends Node2D
 
 const GOLD := Color("#ffd36c")
+const Hero := preload("res://entities/hero/hero.gd")
 
 ## Универсальная обёртка над любым WeaponData. Оружие больше не подбирается
 ## автоматически: игрок должен войти в зону и нажать interact (E).
@@ -58,6 +59,12 @@ func start_drop(direction: Vector2 = Vector2.ZERO) -> void:
 	if direction == Vector2.ZERO:
 		direction = Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0))
 	var target := global_position + direction.normalized() * randf_range(8.0, 14.0)
+	var hero := get_tree().get_first_node_in_group("dungeon_hero") as Hero
+	if hero != null and hero.movement_bounds.has_area():
+		var room := hero.get_parent() as Node2D
+		if room != null:
+			var bounds := hero.movement_bounds
+			target = room.to_global(room.to_local(target).clamp(bounds.position, bounds.end))
 
 	var move_tween := create_tween()
 	move_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
