@@ -15,7 +15,9 @@ var idle_phase := 0.0
 
 
 func can_talk() -> bool:
-	return is_instance_valid(hero) and hero.hp > 0 and position.distance_squared_to(hero.position) <= TALK_DISTANCE * TALK_DISTANCE
+	if not is_instance_valid(hero):
+		hero = get_tree().get_first_node_in_group("player") as Hero
+	return is_instance_valid(hero) and hero.hp > 0 and to_local(hero.global_position).length_squared() <= TALK_DISTANCE * TALK_DISTANCE
 
 
 func _process(delta: float) -> void:

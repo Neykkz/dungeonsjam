@@ -16,7 +16,7 @@ var active: Dictionary = {}
 
 
 func play_cue(cue: StringName, gain_db: float = 0.0) -> void:
-	if active.has(cue):
+	if DisplayServer.get_name() == "headless" or active.has(cue):
 		return
 	var path: String = CUES.get(cue, "")
 	if path.is_empty():

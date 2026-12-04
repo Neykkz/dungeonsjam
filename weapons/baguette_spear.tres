@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"baguette_spear"
+rarity = 1
 display_name = "Багет-копьё"
 description = "Выпад копья протыкает всех врагов в ряд, не останавливаясь."
 damage = 0.9

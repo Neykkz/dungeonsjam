@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"fork_staff"
+rarity = 2
 display_name = "Вилка-посох"
 description = "Дробовик из трёх закрученных спагетти: центр, -18 и +18 градусов."
 damage = 0.45

@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"frying_pan"
+rarity = 1
 display_name = "Сковородка"
 description = "Круговая атака с отбрасыванием."
 damage = 0.5

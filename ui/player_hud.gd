@@ -1,6 +1,7 @@
 @tool
 extends Node2D
 
+const READABLE_FONT := preload("res://ui/readable_font.tres")
 const Hero := preload("res://entities/hero/hero.gd")
 const RESTART_MENU := preload("res://ui/restart_menu.tscn")
 const PORTRAIT_SOURCE := Rect2(89, 66, 76, 76)
@@ -24,6 +25,7 @@ var displayed_hp := -1
 var displayed_charge := -1.0
 var displayed_coins := 0
 var displayed_weapon := ""
+var potion_text := ""
 
 
 func _ready() -> void:
@@ -32,6 +34,9 @@ func _ready() -> void:
 	add_child(RESTART_MENU.instantiate())
 	EventBus.coins_changed.connect(_on_coins_changed)
 	GameState.weapon_changed.connect(_on_weapon_changed)
+	GameState.potions_changed.connect(_on_potions_changed)
+	hero.health_changed.connect(_on_hero_health_changed)
+	_on_potions_changed()
 	_on_coins_changed(GameState.coins)
 	_on_weapon_changed(GameState.equipped_weapon_id)
 
@@ -44,6 +49,21 @@ func _on_coins_changed(total: int) -> void:
 func _on_weapon_changed(weapon_id: StringName) -> void:
 	var weapon := hero.weapon_holder.get_weapon_data(weapon_id)
 	displayed_weapon = weapon.display_name if weapon != null else "—"
+	queue_redraw()
+
+
+func _on_hero_health_changed(_hp: int) -> void:
+	_on_potions_changed()
+
+
+func _on_potions_changed() -> void:
+	var next := GameState.get_usable_potion()
+	if next != null:
+		potion_text = "[Q] %s · %d" % [next.display_name, GameState.potions.size()]
+	elif not GameState.potions.is_empty():
+		potion_text = "Зелье лечения · %d" % GameState.potions.size()
+	else:
+		potion_text = ""
 	queue_redraw()
 
 
@@ -64,10 +84,13 @@ func _draw() -> void:
 	draw_charge()
 	if not Engine.is_editor_hint():
 		draw_texture_rect(COIN_ICON, Rect2(13, 36, 7, 7), false)
-		var font := ThemeDB.fallback_font
+		var font := READABLE_FONT
 		var text := "%d   |   %s" % [displayed_coins, displayed_weapon]
 		draw_string_outline(font, Vector2(24, 43), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color("#17111d"))
 		draw_string(font, Vector2(24, 43), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffe3a8"))
+		if not potion_text.is_empty():
+			draw_string_outline(font, Vector2(13, 55), potion_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color("#17111d"))
+			draw_string(font, Vector2(13, 55), potion_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#b4e1cd"))
 
 
 func draw_portrait() -> void:

@@ -4,6 +4,7 @@ extends Area2D
 const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 
 @export var weapon_data: WeaponData
+@export var potion_data: PotionData
 @export_range(0, 999) var price: int = 5
 
 @onready var icon: Sprite2D = $Weapon
@@ -11,7 +12,6 @@ const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 @onready var tag: Label = $Price
 @onready var prompt: Label = $Prompt
 @onready var receipt: Label = $Receipt
-@onready var rarity: Label = $Rarity
 
 var sold := false
 var _player: Node2D
@@ -28,13 +28,31 @@ func _ready() -> void:
 
 func setup(data: WeaponData, cost: int) -> void:
 	weapon_data = data
+	potion_data = null
 	price = maxi(cost, 0)
 	if is_node_ready():
 		_refresh()
 
 
+func setup_potion(potion: PotionData) -> void:
+	weapon_data = null
+	potion_data = potion
+	price = maxi(potion.price, 0)
+	if is_node_ready():
+		_refresh()
+
+
+func has_offer() -> bool:
+	return not sold and (weapon_data != null or potion_data != null)
+
+
+func set_price(cost: int) -> void:
+	price = maxi(cost, 0)
+	_refresh()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if sold or weapon_data == null or not is_instance_valid(_player):
+	if not has_offer() or not is_instance_valid(_player):
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
@@ -42,26 +60,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _buy() -> void:
-	if sold or weapon_data == null or not is_instance_valid(_player):
+	if not has_offer() or not is_instance_valid(_player):
+		return
+	if _player.get("hp") <= 0:
 		return
 	var holder := _player.get_node_or_null("WeaponHolder") as WeaponHolder
-	if _player.get("hp") <= 0 or holder == null or holder.get_weapon_data(weapon_data.id) == null:
-		return
-	if GameState.equipped_weapon_id == weapon_data.id:
-		prompt.text = "Уже в руках"
-		return
+	if weapon_data != null:
+		if holder == null or holder.get_weapon_data(weapon_data.id) == null:
+			return
+		if GameState.equipped_weapon_id == weapon_data.id:
+			prompt.text = "Уже в руках"
+			return
 
 	sold = true
 	if not GameState.try_spend_coins(price):
 		sold = false
-		_show_insufficient_funds()
+		show_insufficient_funds()
 		return
 
-	var previous := holder.get_weapon_data(GameState.equipped_weapon_id)
-	GameState.unlock_weapon(weapon_data.id)
-	GameState.equip_weapon(weapon_data.id)
-	if previous != null:
-		WeaponPickup.spawn_drop(self, PICKUP_SCENE, previous, to_global(Vector2(0, 16)), Vector2.DOWN)
+	if potion_data != null:
+		GameState.add_potion(potion_data)
+	else:
+		var previous := holder.get_weapon_data(GameState.equipped_weapon_id)
+		GameState.unlock_weapon(weapon_data.id)
+		GameState.equip_weapon(weapon_data.id)
+		if previous != null:
+			WeaponPickup.spawn_drop(self, PICKUP_SCENE, previous, to_global(Vector2(0, 16)), Vector2.DOWN)
 
 	_reset_feedback()
 	_refresh()
@@ -77,7 +101,10 @@ func _buy() -> void:
 	_feedback.tween_property(receipt, "modulate:a", 0.0, 0.65).set_ease(Tween.EASE_IN)
 
 
-func _show_insufficient_funds() -> void:
+func show_insufficient_funds() -> void:
+	var shortfall := price - GameState.coins
+	if not has_offer() or shortfall <= 0:
+		return
 	_reset_feedback()
 	tag.modulate = Color("#ff6868")
 	_feedback = create_tween()
@@ -85,7 +112,7 @@ func _show_insufficient_funds() -> void:
 	_feedback.tween_property(tag, "position:x", _tag_position.x + 2.0, 0.065)
 	_feedback.tween_property(tag, "position:x", _tag_position.x, 0.045)
 	_feedback.parallel().tween_property(tag, "modulate", Color.WHITE, 0.24)
-	EventBus.shop_purchase_denied.emit()
+	EventBus.shop_purchase_denied.emit(shortfall)
 
 
 func _reset_feedback() -> void:
@@ -108,25 +135,20 @@ func _on_body_exited(body: Node2D) -> void:
 
 
 func _refresh() -> void:
-	var legendary := weapon_data != null and weapon_data.is_legendary
-	rarity.visible = legendary and not sold
-	queue_redraw()
+	var legendary := weapon_data != null and weapon_data.get_rarity() == WeaponData.Rarity.LEGENDARY
 	if not sold:
-		icon.texture = weapon_data.texture if weapon_data != null else null
+		icon.texture = potion_data.texture if potion_data != null else (weapon_data.texture if weapon_data != null else null)
 		icon.self_modulate = WeaponPickup.GOLD.lightened(0.35) if legendary else Color.WHITE
 		if icon.texture != null:
 			var size := icon.texture.get_size()
 			icon.scale = Vector2.ONE * (22.0 / maxf(size.x, size.y))
 			var table_width := maxf(icon.scale.x * size.x + 5.0, 20.0)
 			table.scale = Vector2.ONE * (table_width / table.texture.get_width())
-	tag.text = "ПРОДАНО" if sold else "%d" % price
-	tag.visible = weapon_data != null
-	prompt.visible = not sold and weapon_data != null and is_instance_valid(_player)
+	tag.text = "%d" % price if not sold else ""
+	tag.visible = has_offer()
+	prompt.visible = has_offer() and is_instance_valid(_player)
 	if prompt.visible:
-		prompt.text = "%s · %d монет [E]" % [weapon_data.display_name, price]
-
-
-func _draw() -> void:
-	if weapon_data != null and weapon_data.is_legendary and not sold:
-		var table_width := table.scale.x * table.texture.get_width()
-		draw_rect(Rect2(-table_width * 0.4, 13, table_width * 0.8, 2), Color(WeaponPickup.GOLD, 0.6))
+		if potion_data != null:
+			prompt.text = "%s · %d монет [E]\n%s" % [potion_data.display_name, price, potion_data.description]
+		else:
+			prompt.text = "%s · %d монет [E]" % [weapon_data.display_name, price]

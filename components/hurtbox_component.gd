@@ -33,6 +33,12 @@ func _physics_process(delta: float) -> void:
 		_invulnerability_left = maxf(0.0, _invulnerability_left - delta)
 
 
+func can_receive_hit() -> bool:
+	if not _active or _invulnerability_left > 0.0:
+		return false
+	return health_component == null or not (health_component.is_dead or health_component.invulnerable)
+
+
 func receive_hit(
 	amount: float,
 	source: Node = null,
@@ -41,7 +47,7 @@ func receive_hit(
 	_hit_position: Vector2 = Vector2.ZERO,
 	use_damage_multiplier: bool = true
 ) -> bool:
-	if not _active or _invulnerability_left > 0.0 or amount <= 0.0:
+	if amount <= 0.0 or not can_receive_hit():
 		return false
 
 	if health_component != null:
@@ -51,10 +57,8 @@ func receive_hit(
 		health_component.take_damage(amount, source)
 		if is_equal_approx(before, health_component.health):
 			return false
-	else:
-		hurt.emit(amount, source)
-
-	if knockback_force > 0.0 and knockback_direction != Vector2.ZERO:
+	var killed := health_component != null and health_component.is_dead
+	if not killed and knockback_force > 0.0 and knockback_direction != Vector2.ZERO:
 		KnockbackComponent.push(get_actor(), knockback_direction, knockback_force)
 
 	if invulnerability_time > 0.0:

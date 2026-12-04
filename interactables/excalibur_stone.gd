@@ -13,7 +13,6 @@ func _refresh_visual() -> void:
 	sprite.scale = Vector2(0.14, 0.14)
 	sprite.position = Vector2(0, EMBEDDED_Y)
 	sprite.rotation = PI
-	rarity.hide()
 	prompt.text = "[E] Потянуть меч"
 
 

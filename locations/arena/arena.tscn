@@ -47,9 +47,8 @@ y_sort_enabled = true
 [node name="StarterChest" parent="RoomEntities" instance=ExtResource("10")]
 position = Vector2(160, 91)
 
-[node name="Queen" parent="." node_paths=PackedStringArray("hero") instance=ExtResource("14_queen")]
+[node name="Queen" parent="." instance=ExtResource("14_queen")]
 position = Vector2(219, 120)
-hero = NodePath("../Hero")
 
 [node name="Hero" parent="." unique_id=723304168 instance=ExtResource("3")]
 position = Vector2(166, 114)

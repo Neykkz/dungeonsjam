@@ -67,7 +67,7 @@ func _perform_attack() -> Node:
 func _spawn_attack(origin: Vector2, direction: Vector2) -> Node:
 	var spawned := SpawnUtils.spawn(self, data.projectile_scene, origin)
 	if spawned != null and spawned.has_method("launch"):
-		spawned.call("launch", global_position, direction, data.damage)
+		spawned.call("launch", global_position, direction, get_attack_damage(data.damage))
 	return spawned
 
 
@@ -79,6 +79,13 @@ func _complete_attack(spawned: Node) -> bool:
 	_track_active_attack(spawned)
 	attack_fired.emit(spawned)
 	return true
+
+
+func get_attack_damage(base_damage: float) -> float:
+	var holder := get_parent()
+	var actor := holder.get_parent() if holder != null else null
+	var multiplier := GameState.damage_multiplier if actor != null and actor.is_in_group("player") else 1.0
+	return base_damage * multiplier
 
 
 func _get_attack_cooldown() -> float:

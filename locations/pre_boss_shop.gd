@@ -15,6 +15,12 @@ const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR
 @onready var room: DungeonRoom = $DungeonRoom
 @onready var hero: Hero = $Hero
 @onready var door_hint: Label = $DoorHint
+@onready var _weapon_slot: ShopWeaponSlot = $Stands/Weapon
+@onready var _alternate_slot: ShopWeaponSlot = $Stands/Alternate
+@onready var _potion_slot: ShopWeaponSlot = $Stands/Potion
+
+var _offering_counter: ShopWeaponSlot
+var _shortfall_announced := false
 
 
 func _ready() -> void:
@@ -24,6 +30,11 @@ func _ready() -> void:
 	room.floor_seed = randi()
 	room.set_exit_direction(Vector2i.UP, DungeonRoom.ExitKind.BOSS_GATE)
 	_stock_shop()
+	for slot in [_weapon_slot, _alternate_slot, _potion_slot]:
+		slot.body_entered.connect(_on_counter_approached.bind(slot))
+	GameState.queen_offering_made.connect(_on_queen_offering_made)
+	if GameState.has_made_queen_offering():
+		_price_offering_counter()
 	$Status.text = "Комната %d/%d · Магазин" % [GameState.SHOP_ROOM, GameState.ROOM_COUNT]
 
 
@@ -53,17 +64,52 @@ func get_play_bounds() -> Rect2:
 
 
 func _stock_shop() -> void:
-	var catalog := hero.weapon_holder.weapons
-	var equipped := GameState.equipped_weapon_id
+	var regular: Array[WeaponData] = []
+	for item in hero.weapon_holder.weapons:
+		if item != null and item.id not in [GameState.equipped_weapon_id, &"excalibur"]:
+			regular.append(item)
+	regular.shuffle()
+
+	_potion_slot.setup_potion(GameState.POTIONS.pick_random())
+	for slot in [_weapon_slot, _alternate_slot]:
+		if not regular.is_empty():
+			var weapon: WeaponData = regular.pop_back()
+			slot.setup(weapon, _weapon_price(weapon.id))
+
+
+func _price_offering_counter() -> void:
+	for slot in [_weapon_slot, _alternate_slot, _potion_slot]:
+		if slot.has_offer():
+			_offering_counter = slot
+			# Quote once per offering so finding another coin makes the purchase possible.
+			slot.set_price(GameState.coins + 1)
+			_shortfall_announced = false
+			return
+
+
+func _on_queen_offering_made() -> void:
+	_price_offering_counter()
+	_announce_shortfall()
+
+
+func _on_counter_approached(body: Node2D, slot: ShopWeaponSlot) -> void:
+	if body == hero and slot == _offering_counter:
+		_announce_shortfall()
+
+
+func _announce_shortfall() -> void:
+	if _shortfall_announced or _offering_counter == null or not _offering_counter.has_offer():
+		return
+	if _offering_counter.price == GameState.coins + 1:
+		_shortfall_announced = true
+		_offering_counter.show_insufficient_funds()
+
+
+func _weapon_price(id: StringName) -> int:
 	for index in range(PRICE_TIERS.size()):
-		var stock: Array[WeaponData] = []
-		for data in catalog:
-			if data != null and data.id != equipped and data.id in PRICE_TIERS[index]:
-				stock.append(data)
-		var slot := $Stands.get_child(index) as ShopWeaponSlot
-		slot.visible = not stock.is_empty()
-		if not stock.is_empty():
-			slot.setup(stock.pick_random(), PRICES[index])
+		if id in PRICE_TIERS[index]:
+			return PRICES[index]
+	return PRICES[0]
 
 
 func _physics_process(_delta: float) -> void:

@@ -282,7 +282,7 @@ func _spawn_spider(scene: PackedScene) -> void:
 
 
 func _show_victory() -> void:
-	if victory_pending:
+	if victory_pending or not is_inside_tree():
 		return
 	victory_pending = true
 	GameAudio.play_cue(&"victory")

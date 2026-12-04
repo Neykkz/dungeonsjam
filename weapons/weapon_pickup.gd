@@ -15,7 +15,6 @@ signal collected(weapon: WeaponData)
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var pickup_area: Area2D = $PickupArea
 @onready var prompt: Label = $Prompt
-@onready var rarity: Label = $Rarity
 
 var _player_in_range: Node2D
 var _can_pickup: bool = true
@@ -23,7 +22,7 @@ var _can_pickup: bool = true
 
 static func spawn_drop(context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2) -> WeaponPickup:
 	var pickup: WeaponPickup
-	if data.is_legendary:
+	if data.get_rarity() == WeaponData.Rarity.LEGENDARY:
 		var level := context.get_tree().current_scene
 		if level == null:
 			return null
@@ -100,8 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh_visual() -> void:
 	if sprite == null:
 		return
-	var legendary := weapon_data != null and weapon_data.is_legendary
-	rarity.visible = legendary
+	var legendary := weapon_data != null and weapon_data.get_rarity() == WeaponData.Rarity.LEGENDARY
 	prompt.text = "E — %s" % weapon_data.display_name if weapon_data != null else ""
 	sprite.self_modulate = GOLD.lightened(0.35) if legendary else Color.WHITE
 	queue_redraw()
@@ -113,9 +111,7 @@ func _refresh_visual() -> void:
 
 
 func _draw() -> void:
-	if weapon_data != null and weapon_data.is_legendary:
-		draw_rect(Rect2(-10, 1, 20, 4), Color("#be7a2d66"))
-		draw_rect(Rect2(-7, 2, 14, 2), Color("#ffd36cbf"))
+	if weapon_data != null and weapon_data.get_rarity() == WeaponData.Rarity.LEGENDARY:
 		draw_rect(Rect2(-11, -6, 2, 2), GOLD)
 		draw_rect(Rect2(9, -10, 2, 2), GOLD)
 
