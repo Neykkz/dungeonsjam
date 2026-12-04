@@ -1,0 +1,34 @@
+extends Node2D
+
+const Hero := preload("res://entities/hero.gd")
+const TALK_DISTANCE := 25.0
+const IDLE_SWAY := 4.0
+const IDLE_PERIOD := 4.0
+
+@export var hero: Hero
+
+@onready var prompt: Label = $Prompt
+@onready var dialogue: PanelContainer = $Dialogue
+@onready var home_x := position.x
+
+var idle_phase := 0.0
+
+
+func can_talk() -> bool:
+	return is_instance_valid(hero) and hero.hp > 0 and position.distance_squared_to(hero.position) <= TALK_DISTANCE * TALK_DISTANCE
+
+
+func _process(delta: float) -> void:
+	idle_phase = fposmod(idle_phase + delta * TAU / IDLE_PERIOD, TAU)
+	position.x = home_x + sin(idle_phase) * IDLE_SWAY
+	var nearby := can_talk()
+	if not nearby:
+		dialogue.hide()
+	prompt.visible = nearby and not dialogue.visible
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E and can_talk():
+		dialogue.visible = not dialogue.visible
+		prompt.visible = not dialogue.visible
+		get_viewport().set_input_as_handled()

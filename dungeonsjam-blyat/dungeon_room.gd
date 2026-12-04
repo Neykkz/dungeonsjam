@@ -1,0 +1,186 @@
+@tool
+extends Node2D
+
+enum ExitFrame { ARCHWAY, CLOSED, OPEN }
+enum ExitKind { DOOR, ARCHWAY, BOSS_GATE }
+
+const FLOOR_TILES: Array[Texture2D] = [
+	preload("res://assets/location/floor_cobble.png"),
+	preload("res://assets/location/floor_gravel.png"),
+	preload("res://assets/location/floor_brick.png"),
+]
+const WALLS := preload("res://assets/location/walls.png")
+const DOORS := preload("res://assets/location/doors_directional.png")
+const GATES := preload("res://assets/location/doors.png")
+const GATE_GLOW := preload("res://assets/location/boss_gate_glow.tres")
+const COLUMNS := preload("res://assets/location/columns.png")
+const BARREL_SCENE := preload("res://entities/barrel.tscn")
+const BRAZIER_SCENE := preload("res://entities/brazier.tscn")
+
+const FLOOR_WIDTH := 201.6
+const FLOOR_HEIGHT := 89.6
+const CENTER_X := 160.0
+const CENTER_Y := 99.0
+const FLOOR_LEFT := CENTER_X - FLOOR_WIDTH / 2.0
+const FLOOR_TOP := CENTER_Y + 1.0 - FLOOR_HEIGHT / 2.0
+const FLOOR_RIGHT := FLOOR_LEFT + FLOOR_WIDTH
+const FLOOR_BOTTOM := FLOOR_TOP + FLOOR_HEIGHT
+const FLOOR := Rect2(FLOOR_LEFT, FLOOR_TOP, FLOOR_WIDTH, FLOOR_HEIGHT)
+const TILE_SIZE := 16
+const WALL_LEFT := FLOOR_LEFT - 8
+const WALL_RIGHT := FLOOR_RIGHT + 8
+const EXIT_CENTERS := {
+	Vector2i.UP: Vector2(CENTER_X, FLOOR_TOP - 9),
+	Vector2i.RIGHT: Vector2(FLOOR_RIGHT, CENTER_Y),
+	Vector2i.DOWN: Vector2(CENTER_X, FLOOR_BOTTOM - 8),
+	Vector2i.LEFT: Vector2(FLOOR_LEFT, CENTER_Y),
+}
+const EXIT_TRIGGERS := {
+	Vector2i.UP: Rect2(CENTER_X - 12, FLOOR_TOP - 2, 24, 10),
+	Vector2i.RIGHT: Rect2(FLOOR_RIGHT - 14, CENTER_Y - 11, 14, 22),
+	Vector2i.DOWN: Rect2(CENTER_X - 12, FLOOR_BOTTOM - 14, 24, 14),
+	Vector2i.LEFT: Rect2(FLOOR_LEFT, CENTER_Y - 11, 14, 22),
+}
+const EXIT_FRAMES := {
+	Vector2i.UP: [Rect2(245, 32, 208, 194), Rect2(457, 32, 196, 187), Rect2(659, 32, 195, 187)],
+	Vector2i.RIGHT: [Rect2(1017, 34, 132, 193), Rect2(1162, 39, 132, 191), Rect2(1300, 45, 132, 187)],
+	Vector2i.DOWN: [Rect2(236, 239, 208, 194), Rect2(456, 240, 196, 187), Rect2(667, 237, 193, 188)],
+	Vector2i.LEFT: [Rect2(1153, 237, 140, 193), Rect2(1004, 239, 139, 191), Rect2(861, 242, 140, 192)],
+}
+const WALL_FACE := Rect2(35, 68, 71, 74)
+const GATE_CLOSED := Rect2(653, 13, 195, 222)
+const GATE_OPEN := Rect2(1240, 12, 198, 225)
+const COLUMN := Rect2(10, 11, 101, 178)
+const BARREL_SLOTS := [
+	Vector2(74, 74), Vector2(246, 74), Vector2(74, 122), Vector2(246, 122),
+	Vector2(132, 65), Vector2(188, 65), Vector2(132, 135), Vector2(188, 135),
+]
+
+var cleared := false
+var exit_direction := Vector2i.UP
+var exit_kind := ExitKind.ARCHWAY
+var boss_entrance_direction := Vector2i.ZERO
+var floor_seed := 821
+@onready var props: Node2D = $Props
+@onready var wall_torches: Node2D = $WallTorches
+
+
+func set_exit_direction(direction: Vector2i, kind: ExitKind) -> void:
+	exit_direction = direction
+	exit_kind = kind
+	wall_torches.visible = direction != Vector2i.ZERO and kind != ExitKind.BOSS_GATE
+	if wall_torches.visible:
+		var center: Vector2 = EXIT_CENTERS[direction]
+		var offset := Vector2(-direction.y, direction.x) * 21.0
+		wall_torches.get_child(0).position = center - offset
+		wall_torches.get_child(1).position = center + offset
+	queue_redraw()
+
+
+func get_exit_trigger() -> Rect2:
+	return EXIT_TRIGGERS.get(exit_direction, Rect2())
+
+
+func generate_furnishings(random: RandomNumberGenerator, right: bool, boss_room: bool) -> void:
+	floor_seed = random.randi()
+	for prop in props.get_children():
+		props.remove_child(prop)
+		prop.queue_free()
+
+	var slots := BARREL_SLOTS.duplicate()
+	var barrel_count := 0 if boss_room else random.randi_range(3, 5)
+	for index in range(barrel_count):
+		var slot: Vector2 = slots.pop_at(random.randi_range(0, slots.size() - 1))
+		var barrel = BARREL_SCENE.instantiate()
+		barrel.opened = index % 2 == 1
+		barrel.position = slot
+		props.add_child(barrel)
+	var brazier_spots := [Vector2(98, 64), Vector2(222, 135)] if right else [Vector2(222, 64), Vector2(98, 135)]
+	for spot in brazier_spots:
+		var brazier := BRAZIER_SCENE.instantiate() as Node2D
+		brazier.position = spot
+		props.add_child(brazier)
+	queue_redraw()
+
+
+func draw_floor() -> void:
+	draw_rect(FLOOR, Color("#27283a"))
+	var random := RandomNumberGenerator.new()
+	random.seed = floor_seed
+	# Reuse this room's seed so opening its door keeps the same tile layout.
+	var columns := ceili(FLOOR_WIDTH / TILE_SIZE)
+	var rows := ceili(FLOOR_HEIGHT / TILE_SIZE)
+	for row in range(rows):
+		for col in range(columns):
+			var texture := FLOOR_TILES[random.randi_range(0, FLOOR_TILES.size() - 1)]
+			var tile_position := FLOOR.position + Vector2(col, row) * TILE_SIZE
+			var tile_size := Vector2(TILE_SIZE, TILE_SIZE).min(FLOOR.end - tile_position)
+			var tile := Rect2(tile_position, tile_size)
+			var region := Rect2(Vector2.ZERO, texture.get_size() * tile_size / TILE_SIZE)
+			draw_texture_rect_region(texture, tile, region, Color("#d3ccec"))
+
+	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP, FLOOR_WIDTH, 7), Color("#15112066"))
+	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP + 7, FLOOR_WIDTH, 4), Color("#15112029"))
+	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP, 5, FLOOR_HEIGHT), Color("#15112052"))
+	draw_rect(Rect2(FLOOR_RIGHT - 5, FLOOR_TOP, 5, FLOOR_HEIGHT), Color("#15112052"))
+
+
+func draw_walls() -> void:
+	var stone_base := Color("#303047")
+	var trim := Color("#696982")
+	var width := WALL_RIGHT - WALL_LEFT
+	draw_rect(Rect2(WALL_LEFT, FLOOR_TOP - 18, width, 18), stone_base)
+	draw_rect(Rect2(WALL_LEFT, FLOOR_TOP - 1, 8, FLOOR_HEIGHT + 2), stone_base)
+	draw_rect(Rect2(FLOOR_RIGHT, FLOOR_TOP - 1, 8, FLOOR_HEIGHT + 2), stone_base)
+	draw_rect(Rect2(WALL_LEFT, FLOOR_BOTTOM, width, 8), stone_base)
+
+	for col in range(ceili(width / TILE_SIZE)):
+		var x := WALL_LEFT + col * TILE_SIZE
+		var tile_width := minf(TILE_SIZE, WALL_RIGHT - x)
+		var region := WALL_FACE
+		region.size.x *= tile_width / TILE_SIZE
+		draw_texture_rect_region(WALLS, Rect2(x, FLOOR_TOP - 15, tile_width, 14), region, Color("#9693a7"))
+		draw_line(Vector2(x + 7, FLOOR_BOTTOM + 1), Vector2(x + 7, FLOOR_BOTTOM + 8), Color("#1d1c2a"))
+	for y in range(int(FLOOR_TOP) + 6, int(FLOOR_BOTTOM), 14):
+		draw_line(Vector2(WALL_LEFT, y), Vector2(FLOOR_LEFT - 1, y), Color("#1d1c2a"))
+		draw_line(Vector2(FLOOR_RIGHT + 1, y), Vector2(WALL_RIGHT, y), Color("#1d1c2a"))
+
+	draw_line(Vector2(WALL_LEFT, FLOOR_TOP - 17), Vector2(WALL_RIGHT, FLOOR_TOP - 17), trim)
+	draw_line(Vector2(FLOOR_LEFT - 1, FLOOR_TOP), Vector2(FLOOR_LEFT - 1, FLOOR_BOTTOM), trim)
+	draw_line(Vector2(FLOOR_RIGHT, FLOOR_TOP), Vector2(FLOOR_RIGHT, FLOOR_BOTTOM), trim)
+	draw_line(Vector2(WALL_LEFT, FLOOR_BOTTOM), Vector2(WALL_RIGHT, FLOOR_BOTTOM), trim)
+	for x in [WALL_LEFT + 1, WALL_RIGHT - 13]:
+		draw_texture_rect_region(COLUMNS, Rect2(x, FLOOR_TOP - 19, 12, 21), COLUMN, Color("#b7b2c3"))
+
+
+func draw_exit() -> void:
+	if exit_direction == Vector2i.ZERO:
+		return
+	var center: Vector2 = EXIT_CENTERS[exit_direction]
+	if exit_kind == ExitKind.BOSS_GATE:
+		draw_boss_gate(center, cleared)
+		return
+	var state := ExitFrame.ARCHWAY if exit_kind == ExitKind.ARCHWAY else (ExitFrame.OPEN if cleared else ExitFrame.CLOSED)
+	var frame: Rect2 = EXIT_FRAMES[exit_direction][state]
+	var size := frame.size * (28.0 / frame.size.y)
+	draw_texture_rect_region(DOORS, Rect2(center - size / 2.0, size), frame)
+
+
+func draw_boss_gate(center: Vector2, opened: bool) -> void:
+	var glow_center := center + Vector2(0, 5)
+	var halo_size := Vector2(76, 60)
+	draw_texture_rect(GATE_GLOW, Rect2(glow_center - halo_size / 2, halo_size), false, Color(1, 1, 1, 0.68))
+	var frame := GATE_OPEN if opened else GATE_CLOSED
+	var size := frame.size * (35.0 / frame.size.y)
+	draw_texture_rect_region(GATES, Rect2(center - size / 2.0, size), frame)
+	var opening_size := Vector2(18, 24)
+	draw_texture_rect(GATE_GLOW, Rect2(glow_center - opening_size / 2, opening_size), false, Color(1, 1, 1, 0.64))
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 320, 180), Color("#13121c"))
+	draw_floor()
+	draw_walls()
+	draw_exit()
+	if boss_entrance_direction != Vector2i.ZERO:
+		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)

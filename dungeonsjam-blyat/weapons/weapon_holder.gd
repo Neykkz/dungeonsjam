@@ -1,0 +1,102 @@
+class_name WeaponHolder
+extends Node2D
+
+## Универсальный слот экипировки. Игрок/враг/ловушка вызывает только attack().
+## Вся логика конкретного оружия находится в сцене оружия и его снаряда.
+
+@export var weapons: Array[WeaponData] = []
+
+var aim_direction: Vector2 = Vector2.RIGHT
+
+var _current_data: WeaponData
+var _current_weapon: Weapon
+
+
+func _ready() -> void:
+	GameState.weapon_changed.connect(_on_weapon_changed)
+	_equip_from_state()
+
+
+func attack(direction: Vector2 = Vector2.ZERO) -> bool:
+	set_aim(direction)
+	if _current_weapon == null:
+		return false
+	return _current_weapon.attack()
+
+
+func cancel_attack() -> void:
+	if _current_weapon != null:
+		_current_weapon.cancel_attack()
+
+
+func release_attack() -> void:
+	if _current_weapon != null:
+		_current_weapon.set_attack_held(false)
+
+
+func get_weapon_data(weapon_id: StringName) -> WeaponData:
+	return _find_data(weapon_id)
+
+
+func set_aim(direction: Vector2) -> void:
+	if direction != Vector2.ZERO:
+		aim_direction = direction.normalized()
+	if _current_weapon != null:
+		_current_weapon.set_aim(aim_direction)
+
+
+func equip(weapon_id: StringName) -> void:
+	GameState.equip_weapon(weapon_id)
+
+
+func get_weapon_id() -> StringName:
+	return _current_data.id if _current_data != null else &""
+
+
+func get_weapon_name() -> String:
+	return _current_data.display_name if _current_data != null else ""
+
+
+func get_attack_charge() -> float:
+	if _current_weapon == null or _current_weapon.is_attacking():
+		return 0.0
+	if _current_weapon is ViolinWeapon and _current_weapon.is_charging():
+		return _current_weapon.get_charge_ratio()
+	return 1.0 - clampf(_current_weapon.get_cooldown_left() / maxf(_current_data.cooldown, 0.01), 0.0, 1.0)
+
+
+func has_weapon() -> bool:
+	return _current_data != null
+
+
+func _equip_from_state() -> void:
+	_clear_weapon()
+	_current_data = _find_data(GameState.equipped_weapon_id)
+	if _current_data == null or _current_data.weapon_scene == null:
+		return
+	var instance := _current_data.weapon_scene.instantiate()
+	if not instance is Weapon:
+		instance.queue_free()
+		return
+	_current_weapon = instance as Weapon
+	add_child(_current_weapon)
+	_current_weapon.setup(_current_data)
+	_current_weapon.set_aim(aim_direction)
+
+
+func _find_data(weapon_id: StringName) -> WeaponData:
+	for weapon in weapons:
+		if weapon != null and weapon.id == weapon_id:
+			return weapon
+	return null
+
+
+func _clear_weapon() -> void:
+	if is_instance_valid(_current_weapon):
+		_current_weapon.queue_free()
+	_current_weapon = null
+	_current_data = null
+
+
+func _on_weapon_changed(_weapon_id: StringName) -> void:
+	_equip_from_state()

@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://items/coin.gd" id="1_coin"]
+[ext_resource type="Texture2D" path="res://assets/items/coin.png" id="2_texture"]
+[ext_resource type="Script" path="res://components/magnet_pickup_component.gd" id="3_magnet"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_coin"]
+radius = 7.0
+
+[node name="Coin" type="Node2D" groups=["loot"]]
+z_index = 3
+script = ExtResource("1_coin")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_texture")
+
+[node name="MagnetPickupComponent" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("3_magnet")
+auto_start = false
+homing_speed = 360.0
+homing_acceleration = 1400.0
+pickup_distance = 7.0
+pickup_radius = 7.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MagnetPickupComponent"]
+shape = SubResource("CircleShape2D_coin")

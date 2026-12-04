@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/shield_bash_effect.gd" id="1_shield"]
+[ext_resource type="Script" path="res://components/area_splash_component.gd" id="2_splash"]
+
+[node name="ShieldBashEffect" type="Node2D"]
+z_index = 2
+script = ExtResource("1_shield")
+radius = 20.0
+duration = 0.18
+knockback_force = 360.0
+chain_radius = 20.0
+
+[node name="AreaSplashComponent" type="Node2D" parent="."]
+script = ExtResource("2_splash")
+radius = 20.0
+damage = 35.0
+knockback_force = 360.0
+collision_mask = 4

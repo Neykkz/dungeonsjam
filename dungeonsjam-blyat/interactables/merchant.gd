@@ -1,0 +1,46 @@
+class_name Merchant
+extends Area2D
+
+const GREETING := "Выбирай снаряжение перед боссом!"
+
+@onready var speech: Label = $Speech
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var speech_timer: Timer = $SpeechTimer
+
+var _player_near := false
+
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	EventBus.shop_purchase_denied.connect(_on_purchase_denied)
+	speech_timer.timeout.connect(_restore_greeting)
+	_restore_greeting()
+
+	var idle := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	idle.tween_property(sprite, "position:y", sprite.position.y - 1.0, 0.8)
+	idle.tween_property(sprite, "position:y", sprite.position.y, 0.8)
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		_player_near = true
+		speech.show()
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		_player_near = false
+		if speech_timer.is_stopped():
+			speech.hide()
+
+
+func _on_purchase_denied() -> void:
+	speech.text = "Не хватает монет!"
+	speech.show()
+	speech_timer.start()
+
+
+func _restore_greeting() -> void:
+	speech.text = GREETING
+	speech.visible = _player_near
