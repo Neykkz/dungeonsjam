@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="1"]
+[ext_resource type="Script" path="res://entities/fire_mage/fire_mage.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="MageHurtbox"]
+size = Vector2(20, 27)
+
+[node name="FireMage" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="CollisionShape2D" parent="HurtboxComponent" index="0"]
+position = Vector2(0, -10.5)
+shape = SubResource("MageHurtbox")

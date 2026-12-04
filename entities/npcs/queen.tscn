@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/npcs/guide.tscn" id="1"]
+[ext_resource type="Texture2D" path="res://assets/npc/TheQueen.png" id="2"]
+
+[node name="Queen" instance=ExtResource("1")]
+texture_filter = 1
+idle_sway = 0.6
+
+[node name="Sprite" parent="." index="0"]
+position = Vector2(0, -17)
+scale = Vector2(0.165, 0.165)
+texture = ExtResource("2")
+region_rect = Rect2(47, 13, 160, 210)
+
+[node name="Text" parent="Dialogue" index="0"]
+text = "Королева: рыцарь, путь открыт.
+Одолей Короля слизней!"

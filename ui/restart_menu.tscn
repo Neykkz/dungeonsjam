@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/restart_menu.gd" id="1"]
+
+[node name="RestartMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1")
+
+[node name="Confirmation" type="ConfirmationDialog" parent="."]
+title = "Перезапуск игры"
+size = Vector2i(440, 135)
+dialog_text = "Точно хотите начать заново?\nТекущий забег будет сброшен."
+ok_button_text = "Да"
+cancel_button_text = "Нет"

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/red_mage/big_icicle_projectile.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/FuckingIceberg.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="Ice"]
+atlas = ExtResource("3")
+region = Rect2(50, 0, 155, 232)
+
+[node name="BigIcicleProjectile" type="Node2D" groups=["encounter", "hostile_projectile"]]
+texture_filter = 1
+z_index = 3
+script = ExtResource("2")
+speed = 230.0
+lifetime = 2.5
+
+[node name="Visual" type="Node2D" parent="."]
+scale = Vector2(1.25, 1.25)
+
+[node name="Ice" type="Sprite2D" parent="Visual"]
+scale = Vector2(0.09, 0.09)
+rotation = 1.5707963
+texture = SubResource("Ice")

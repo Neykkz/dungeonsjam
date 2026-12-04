@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://weapons/frying_pan/frying_pan_weapon.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://weapons/frying_pan/pan_slash_effect.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/items/frying_pan.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"frying_pan"
+display_name = "Сковородка"
+description = "Круговая атака с отбрасыванием."
+damage = 0.5
+cooldown = 0.55
+texture = ExtResource("4")
+texture_scale = Vector2(0.55, 0.55)
+hand_offset = Vector2(0, 0)
+weapon_scene = ExtResource("2")
+projectile_scene = ExtResource("3")
+hide_hand_while_active = false
