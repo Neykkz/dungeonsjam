@@ -16,6 +16,9 @@
 reset_coins_on_enter = true
 starting_weapon = &"excalibur"
 
+[node name="Room04" parent="Rooms" index="3" unique_id=902689683]
+open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
+
 [node name="CollisionShape2D" parent="Rooms/Room01/Decor/Shelf" index="0"]
 position = Vector2(0, -22)
 

@@ -50,9 +50,9 @@ const EXIT_TRIGGERS := {
 }
 const EXIT_FRAMES := {
 	Vector2i.UP: [Rect2(245, 32, 208, 194), Rect2(457, 32, 196, 187), Rect2(659, 32, 195, 187)],
-	Vector2i.RIGHT: [Rect2(1017, 34, 132, 193), Rect2(1162, 39, 132, 191), Rect2(1300, 45, 132, 187)],
+	Vector2i.RIGHT: [Rect2(1153, 237, 140, 193), Rect2(1004, 239, 139, 191), Rect2(861, 242, 140, 192)],
 	Vector2i.DOWN: [Rect2(236, 239, 208, 194), Rect2(456, 240, 196, 187), Rect2(667, 237, 193, 188)],
-	Vector2i.LEFT: [Rect2(1153, 237, 140, 193), Rect2(1004, 239, 139, 191), Rect2(861, 242, 140, 192)],
+	Vector2i.LEFT: [Rect2(1017, 34, 132, 193), Rect2(1162, 39, 132, 191), Rect2(1300, 45, 132, 187)],
 }
 const WALL_FACE := Rect2(35, 68, 71, 74)
 const UPPER_WALL_REGION := Rect2(0, 0, 254, 240)
@@ -60,8 +60,10 @@ const LEFT_WALL_REGION := Rect2(17, 0, 154, 240)
 const WALL_CORNER_REGION := Rect2(44, 35, 164, 168)
 const WALL_CORNER_SIZE := Vector2(18, 18)
 const WALL_TINT := Color("#aca7b8")
+const DOOR_TINT := Color(0.645, 0.518, 0.722, 1)
 const HORIZONTAL_WALL_DEPTH := 18.0
 const SIDE_WALL_DEPTH := 15.0
+const SIDE_DOOR_SPRITE_OFFSET := 6.0
 const GATE_CLOSED := Rect2(653, 13, 195, 222)
 const GATE_OPEN := Rect2(1240, 12, 198, 225)
 const COLUMN := Rect2(10, 11, 101, 178)
@@ -70,6 +72,8 @@ const COLUMN := Rect2(10, 11, 101, 178)
 	set(value):
 		use_new_walls = value
 		queue_redraw()
+
+@export var open_archway_directions: Array[Vector2i] = []
 
 var cleared := false
 var exit_direction := Vector2i.UP
@@ -279,9 +283,16 @@ func draw_exit() -> void:
 
 func draw_directional_door(direction: Vector2i, state: ExitFrame) -> void:
 	var center: Vector2 = EXIT_CENTERS[direction]
+	center.x += direction.x * SIDE_DOOR_SPRITE_OFFSET
 	var frame: Rect2 = EXIT_FRAMES[direction][state]
 	var size := frame.size * (28.0 / frame.size.y)
-	draw_texture_rect_region(DOORS, Rect2(center - size / 2.0, size), frame)
+	if direction == Vector2i.DOWN:
+		center.y = FLOOR_BOTTOM + size.y * 0.5
+		draw_set_transform(center, PI)
+		draw_texture_rect_region(DOORS, Rect2(-size / 2.0, size), frame, DOOR_TINT)
+		draw_set_transform(Vector2.ZERO)
+		return
+	draw_texture_rect_region(DOORS, Rect2(center - size / 2.0, size), frame, DOOR_TINT)
 
 
 func draw_boss_gate(center: Vector2, opened: bool) -> void:
@@ -308,6 +319,9 @@ func _draw() -> void:
 	if exit_kind == ExitKind.DOOR:
 		archway_frame = ExitFrame.OPEN if cleared else ExitFrame.CLOSED
 	for direction in additional_archways:
-		draw_directional_door(direction, archway_frame)
+		var frame := archway_frame
+		if frame == ExitFrame.ARCHWAY and direction in open_archway_directions:
+			frame = ExitFrame.OPEN
+		draw_directional_door(direction, frame)
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)
