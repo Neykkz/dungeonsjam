@@ -65,6 +65,7 @@ func roll(custom_min: int = -1, custom_max: int = -1) -> int:
 	for i in range(tick_count):
 		var tick := randi_range(low, high)
 		roll_label.text = str(tick)
+		GameAudio.play_cue(&"dice_tick", -8.0)
 		_tick_shake()
 		var progress := float(i) / float(maxi(tick_count, 1))
 		var delay := lerpf(tick_delay_start, tick_delay_end, pow(progress, 1.6))
@@ -79,6 +80,7 @@ func roll(custom_min: int = -1, custom_max: int = -1) -> int:
 	# 4. Финальное число и акцент 1.4x -> 1.0x.
 	var final_roll := randi_range(low, high)
 	roll_label.text = str(final_roll)
+	GameAudio.play_cue(&"dice_result")
 	roll_label.modulate = _get_result_color(final_roll, low, high)
 
 	var punch_tween := create_tween()

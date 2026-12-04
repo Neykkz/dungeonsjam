@@ -175,6 +175,10 @@ func crawl(toward_player: Vector2, delta: float) -> void:
 	squash = move_toward(squash, sin(phase) * crawl_amount, delta * 2.5)
 
 
+func get_stun_anchor() -> Vector2:
+	return Vector2(0.0, -25.0 if is_boss else -13.0)
+
+
 func _draw() -> void:
 	var ground := Vector2(0, 5)
 	var size := Vector2(20.0 + squash * 1.3, 12.0 - squash * 0.85)
@@ -202,6 +206,11 @@ func _draw() -> void:
 			if not is_boss:
 				var snap := (bite_time - windup) / SLIME_BITE_ACTIVE
 				offset = bite_direction * (3.0 * (1.0 - snap))
+	if is_boss and bite_time >= 0.0:
+		var coil := smoothstep(0.0, windup * 0.72, bite_time) * (1.0 - smoothstep(windup * 0.80, windup, bite_time))
+		var rebound := smoothstep(windup - 0.10, windup + 0.03, bite_time) * (1.0 - smoothstep(windup + 0.05, windup + 0.30, bite_time))
+		size *= Vector2(1.0 + 0.13 * coil - 0.05 * rebound, 1.0 - 0.12 * coil + 0.13 * rebound)
+		offset.y = -rebound * 1.5
 	var sprite := Rect2(-Vector2(size.x * 0.55, size.y), size)
 	var tint := Color("#b5b4bf")
 	if hurt_flash > 0.0:

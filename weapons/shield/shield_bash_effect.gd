@@ -101,13 +101,12 @@ func _ensure_chain(target: Node2D) -> ChainKnockbackComponent:
 
 func _draw() -> void:
 	var progress := clampf(_elapsed / maxf(duration, 0.001), 0.0, 1.0)
-	var alpha := 1.0 - progress * 0.75
-	var arc_radius := radius * (0.7 + progress * 0.3)
-	draw_arc(Vector2.ZERO, arc_radius, -1.15, 1.15, 18, Color(0.72, 0.86, 1.0, alpha), 4.0)
-	draw_arc(Vector2.ZERO, arc_radius * 0.72, -0.95, 0.95, 14, Color(1.0, 1.0, 1.0, alpha * 0.8), 2.0)
-	var shield_center := Vector2(radius * 0.15, 0)
-	draw_rect(Rect2(shield_center - Vector2(4, 6), Vector2(8, 12)), Color(0.35, 0.45, 0.62, alpha))
-	draw_rect(Rect2(shield_center - Vector2(2, 4), Vector2(4, 8)), Color(0.72, 0.82, 1.0, alpha))
+	var alpha := 1.0 - smoothstep(0.15, 0.75, progress)
+	var reach := radius * lerpf(0.54, 0.84, smoothstep(0.0, 0.65, progress))
+	draw_arc(Vector2.ZERO, reach, -0.62, 0.62, 16, Color(0.72, 0.86, 1.0, alpha), 1.6)
+	for side in [-1.0, 1.0]:
+		var ray := Vector2.from_angle(side * 0.75)
+		draw_line(ray * (reach - 3.0), ray * (reach + 1.0), Color(0.80, 0.90, 1.0, alpha), 1.0)
 
 
 func _finish() -> void:

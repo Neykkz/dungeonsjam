@@ -42,6 +42,11 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_shoot_left -= delta
+	var windup := 1.0 - smoothstep(0.0, 0.22, _shoot_left)
+	var aim := _predict_aim(player)
+	sprite.position = sprite.position.lerp(-aim * 2.5 * windup, 1.0 - exp(-18.0 * delta))
+	var angle := aim.angle() - PI * 0.5 if windup > 0.0 else 0.0
+	sprite.rotation = lerp_angle(sprite.rotation, angle, 1.0 - exp(-18.0 * delta))
 	if _shoot_left <= 0.0:
 		_fire_web(player)
 
@@ -62,7 +67,6 @@ func _fire_web(player: CharacterBody2D) -> void:
 			player.call("take_damage", web_damage)
 		elif collider is BreakableBarrel:
 			collider.take_damage(web_damage)
-	sprite.rotation = aim.angle() - PI * 0.5
 	_anchor_thread(endpoint, origin)
 
 
@@ -103,10 +107,11 @@ func _anchor_thread(endpoint: Vector2, origin: Vector2) -> void:
 
 func _move_along_thread(delta: float) -> void:
 	var motion := (_dash_target - global_position).limit_length(dash_speed * delta)
-	sprite.rotation = motion.angle() - PI * 0.5
+	if not motion.is_zero_approx():
+		sprite.rotation = lerp_angle(sprite.rotation, motion.angle() - PI * 0.5, 1.0 - exp(-26.0 * delta))
+	sprite.position = sprite.position.lerp(Vector2.ZERO, 1.0 - exp(-22.0 * delta))
 	if move_and_collide(motion) != null or global_position.distance_to(_dash_target) <= 1.0:
 		_dashing = false
-		sprite.rotation = 0.0
 
 
 func _clamp_to_floor() -> void:

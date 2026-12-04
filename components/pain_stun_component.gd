@@ -6,6 +6,8 @@ extends Node
 ## отдельная текстура, анимация "pain" или подсветка/сжатие текущего визуала.
 ## По умолчанию длится ровно 2.0 секунды.
 
+const STUN_STARS := preload("res://components/stun_stars.gd")
+
 signal stun_started(duration: float)
 signal stun_finished
 
@@ -14,8 +16,8 @@ signal stun_finished
 @export var pain_texture: Texture2D
 @export var pain_animation: StringName = &"pain"
 @export var pain_tint: Color = Color(1.0, 0.42, 0.42, 1.0)
-@export var shake_strength: float = 0.1
-@export var shake_speed: float = 28.0
+@export var shake_strength: float = 0.06
+@export var shake_speed: float = 16.0
 
 var _active: bool = false
 var _time_left: float = 0.0
@@ -36,6 +38,7 @@ var _knockback: KnockbackComponent
 var _knockback_enabled: bool = true
 var _used_ai_method: bool = false
 var _health: HealthComponent
+var _stars: STUN_STARS
 
 
 func _ready() -> void:
@@ -62,6 +65,7 @@ func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
 	_resolve_visual()
 	_apply_visual_start()
 	_pause_ai()
+	_show_stars()
 	set_process(true)
 	stun_started.emit(applied_duration)
 	return true
@@ -85,6 +89,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	_time_left = maxf(0.0, _time_left - delta)
 	_animate_pain()
+	_update_stars()
 	if _time_left <= 0.0:
 		_finish()
 
@@ -140,11 +145,46 @@ func _animate_pain() -> void:
 		return
 	var node_visual := _visual as Node2D
 	if _scale_visual and node_visual != null:
-		var wobble := sin(_elapsed * shake_speed)
+		var wobble := sin(_elapsed * shake_speed) * (1.0 - smoothstep(0.0, 0.32, _elapsed))
 		node_visual.scale = _base_scale * Vector2(
 			1.0 + wobble * shake_strength,
 			1.0 - wobble * shake_strength
 		)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_stars):
+		_stars.queue_free()
+
+
+func _show_stars() -> void:
+	var target := get_parent() as Node2D
+	if target == null or not target.is_in_group("enemies"):
+		return
+	if not is_instance_valid(_stars):
+		_stars = STUN_STARS.new()
+		_stars.name = "StunStars"
+		target.add_child(_stars)
+	_stars.show()
+	_update_stars()
+
+
+func _update_stars() -> void:
+	if not is_instance_valid(_stars):
+		return
+	var target := get_parent() as Node2D
+	var anchor := Vector2(0.0, -18.0)
+	if target.has_method("get_stun_anchor"):
+		anchor = target.call("get_stun_anchor")
+	elif _sprite is AnimatedSprite2D:
+		var animated := _sprite as AnimatedSprite2D
+		var frames := animated.sprite_frames
+		var frame := frames.get_frame_texture(animated.animation, animated.frame) if frames != null else null
+		if frame != null:
+			var top := animated.offset.y - frame.get_height() * 0.5 if animated.centered else animated.offset.y
+			anchor = Vector2(0.0, animated.position.y + top * absf(_base_scale.y) - 5.0)
+	_stars.position = anchor
+	_stars.update_orbit(_elapsed, _time_left)
 
 
 func _pause_ai() -> void:
@@ -203,6 +243,8 @@ func _finish() -> void:
 	_active = false
 	_time_left = 0.0
 	set_process(false)
+	if is_instance_valid(_stars):
+		_stars.hide()
 	_restore_visual()
 	_restore_ai()
 	stun_finished.emit()

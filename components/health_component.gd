@@ -42,6 +42,7 @@ func take_damage(amount: float, _source: Node = null) -> void:
 	if is_dead or invulnerable or amount <= 0.0:
 		return
 	health = maxf(0.0, health - amount)
+	GameAudio.play_cue(&"hit")
 	damaged.emit(amount, health)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:

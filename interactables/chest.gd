@@ -102,8 +102,11 @@ func _pick_weapon(roll: int) -> WeaponData:
 
 
 func _spawn_weapon(weapon_data: WeaponData) -> void:
-	var drop_direction := Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0)).normalized()
+	var hero := get_tree().get_first_node_in_group("dungeon_hero") as Node2D
+	var horizontal := -1.0 if hero != null and hero.global_position.x >= global_position.x else 1.0
+	var drop_direction := Vector2(horizontal, 0.65).normalized()
 	WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction)
+
 
 
 func _on_body_entered(body: Node2D) -> void:

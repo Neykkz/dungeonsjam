@@ -17,8 +17,8 @@ const COLUMNS := preload("res://assets/location/columns.png")
 const BARREL_SCENE := preload("res://entities/props/barrel.tscn")
 const BRAZIER_SCENE := preload("res://entities/props/brazier.tscn")
 
-const FLOOR_WIDTH := 201.6
-const FLOOR_HEIGHT := 89.6
+const FLOOR_WIDTH := 228.8
+const FLOOR_HEIGHT := 97.6
 const CENTER_X := 160.0
 const CENTER_Y := 99.0
 const FLOOR_LEFT := CENTER_X - FLOOR_WIDTH / 2.0
@@ -112,12 +112,17 @@ func draw_floor() -> void:
 	var rows := ceili(FLOOR_HEIGHT / TILE_SIZE)
 	for row in range(rows):
 		for col in range(columns):
-			var texture := FLOOR_TILES[random.randi_range(0, FLOOR_TILES.size() - 1)]
+			var patch_roll := random.randf()
+			var cell := Vector2(col, row)
+			var patch_distance := minf(cell.distance_to(Vector2(3, 4)), cell.distance_to(Vector2(columns - 4, 1)))
+			var tile_index := 0 if patch_distance < 1.8 and patch_roll < 0.66 else (1 if patch_roll < 0.22 else 2)
+			var texture := FLOOR_TILES[tile_index]
 			var tile_position := FLOOR.position + Vector2(col, row) * TILE_SIZE
 			var tile_size := Vector2(TILE_SIZE, TILE_SIZE).min(FLOOR.end - tile_position)
 			var tile := Rect2(tile_position, tile_size)
 			var region := Rect2(Vector2.ZERO, texture.get_size() * tile_size / TILE_SIZE)
-			draw_texture_rect_region(texture, tile, region, Color("#d3ccec"))
+			var floor_tint := Color("#9b94b4") if tile_index == 0 else Color("#a8a1bc")
+			draw_texture_rect_region(texture, tile, region, floor_tint)
 
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP, FLOOR_WIDTH, 7), Color("#15112066"))
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP + 7, FLOOR_WIDTH, 4), Color("#15112029"))

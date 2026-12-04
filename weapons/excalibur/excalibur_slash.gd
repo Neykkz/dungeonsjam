@@ -45,8 +45,20 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var progress := _elapsed / DURATION
-	var alpha := 1.0 - progress
-	var sweep_radius := radius * lerpf(0.65, 1.0, progress)
-	draw_arc(Vector2.ZERO, sweep_radius, -1.26, 1.26, 18, Color(0.92, 0.52, 0.12, alpha * 0.6), 11.0 if holy else 8.0)
-	draw_arc(Vector2.ZERO, sweep_radius - 3.0, -1.2, 1.2, 18, Color(1.0, 0.82, 0.32, alpha), 5.0)
-	draw_arc(Vector2.ZERO, sweep_radius - 5.0, -1.0, 1.0, 16, Color(1.0, 0.98, 0.74, alpha), 2.0)
+	var alpha := 1.0 - smoothstep(0.12, 0.95, progress)
+	var sweep := smoothstep(0.0, 0.66, progress)
+	var sweep_radius := radius * lerpf(0.70, 0.96, sweep)
+	var edge := lerpf(-0.10, 1.24, sweep)
+	var span := lerpf(0.9, 2.25, sweep)
+	var trail := PackedVector2Array()
+	var inside := PackedVector2Array()
+	var thickness := 6.8 if holy else 4.2
+	for index in range(19):
+		var t := index / 18.0
+		var ray := Vector2.from_angle(edge - span * (1.0 - t))
+		trail.append(ray * sweep_radius)
+		inside.append(ray * (sweep_radius - 0.2 - sin(PI * t) * thickness * alpha))
+	inside.reverse()
+	trail.append_array(inside)
+	draw_colored_polygon(trail, Color(1.0, 0.75, 0.29, alpha))
+	draw_arc(Vector2.ZERO, sweep_radius - 0.8, edge - span * 0.45, edge - 0.04, 12, Color(1.0, 0.97, 0.75, alpha), 1.4)

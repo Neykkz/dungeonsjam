@@ -23,6 +23,7 @@ const RETREAT_SPEED := 42.0
 
 var cast_elapsed := 0.0
 var retreat_direction := Vector2.ZERO
+var _pose_clock := 0.0
 
 
 func set_ai_paused(paused: bool) -> void:
@@ -35,6 +36,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or hp == 0:
 		return
 	update_hit_reaction(delta)
+	_pose_clock = fposmod(_pose_clock + delta * 3.6, TAU)
 	var hero = get_tree().get_first_node_in_group("dungeon_hero")
 	if hero == null or hero.hp == 0 or ai_paused:
 		cast_elapsed = 0.0
@@ -74,10 +76,20 @@ func get_melee_hit_position(attacker_position: Vector2) -> Vector2:
 	return hit_shape.to_global(nearest)
 
 
+func get_stun_anchor() -> Vector2:
+	return Vector2(0.0, -33.0)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.36))
 	draw_circle(Vector2.ZERO, 9.0, Color("#15112088"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing_x, 1.0))
+	var prepare := smoothstep(CHARGE_AT, RAISE_AT, cast_elapsed) * (1.0 - smoothstep(THROW_AT - 0.18, THROW_AT, cast_elapsed))
+	var release := smoothstep(THROW_AT - 0.18, THROW_AT, cast_elapsed) * (1.0 - smoothstep(LOWER_AT, CYCLE_END, cast_elapsed))
+	var breath := sin(_pose_clock) * (1.0 - maxf(prepare, release))
+	if ai_paused:
+		breath *= 0.2
+	var body_offset := Vector2(facing_x * (2.4 * release - 1.6 * prepare), -0.7 * breath - prepare)
+	draw_set_transform(body_offset, facing_x * (0.09 * release - 0.06 * prepare), Vector2(facing_x, 1.0))
 	var raised := cast_elapsed >= RAISE_AT and cast_elapsed < LOWER_AT
 	var texture := CAST if raised else IDLE
 	var region := CAST_REGION if raised else IDLE_REGION

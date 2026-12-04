@@ -58,13 +58,20 @@ func start_drop(direction: Vector2 = Vector2.ZERO) -> void:
 	prompt.visible = false
 	if direction == Vector2.ZERO:
 		direction = Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0))
-	var target := global_position + direction.normalized() * randf_range(8.0, 14.0)
+	var travel := randf_range(15.0, 20.0) * global_scale.x
+	var target := global_position + direction.normalized() * travel
 	var hero := get_tree().get_first_node_in_group("dungeon_hero") as Hero
 	if hero != null and hero.movement_bounds.has_area():
 		var room := hero.get_parent() as Node2D
 		if room != null:
-			var bounds := hero.movement_bounds
+			var bounds := hero.movement_bounds.grow(-2.0)
 			target = room.to_global(room.to_local(target).clamp(bounds.position, bounds.end))
+			# Rebound inward when the nearby wall would immediately stop the drop.
+			if target.distance_to(global_position) < travel * 0.65:
+				var alternative := global_position + Vector2(-direction.x, -direction.y).normalized() * travel
+				alternative = room.to_global(room.to_local(alternative).clamp(bounds.position, bounds.end))
+				if alternative.distance_squared_to(global_position) > target.distance_squared_to(global_position):
+					target = alternative
 
 	var move_tween := create_tween()
 	move_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -80,6 +87,7 @@ func start_drop(direction: Vector2 = Vector2.ZERO) -> void:
 		return
 	sprite.position = Vector2.ZERO
 	_can_pickup = true
+	GameAudio.play_cue(&"loot_land")
 	_update_prompt()
 
 
@@ -94,6 +102,7 @@ func _refresh_visual() -> void:
 		return
 	var legendary := weapon_data != null and weapon_data.is_legendary
 	rarity.visible = legendary
+	prompt.text = "E — %s" % weapon_data.display_name if weapon_data != null else ""
 	sprite.self_modulate = GOLD.lightened(0.35) if legendary else Color.WHITE
 	queue_redraw()
 	if weapon_data == null:
@@ -147,6 +156,7 @@ func _pick_up() -> void:
 	if previous_data != null and previous_data.id != new_id:
 		_drop_weapon(previous_data)
 
+	GameAudio.play_cue(&"pickup")
 	collected.emit(weapon_data)
 	queue_free()
 

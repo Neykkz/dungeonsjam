@@ -34,6 +34,7 @@ var _ground_left := 0.0
 var _action_elapsed := 0.0
 var _retry_left := 0.0
 var _bite_ready := true
+var _shot_direction := Vector2.ZERO
 var _bite_direction := Vector2.DOWN
 var _paused := false
 var _knockback_blocked := false
@@ -128,8 +129,13 @@ func _physics_process(delta: float) -> void:
 			_update_bite(delta, player)
 		State.SHOOT:
 			_action_elapsed += delta
+			var recoil := 1.0 - smoothstep(0.0, 0.20, _action_elapsed)
+			sprite.position = -_shot_direction * 2.5 * recoil
 			if _action_elapsed >= 0.2:
 				state = State.GROUNDED
+		State.GROUNDED:
+			sprite.position = sprite.position.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * delta))
+			sprite.rotation = lerp_angle(sprite.rotation, 0.0, 1.0 - exp(-14.0 * delta))
 
 
 func _choose_landing(player: Node2D) -> void:
@@ -200,6 +206,8 @@ func _land(player: Node2D) -> void:
 	elif player != null:
 		state = State.SHOOT
 		_action_elapsed = 0.0
+		_shot_direction = global_position.direction_to(player.global_position)
+		sprite.position = -_shot_direction * 2.5
 		var web := SpawnUtils.spawn(self, WEB_SCENE, global_position) as SpiderWebProjectile
 		if web != null:
 			web.launch(global_position, global_position.direction_to(player.global_position), web_damage, wall_mask)
@@ -235,18 +243,19 @@ func _update_bite(delta: float, player: Node2D) -> void:
 			player.take_damage(bite_damage)
 	if _action_elapsed < BITE_WINDUP:
 		var windup := _action_elapsed / BITE_WINDUP
-		sprite.position = -_bite_direction * 3.0 * windup
+		var coil := -3.0 * smoothstep(0.0, 0.72, windup)
+		var strike := smoothstep(0.70, 1.0, windup)
+		sprite.position = _bite_direction * lerpf(coil, 7.0, strike)
 	elif _action_elapsed < BITE_WINDUP + BITE_SNAP:
 		sprite.frame = 1
 		var snap := (_action_elapsed - BITE_WINDUP) / BITE_SNAP
-		sprite.position = _bite_direction * lerpf(9.0, 6.0, snap)
+		sprite.position = _bite_direction * lerpf(7.0, 5.0, smoothstep(0.0, 1.0, snap))
 	elif _action_elapsed < BITE_DURATION:
 		sprite.frame = 2
 		var recover := inverse_lerp(BITE_WINDUP + BITE_SNAP, BITE_DURATION, _action_elapsed)
-		sprite.position = _bite_direction * lerpf(6.0, 0.0, recover)
+		sprite.position = _bite_direction * lerpf(5.0, 0.0, smoothstep(0.0, 1.0, recover))
 	else:
 		sprite.position = Vector2.ZERO
-		sprite.rotation = 0.0
 		sprite.play(&"idle")
 		state = State.GROUNDED
 

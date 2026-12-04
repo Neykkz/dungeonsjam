@@ -135,6 +135,7 @@ func take_damage(amount: int) -> void:
 	if amount <= 0 or player_hurt_timer > 0.0 or hp == 0:
 		return
 	hp = maxi(0, hp - amount)
+	GameAudio.play_cue(&"hero_hurt")
 	GameState.player_health = hp
 	player_hurt_timer = PLAYER_HURT_TIME
 	if hp == 0:

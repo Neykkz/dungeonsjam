@@ -77,9 +77,9 @@ position = Vector2(0, 10)
 [node name="Prompt" type="Label" parent="."]
 z_index = 1
 visible = false
-offset_left = -25.0
+offset_left = -34.0
 offset_top = -21.0
-offset_right = 25.0
+offset_right = 34.0
 offset_bottom = -8.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.87, 0.62, 1)

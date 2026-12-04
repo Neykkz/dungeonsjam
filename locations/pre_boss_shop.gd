@@ -9,6 +9,7 @@ const PRICE_TIERS := [
 	[&"excalibur"],
 ]
 const PRICES := [5, 8, 12, 25]
+const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR_TOP, 30.0, 15.0)
 
 @export_file("*.tscn") var boss_scene_path: String
 
@@ -19,9 +20,31 @@ const PRICES := [5, 8, 12, 25]
 
 func _ready() -> void:
 	hero.movement_bounds = DungeonRoom.FLOOR.grow(-4.0)
+	_fit_wall_colliders()
 	room.cleared = true
 	room.set_exit_direction(Vector2i.UP, DungeonRoom.ExitKind.BOSS_GATE)
 	_stock_shop()
+
+
+func _fit_wall_colliders() -> void:
+	var floor := DungeonRoom.FLOOR
+	var walls := $Walls as StaticBody2D
+	var west := DungeonRoom.WALL_LEFT
+	var east := DungeonRoom.WALL_RIGHT
+	var width := east - west
+	var bounds := [
+		Rect2(west, floor.position.y - 18.0, width, 18.0),
+		Rect2(west, floor.end.y, width, 8.0),
+		Rect2(west, floor.position.y, floor.position.x - west, floor.size.y),
+		Rect2(floor.end.x, floor.position.y, east - floor.end.x, floor.size.y),
+	]
+	for wall: Rect2 in bounds:
+		var shape := RectangleShape2D.new()
+		shape.size = wall.size
+		var collider := CollisionShape2D.new()
+		collider.position = wall.get_center()
+		collider.shape = shape
+		walls.add_child(collider)
 
 
 func get_play_bounds() -> Rect2:
@@ -44,11 +67,11 @@ func _stock_shop() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	door_hint.visible = room.get_exit_trigger().has_point(hero.position)
+	door_hint.visible = BOSS_GATE_APPROACH.has_point(hero.position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact") or not room.get_exit_trigger().has_point(hero.position):
+	if not event.is_action_pressed("interact") or not BOSS_GATE_APPROACH.has_point(hero.position):
 		return
 	get_viewport().set_input_as_handled()
 	if boss_scene_path.is_empty() or not ResourceLoader.exists(boss_scene_path, "PackedScene"):

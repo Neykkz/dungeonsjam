@@ -33,20 +33,25 @@ func draw_held(canvas: CanvasItem, grip: Vector2, direction: Vector2) -> void:
 	var idle_angle := -0.78 * signf(direction.x) if absf(direction.x) > absf(direction.y) else 0.72
 	var angle := idle_angle
 	var size := 13.0
+	var reach := 0.0
 	if is_instance_valid(_swing):
 		var elapsed := _swing.elapsed
 		var sweep := WoodenSwordSwing.HALF_ANGLE * signf(idle_angle)
 		if elapsed < WoodenSwordSwing.WINDUP:
 			var progress := smoothstep(0.0, WoodenSwordSwing.WINDUP, elapsed)
 			angle = lerpf(idle_angle, -sweep, progress)
-			size = lerpf(13.0, 16.0, progress)
+			size = lerpf(13.0, 14.5, progress)
+			reach = -1.5 * progress
 		elif elapsed < WoodenSwordSwing.SWING_END:
-			angle = lerpf(-sweep, sweep, smoothstep(WoodenSwordSwing.WINDUP, WoodenSwordSwing.SWING_END, elapsed))
-			size = 16.0
+			var progress := smoothstep(WoodenSwordSwing.WINDUP, WoodenSwordSwing.SWING_END, elapsed)
+			angle = lerpf(-sweep, sweep, progress)
+			size = 14.5
+			reach = lerpf(-1.5, 2.2, progress)
 		else:
 			var progress := smoothstep(WoodenSwordSwing.SWING_END, WoodenSwordSwing.DURATION, elapsed)
 			angle = lerpf(sweep, idle_angle, progress)
-			size = lerpf(16.0, 13.0, progress)
-	canvas.draw_set_transform(grip, base_angle + angle)
+			size = lerpf(14.5, 13.0, progress)
+			reach = 2.2 * (1.0 - progress)
+	canvas.draw_set_transform(grip + direction * reach, base_angle + angle)
 	canvas.draw_texture_rect(data.texture, Rect2(Vector2(-0.67, -0.77) * size, Vector2.ONE * size), false)
 	canvas.draw_set_transform(Vector2.ZERO)

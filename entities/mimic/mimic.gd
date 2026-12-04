@@ -19,7 +19,7 @@ enum State { IDLE, LUNGE, WAIT, RETREAT, DONE }
 @onready var screen_shake: ScreenShakeComponent = $ScreenShakeComponent
 
 var _home: Vector2
-var _jaw_open: bool = false
+var _jaw := 0.0
 var _state: State = State.IDLE
 var _state_time: float = 0.0
 var _state_duration: float = 0.0
@@ -51,8 +51,7 @@ func _attack() -> void:
 		queue_free()
 		return
 
-	_jaw_open = true
-	queue_redraw()
+	create_tween().tween_property(self, "_jaw", 1.0, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.14).timeout
 	if not is_inside_tree():
 		return
@@ -67,8 +66,7 @@ func _attack() -> void:
 	if not is_inside_tree():
 		return
 
-	_jaw_open = false
-	queue_redraw()
+	create_tween().tween_property(self, "_jaw", 0.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_bite(player)
 	screen_shake.shake(3.0, 0.18)
 	await get_tree().create_timer(bite_wait).timeout
@@ -137,22 +135,25 @@ func _bite(player: Node2D) -> void:
 		player.call("take_damage", 1)
 
 
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
 func _draw() -> void:
 	draw_circle(Vector2(0, 9), 10.0, Color(0.0, 0.0, 0.0, 0.25))
-	var body := Rect2(-11, -9, 22, 18)
-	draw_rect(body, Color("#2a1710"))
-	draw_rect(Rect2(-10, -8, 20, 16), Color("#8a4a1f"))
-	draw_rect(Rect2(-9, -7, 18, 6), Color("#b76a2b"))
-
-	var mouth_height := 6.0 if _jaw_open else 2.0
-	draw_rect(Rect2(-8, 0, 16, mouth_height), Color("#1a0808"))
+	var hinge := -roundf(_jaw * 6.0)
+	draw_rect(Rect2(-11, hinge, 22, 9.0 - hinge), Color("#2a1710"))
+	draw_rect(Rect2(-10, 3, 20, 5), Color("#8a4a1f"))
+	draw_rect(Rect2(-9, hinge + 1.0, 18, 3.0 - hinge), Color("#1a0808"))
 	draw_rect(Rect2(-6, 1, 5, 2), Color("#c9504a"))
-
-	for i in range(4):
-		var tooth_x := -7.0 + i * 4.0
-		draw_rect(Rect2(tooth_x, 0, 2, 2), Color("#f4ead7"))
-		draw_rect(Rect2(tooth_x + 2, mouth_height - 2, 2, 2), Color("#f4ead7"))
-
+	for index in range(4):
+		var tooth_x := -7.0 + index * 4.0
+		draw_rect(Rect2(tooth_x, hinge + 1.0, 2, 2), Color("#f4ead7"))
+		draw_rect(Rect2(tooth_x + 1.0, 2, 2, 2), Color("#f4ead7"))
+	draw_set_transform(Vector2(0.0, hinge))
+	draw_rect(Rect2(-11, -9, 22, 10), Color("#2a1710"))
+	draw_rect(Rect2(-10, -8, 20, 8), Color("#8a4a1f"))
+	draw_rect(Rect2(-9, -7, 18, 3), Color("#b76a2b"))
 	draw_rect(Rect2(-7, -6, 3, 3), Color("#ff3b30"))
 	draw_rect(Rect2(4, -6, 3, 3), Color("#ff3b30"))
-	draw_rect(body, Color("#1a0d08"), false, 1.0)
+	draw_set_transform(Vector2.ZERO)

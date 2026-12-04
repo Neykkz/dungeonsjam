@@ -21,7 +21,10 @@ func attack(direction: Vector2 = Vector2.ZERO) -> bool:
 	set_aim(direction)
 	if _current_weapon == null:
 		return false
-	return _current_weapon.attack()
+	var started := _current_weapon.attack()
+	if started and not _current_weapon.is_charging():
+		GameAudio.play_cue(&"swing")
+	return started
 
 
 func cancel_attack() -> void:

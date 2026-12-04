@@ -51,14 +51,28 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var progress := clampf(_elapsed / maxf(duration, 0.001), 0.0, 1.0)
-	var start_angle := _angle - 1.3 + progress * 2.6
-	var end_angle := start_angle + 1.7
+	var fade := 1.0 - smoothstep(0.20, 0.85, progress)
+	if fade <= 0.0:
+		return
+	var sweep := smoothstep(0.0, 0.68, progress)
+	var tip := _angle + lerpf(-0.55, 0.98, sweep)
+	var span := lerpf(0.82, 1.55, sweep)
+	var outer_radius := radius * lerpf(0.81, 0.97, sweep)
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for point in range(13):
+		var t := point / 12.0
+		var ray := Vector2.from_angle(tip - span * (1.0 - t))
+		outer.append(ray * outer_radius)
+		inner.append(ray * (outer_radius - 0.15 - sin(t * PI) * 2.6 * fade))
+	inner.reverse()
+	outer.append_array(inner)
 	var color := arc_color
-	color.a *= 1.0 - progress * 0.7
-	draw_arc(Vector2.ZERO, radius * (0.85 + progress * 0.15), start_angle, end_angle, 24, color, 4.0)
-	var inner := inner_arc_color
-	inner.a *= 1.0 - progress * 0.8
-	draw_arc(Vector2.ZERO, radius * 0.65, start_angle, end_angle, 20, inner, 2.0)
+	color.a *= fade
+	draw_colored_polygon(outer, color)
+	var edge := inner_arc_color
+	edge.a *= fade
+	draw_arc(Vector2.ZERO, outer_radius - 0.6, tip - span * 0.35, tip - 0.04, 6, edge, 0.9)
 
 
 func _reflect_enemy_projectiles(origin: Vector2) -> void:

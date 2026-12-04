@@ -14,6 +14,7 @@ signal hit_count_changed(count: int)
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
 
+var trail_in_hand := false
 var hit_targets: Array[Node2D] = []
 var _elapsed: float = 0.0
 var _is_finished: bool = false
@@ -60,22 +61,30 @@ func _on_target_hit(_hurtbox: Node, target: Node2D, _damage: float) -> void:
 	hit_count_changed.emit(hit_targets.size())
 
 
+func get_progress() -> float:
+	return clampf(_elapsed / maxf(duration, 0.001), 0.0, 1.0)
+
+
 func _draw() -> void:
-	var progress := clampf(_elapsed / maxf(duration, 0.001), 0.0, 1.0)
-	var alpha := 1.0 - progress * 0.65
-	var half_width := width * 0.5
-	draw_rect(Rect2(0, -half_width, length, width), Color(0.84, 0.56, 0.22, alpha))
-	draw_rect(Rect2(0, -half_width + 1.0, length, 2.0), Color(0.97, 0.79, 0.45, alpha))
-	draw_rect(Rect2(0, -half_width, length, width), Color(0.43, 0.25, 0.1, alpha), false, 1.0)
-	var tip := PackedVector2Array([
-		Vector2(length, -half_width),
-		Vector2(length + 6.0, 0),
-		Vector2(length, half_width)
-	])
-	draw_colored_polygon(tip, Color(0.96, 0.8, 0.52, alpha))
-	for i in range(3):
-		var score_x := 8.0 + i * 9.0
-		draw_line(Vector2(score_x, -half_width + 1.0), Vector2(score_x + 2.0, half_width - 1.0), Color(0.58, 0.34, 0.13, alpha), 1.0)
+	if not trail_in_hand:
+		draw_trail(self, length)
+
+
+func draw_trail(canvas: CanvasItem, reach: float) -> void:
+	var progress := get_progress()
+	var strike := smoothstep(0.0, 0.37, progress)
+	var alpha := 1.0 - smoothstep(0.15, 0.80, progress)
+	var tip := Vector2(reach * lerpf(0.55, 1.0, strike), 0.0)
+	var tail := tip - Vector2(reach * lerpf(0.63, 0.27, strike), 0.0)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		tail,
+		tip - Vector2(5.0, 1.7),
+		tip,
+		tip - Vector2(5.0, -1.7),
+	]), Color(0.97, 0.84, 0.58, alpha))
+	for side in [-1.0, 1.0]:
+		var offset := Vector2(0.0, side * width * 0.21)
+		canvas.draw_line(tail + offset, tip * 0.82 + offset, Color(0.95, 0.69, 0.35, alpha * 0.7), 1.0)
 
 
 func _finish() -> void:

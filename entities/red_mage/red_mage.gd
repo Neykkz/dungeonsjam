@@ -32,6 +32,7 @@ var state := State.MANEUVERING
 var _time_left := 0.0
 var _walk_velocity := Vector2.ZERO
 var _walk_phase := 0.0
+var _cast_step := 0.0
 var _paused := false
 var _knockback_blocked := false
 var _bounds_source: Node
@@ -100,17 +101,33 @@ func _physics_process(delta: float) -> void:
 	_knockback_blocked = false
 	velocity = motion_velocity
 	move_and_slide()
-	if not _paused and (state == State.MANEUVERING or state == State.COOLDOWN):
-		_walk_phase = fposmod(_walk_phase + _walk_velocity.length() * delta * 0.18, TAU)
-		sprite.position.y = -10.0 - absf(sin(_walk_phase)) * minf(_walk_velocity.length() / maxf(move_speed, 1.0), 1.0)
-	else:
-		sprite.position.y = -10.0
+	_update_pose(delta)
 	for index in range(get_slide_collision_count()):
 		var normal := get_slide_collision(index).get_normal()
 		if knockback.velocity.dot(normal) < 0.0:
 			_knockback_blocked = true
 			knockback.velocity = knockback.velocity.slide(normal)
 	knockback.velocity = knockback.velocity.move_toward(Vector2.ZERO, knockback.damping * delta)
+
+
+func _update_pose(delta: float) -> void:
+	var direction := -1.0 if sprite.flip_h else 1.0
+	var pace := minf(_walk_velocity.length() / maxf(move_speed, 1.0), 1.0)
+	_walk_phase = fposmod(_walk_phase + delta * 10.0 * pace, TAU)
+	var offset := Vector2(0.0, -10.0 - absf(sin(_walk_phase)) * pace * 1.3)
+	var lean := sin(_walk_phase) * pace * 0.06
+	var step := 0.0
+	if not _paused:
+		match state:
+			State.CHARGING:
+				step = -smoothstep(0.0, CHARGE_TIME, CHARGE_TIME - _time_left)
+			State.CASTING:
+				step = 1.4 * (1.0 - smoothstep(0.06, CAST_TIME, CAST_TIME - _time_left))
+	_cast_step = lerpf(_cast_step, step, 1.0 - exp(-20.0 * delta))
+	offset.x = direction * 2.3 * _cast_step
+	offset.y -= absf(_cast_step) * 0.7
+	sprite.position = sprite.position.lerp(offset, 1.0 - exp(-15.0 * delta))
+	sprite.rotation = lerp_angle(sprite.rotation, lean + direction * _cast_step * 0.09, 1.0 - exp(-15.0 * delta))
 
 
 func _update_combat(delta: float, player: Node2D) -> Vector2:

@@ -17,6 +17,11 @@ var aim_direction: Vector2 = Vector2.RIGHT
 var _cooldown_left: float = 0.0
 var _active_attack: Node
 var _sprite: Sprite2D
+var _recoil_left := 0.0
+var _recoil_direction := Vector2.ZERO
+var _charge_pose := 0.0
+
+const RECOIL_DURATION := 0.18
 
 
 func _ready() -> void:
@@ -69,6 +74,8 @@ func _spawn_attack(origin: Vector2, direction: Vector2) -> Node:
 func _complete_attack(spawned: Node) -> bool:
 	if spawned == null:
 		return false
+	_recoil_left = RECOIL_DURATION
+	_recoil_direction = get_launch_direction()
 	_track_active_attack(spawned)
 	attack_fired.emit(spawned)
 	return true
@@ -134,13 +141,23 @@ func _process(delta: float) -> void:
 	if _cooldown_left > 0.0:
 		_cooldown_left = maxf(0.0, _cooldown_left - delta)
 
+	var charge := get_charge_ratio() if is_charging() else 0.0
+	var was_recoiling := _recoil_left > 0.0
+	var previous_charge := _charge_pose
+	_recoil_left = maxf(0.0, _recoil_left - delta)
+	_charge_pose = move_toward(_charge_pose, charge, delta * 6.0)
+	if was_recoiling or previous_charge != _charge_pose:
+		_update_visual()
+
 
 func _update_visual() -> void:
 	if _sprite == null:
 		return
 	var offset := data.hand_offset if data != null else Vector2.ZERO
-	_sprite.position = aim_direction * hand_distance + offset
-	_sprite.rotation = aim_direction.angle()
+	var recovery := _recoil_left / RECOIL_DURATION
+	var recoil := recovery * recovery
+	_sprite.position = aim_direction * (hand_distance - _charge_pose * 2.0) + offset - _recoil_direction * recoil * 2.2
+	_sprite.rotation = aim_direction.angle() - (_charge_pose * 0.12 + recoil * 0.17) * aim_direction.x
 	if _active_attack != null:
 		_sprite.visible = false
 

@@ -15,6 +15,7 @@ const WALK_BOUNDS := Rect2(
 )
 const ROOM_COUNT := 5
 const CLEAR_REWARD := 5
+const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
 const LOCAL_DEBUG_SCRIPT := "res://local_debug/clear_enemies.gd"
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -37,6 +38,7 @@ var random := RandomNumberGenerator.new()
 var depth := 1
 var living_enemies := 0
 var boss: Slime
+var victory_pending := false
 var active_chest: Chest
 var room_position := Vector2i.ZERO
 var visited_rooms: Array[Vector2i] = [Vector2i.ZERO]
@@ -90,9 +92,13 @@ func register_enemy(enemy: Slime) -> void:
 func _on_enemy_defeated(enemy: Node2D) -> void:
 	living_enemies -= 1
 	if living_enemies == 0:
-		if depth > 1 and not boss_only:
-			GameState.add_coins(CLEAR_REWARD)
-		spawn_chest.call_deferred(to_local(enemy.global_position), depth)
+		if boss_only:
+			_show_victory.call_deferred()
+		else:
+			GameAudio.play_cue(&"room_clear")
+			if depth > 1:
+				GameState.add_coins(CLEAR_REWARD)
+			spawn_chest.call_deferred(to_local(enemy.global_position), depth)
 	update_status()
 
 
@@ -223,21 +229,30 @@ func _spawn_spider(scene: PackedScene) -> void:
 	living_enemies += 1
 
 
+func _show_victory() -> void:
+	if victory_pending:
+		return
+	victory_pending = true
+	GameAudio.play_cue(&"victory")
+	await get_tree().create_timer(0.65).timeout
+	if not is_inside_tree():
+		return
+	add_child(VICTORY_SCENE.instantiate())
+
+
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0
 	dungeon_room.queue_redraw()
-	var instruction := "Пробел: атака • Врагов: %d" % living_enemies
-	if living_enemies == 0:
-		instruction = "Подземелье зачищено" if depth == ROOM_COUNT else "Зачищено. Иди к открытой двери"
-		if depth == ROOM_COUNT - 1:
-			instruction = "Зачищено. Иди к торговцу"
-	if depth == 1:
-		instruction = "Иди к арке" if hero.weapon_holder.has_weapon() else "[E] Открой сундук и возьми оружие"
-	elif depth == ROOM_COUNT and living_enemies > 0:
-		instruction = "Король слизней • Пробел: атака"
+	var room_text := "Комната %d/%d" % [depth, ROOM_COUNT]
 	if hero.hp == 0:
-		instruction = "Поражение • [R] Заново"
-	status.text = "Комната %d/%d • %s" % [depth, ROOM_COUNT, instruction]
+		room_text += " · R: заново"
+	elif boss_only:
+		room_text += " · Король слизней" if living_enemies > 0 else " · Победа"
+	elif living_enemies > 0:
+		room_text += " · Врагов: %d" % living_enemies
+	elif depth == ROOM_COUNT - 1:
+		room_text += " · К торговцу"
+	status.text = room_text
 	queue_redraw()
 
 

@@ -55,12 +55,14 @@ func _on_target_hit(target: Node2D, _damage: float) -> void:
 
 func _draw() -> void:
 	var progress := clampf(_elapsed / maxf(duration, 0.001), 0.0, 1.0)
-	var alpha := 1.0 - progress * 0.7
+	var alpha := 1.0 - smoothstep(0.30, 1.0, progress)
+	var extension := smoothstep(0.0, 0.55, progress)
 	var points := PackedVector2Array()
 	for i in range(16):
 		var t := float(i) / 15.0
-		var x := lerpf(-radius * 0.9, radius * 0.9, t)
-		var y := sin(t * PI * 1.4) * radius * 0.35 * (1.0 - t * 0.35)
+		var x := lerpf(-radius * 0.55, radius * lerpf(0.54, 0.9, extension), t)
+		var curl := lerpf(-1.0, 0.64, extension)
+		var y := sin(t * PI * 1.4) * radius * 0.30 * curl * (1.0 - t * 0.35)
 		points.append(Vector2(x, y))
 	draw_polyline(points, Color(0.72, 0.43, 0.18, alpha), 3.0)
 	draw_polyline(points, Color(0.95, 0.78, 0.42, alpha * 0.7), 1.0)
