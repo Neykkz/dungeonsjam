@@ -1,7 +1,7 @@
 extends Node2D
 
-const DungeonRoom := preload("res://dungeon_room.gd")
-const Hero := preload("res://entities/hero.gd")
+const DungeonRoom := preload("res://locations/dungeon_room.gd")
+const Hero := preload("res://entities/hero/hero.gd")
 const PRICE_TIERS := [
 	[&"wooden_sword", &"shield", &"worm_whip", &"violin"],
 	[&"pizza", &"frying_pan", &"baguette_spear"],

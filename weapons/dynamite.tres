@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://bnf8246vl2a1j"]
 
 [ext_resource type="Script" path="res://weapon_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://weapons/dynamite_weapon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://weapons/dynamite_projectile.tscn" id="3"]
-[ext_resource type="Texture2D" path="res://assets/items/dynamite.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://dmxyhrufoujjx" path="res://assets/items/dynamite.png" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -14,7 +14,5 @@ damage = 1.4
 cooldown = 1.0
 texture = ExtResource("4")
 texture_scale = Vector2(0.55, 0.55)
-hand_offset = Vector2(0, 0)
 weapon_scene = ExtResource("2")
 projectile_scene = ExtResource("3")
-hide_hand_while_active = false

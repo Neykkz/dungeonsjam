@@ -21,7 +21,16 @@ var _can_pickup: bool = true
 
 
 static func spawn_drop(context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2) -> WeaponPickup:
-	var pickup := SpawnUtils.spawn(context, scene, origin) as WeaponPickup
+	var pickup: WeaponPickup
+	if data.is_legendary:
+		var level := context.get_tree().current_scene
+		if level == null:
+			return null
+		pickup = scene.instantiate() as WeaponPickup
+		level.add_child(pickup)
+		pickup.global_position = origin
+	else:
+		pickup = SpawnUtils.spawn(context, scene, origin) as WeaponPickup
 	if pickup != null:
 		pickup.setup(data)
 		pickup.start_drop(direction)

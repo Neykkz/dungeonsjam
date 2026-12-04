@@ -165,9 +165,12 @@ func _fire(aim: Vector2) -> void:
 	_time_left = CAST_TIME
 	sprite.play(&"cast")
 	preview.hide()
-	var projectile := SpawnUtils.spawn(self, ICICLE, global_position) as BigIcicleProjectile
-	if projectile == null:
+	var scene := get_tree().current_scene
+	if scene == null:
 		return
+	var projectile := ICICLE.instantiate() as BigIcicleProjectile
+	projectile.position = scene.to_local(global_position) if scene is Node2D else global_position
+	scene.add_child(projectile)
 	projectile.damage = roundi(hitbox.damage)
 	projectile.fire(global_position, aim, wall_mask)
 

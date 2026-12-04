@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 
-const Hero := preload("res://entities/hero.gd")
+const Hero := preload("res://entities/hero/hero.gd")
 const PORTRAIT_SOURCE := Rect2(89, 66, 76, 76)
 const PORTRAIT_CENTER := Vector2(27, 18)
 const PORTRAIT_RADIUS := 12.5

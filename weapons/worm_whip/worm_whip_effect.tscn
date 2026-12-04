@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/worm_whip/worm_whip_effect.gd" id="1_whip"]
+[ext_resource type="Script" path="res://components/area_splash_component.gd" id="2_splash"]
+
+[node name="WormWhipEffect" type="Node2D"]
+z_index = 2
+script = ExtResource("1_whip")
+radius = 24.0
+duration = 0.24
+stun_duration = 2.0
+knockback_force = 90.0
+
+[node name="AreaSplashComponent" type="Node2D" parent="."]
+script = ExtResource("2_splash")
+radius = 24.0
+damage = 45.0
+knockback_force = 90.0
+collision_mask = 4

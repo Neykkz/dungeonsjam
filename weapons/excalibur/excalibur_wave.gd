@@ -57,17 +57,26 @@ func _physics_process(delta: float) -> void:
 	var pose := Transform2D(_direction.angle(), (start + finish) * 0.5)
 	for hurtbox in Combat.hurtboxes(space, _sweep_shape, pose):
 		var actor := hurtbox.get_actor()
-		var target_id := actor.get_instance_id()
-		if hit_targets.has(target_id) or not Combat.wall_hit(space, start, actor.global_position).is_empty():
-			continue
-		if hurtbox.receive_hit(_damage, self, Vector2.ZERO, 0.0, start, false):
-			hit_targets[target_id] = true
-			if _holy and not actor.is_queued_for_deletion():
-				Combat.stun(actor, self)
+		var obstruction := Combat.wall_hit(space, start, actor.global_position)
+		if obstruction.is_empty() or obstruction.get("collider") == actor:
+			_hit_target(hurtbox, actor, start)
+	var barrel := wall.get("collider") as BreakableBarrel
+	if barrel != null:
+		_hit_target(barrel.hurtbox, barrel, start)
 
 	global_position = finish
 	if not wall.is_empty() or reached_edge:
 		queue_free()
+
+
+func _hit_target(hurtbox: HurtboxComponent, target: Node2D, origin: Vector2) -> void:
+	var target_id := target.get_instance_id()
+	if hit_targets.has(target_id):
+		return
+	if hurtbox.receive_hit(_damage, self, Vector2.ZERO, 0.0, origin, false):
+		hit_targets[target_id] = true
+		if _holy and target.is_in_group("enemies") and not target.is_queued_for_deletion():
+			Combat.stun(target, self)
 
 
 func _draw() -> void:

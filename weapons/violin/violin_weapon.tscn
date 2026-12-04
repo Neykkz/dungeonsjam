@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/violin/violin_weapon.gd" id="1_violin"]
+[ext_resource type="Texture2D" path="res://assets/items/violin.png" id="2_texture"]
+
+[node name="ViolinWeapon" type="Node2D"]
+z_index = 3
+script = ExtResource("1_violin")
+hand_distance = 8.0
+attack_spawn_offset = 10.0
+max_charge_time = 3.0
+auto_release_at_full = true
+min_damage = 0.35
+max_damage = 1.30
+min_speed = 260.0
+max_speed = 620.0
+min_lifetime = 0.55
+max_lifetime = 1.4
+min_pierce = 1
+max_pierce = 5
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = 2
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("2_texture")

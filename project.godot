@@ -15,13 +15,13 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Dungeons Jam"
-run/main_scene="res://arena.tscn"
+run/main_scene="res://locations/arena/arena.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
 EventBus="*res://autoload/event_bus.gd"
-GameState="*res://game_state.gd"
+GameState="*res://autoload/game_state.gd"
 
 [display]
 

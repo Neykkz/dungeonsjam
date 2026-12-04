@@ -8,7 +8,7 @@ signal mimic_spawned(mimic: Node)
 
 const WEAPON_PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 const EXCALIBUR := preload("res://weapons/excalibur/excalibur_data.tres")
-const MIMIC_SCENE := preload("res://enemies/mimic.tscn")
+const MIMIC_SCENE := preload("res://entities/mimic/mimic.tscn")
 
 @export_group("Weapon Rarity Pools")
 ## Бросок 2–7. На 1 появляется мимик.
@@ -29,10 +29,16 @@ const MIMIC_SCENE := preload("res://enemies/mimic.tscn")
 var player_in_range: bool = false
 var is_opened: bool = false
 var reward_pending := false
+var animate_spawn := false
 
 
 func _ready() -> void:
 	chest_sprite.play("closed")
+	if animate_spawn:
+		var full_scale := chest_sprite.scale
+		chest_sprite.scale = Vector2.ZERO
+		var pop := chest_sprite.create_tween()
+		pop.tween_property(chest_sprite, "scale", full_scale, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	dice_roller.visible = false
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)

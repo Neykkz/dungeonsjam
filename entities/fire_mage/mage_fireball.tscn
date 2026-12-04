@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://entities/fire_mage/mage_fireball.gd" id="1"]
+[ext_resource type="Script" path="res://components/reflectable_projectile_component.gd" id="2"]
+
+[node name="MageFireball" type="Node2D"]
+texture_filter = 1
+z_index = 2
+script = ExtResource("1")
+speed = 92.0
+lifetime = 3.0
+damage = 2
+reflected_damage = 1.25
+reflected_knockback = 65.0
+
+[node name="ReflectableProjectileComponent" type="Node" parent="."]
+script = ExtResource("2")
+rotate_to_direction = false
