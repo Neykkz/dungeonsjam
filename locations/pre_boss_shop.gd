@@ -23,7 +23,9 @@ func _ready() -> void:
 	_fit_wall_colliders()
 	room.cleared = true
 	room.floor_seed = randi()
-	$Status.text = "Комната %d/%d · Магазин" % [GameState.SHOP_ROOM, GameState.ROOM_COUNT]
+	$Status.text = "Магазин"
+	if OS.has_feature("editor_runtime"):
+		$Status.text = "Комната %d/%d · Магазин" % [GameState.SHOP_ROOM, GameState.ROOM_COUNT]
 	room.set_exit_direction(Vector2i.UP, DungeonRoom.ExitKind.BOSS_GATE)
 	if GameState.shop_abandoned:
 		_empty_shop()

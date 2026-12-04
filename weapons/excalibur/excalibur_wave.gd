@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	var start := global_position
 	var finish := start + _direction * speed * delta
 	var space := get_world_2d().direct_space_state
-	var wall := Combat.wall_hit(space, start, finish)
+	var wall := Combat.wall_hit(space, start, finish, not _hostile)
 	var reached_edge := _bounds.has_area() and not _bounds.has_point(finish)
 	if not wall.is_empty():
 		finish = wall["position"]
@@ -72,12 +72,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		for hurtbox in Combat.hurtboxes(space, _sweep_shape, pose):
 			var actor := hurtbox.get_actor()
-			var obstruction := Combat.wall_hit(space, start, actor.global_position)
-			if obstruction.is_empty() or obstruction.get("collider") == actor:
+			if Combat.wall_hit(space, start, actor.global_position, true).is_empty():
 				_hit_target(hurtbox, actor, start)
-		var barrel := wall.get("collider") as BreakableBarrel
-		if barrel != null:
-			_hit_target(barrel.hurtbox, barrel, start)
 
 	global_position = finish
 	if not wall.is_empty() or reached_edge:

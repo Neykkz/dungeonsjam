@@ -345,20 +345,22 @@ func _show_victory() -> void:
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0 and not knight_reward_pending and not _queen_audience_pending
 	dungeon_room.queue_redraw()
-	var room_text := "Комната %d/%d" % [depth, ROOM_COUNT]
+	var status_parts := PackedStringArray()
+	if OS.has_feature("editor_runtime"):
+		status_parts.append("Комната %d/%d" % [depth, ROOM_COUNT])
 	if hero.hp == 0:
-		room_text += " · Поражение · Ctrl+R: заново"
+		status_parts.append("Поражение · Ctrl+R: заново")
 	elif boss_only:
-		room_text += " · Король слизней" if living_enemies > 0 else " · Победа"
+		status_parts.append("Король слизней" if living_enemies > 0 else "Победа")
 	elif is_instance_valid(knight) and not knight.health.is_dead:
-		room_text += " · Рыцарь Экскалибура"
+		status_parts.append("Рыцарь Экскалибура")
 	elif knight_reward_pending:
-		room_text += " · Забери Экскалибур"
+		status_parts.append("Забери Экскалибур")
 	elif living_enemies > 0:
-		room_text += " · Врагов: %d" % living_enemies
+		status_parts.append("Врагов: %d" % living_enemies)
 	elif depth == LAST_COMBAT_ROOM:
-		room_text += " · К торговцу"
-	status.text = room_text
+		status_parts.append("К торговцу")
+	status.text = " · ".join(status_parts)
 	queue_redraw()
 
 

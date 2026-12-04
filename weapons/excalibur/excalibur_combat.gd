@@ -21,12 +21,23 @@ static func hurtboxes(space: PhysicsDirectSpaceState2D, shape: Shape2D, pose: Tr
 	return targets
 
 
-static func wall_hit(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Dictionary:
+static func wall_hit(
+	space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2, pass_breakables: bool = false
+) -> Dictionary:
 	if from.is_equal_approx(to):
 		return {}
 	var ray := PhysicsRayQueryParameters2D.create(from, to, WALL_MASK)
 	ray.hit_from_inside = true
-	return space.intersect_ray(ray)
+	var hit := space.intersect_ray(ray)
+	if not pass_breakables:
+		return hit
+
+	var excluded: Array[RID] = []
+	while hit.get("collider") is BreakableBarrel:
+		excluded.append(hit["rid"])
+		ray.exclude = excluded
+		hit = space.intersect_ray(ray)
+	return hit
 
 
 static func stun(target: Node2D, source: Node) -> void:

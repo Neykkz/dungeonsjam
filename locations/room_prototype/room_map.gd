@@ -106,7 +106,9 @@ func nearby_door() -> Vector2i:
 func show_room(cell: Vector2i) -> void:
 	current_cell = cell
 	var room := rooms_by_cell[cell]
-	var label := "Комната %d / %d" % [room.get_index() + 1, rooms_by_cell.size()]
+	var label := ""
+	if OS.has_feature("editor_runtime"):
+		label = "Комната %d / %d" % [room.get_index() + 1, rooms_by_cell.size()]
 	display_room(room, label)
 
 
