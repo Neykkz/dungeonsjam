@@ -5,14 +5,17 @@ const Hero := preload("res://entities/hero/hero.gd")
 const ROOM_SIZE := Vector2(320, 180)
 const START_CELL := Vector2i(0, 2)
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-const SHOP_ENTRANCES := {
-	Vector2i(2, 1): Vector2i.RIGHT,
-	Vector2i(4, 1): Vector2i.LEFT,
-}
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
 	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
 )
+
+@export var shop_entrances: Dictionary[Vector2i, Vector2i] = {
+	Vector2i(2, 1): Vector2i.RIGHT,
+	Vector2i(4, 1): Vector2i.LEFT,
+}
+@export var shop_label := "Торговец"
+@export var reset_coins_on_enter := false
 
 @onready var rooms: Node2D = $Rooms
 @onready var shop: DungeonRoom = $Rooms/Shop
@@ -26,6 +29,8 @@ var current_cell := START_CELL
 
 
 func _ready() -> void:
+	if reset_coins_on_enter:
+		GameState.reset_coins()
 	hero.movement_bounds = WALK_BOUNDS
 	shop.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
 	shop.hide()
@@ -37,7 +42,7 @@ func _ready() -> void:
 		var room := rooms_by_cell[cell]
 		var archways: Array[Vector2i] = []
 		for direction in DIRECTIONS:
-			if rooms_by_cell.has(cell + direction) or SHOP_ENTRANCES.get(cell) == direction:
+			if rooms_by_cell.has(cell + direction) or shop_entrances.get(cell) == direction:
 				archways.append(direction)
 		room.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
 		room.additional_archways = archways
@@ -58,10 +63,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if current_room == shop:
 		show_room(current_cell)
-	elif SHOP_ENTRANCES.get(current_cell) == direction:
+	elif shop_entrances.get(current_cell) == direction:
 		# Keep current_cell at the entrance until the player returns.
 		shop.additional_archways = [-direction]
-		display_room(shop, "Торговец")
+		display_room(shop, shop_label)
 	else:
 		show_room(current_cell + direction)
 	var entrance: Rect2 = DungeonRoom.EXIT_TRIGGERS[-direction]
@@ -82,6 +87,10 @@ func show_room(cell: Vector2i) -> void:
 	var room := rooms_by_cell[cell]
 	var label := "Комната %d / %d" % [room.get_index() + 1, rooms_by_cell.size()]
 	display_room(room, label)
+
+
+func return_to_start() -> void:
+	show_room(START_CELL)
 
 
 func display_room(room: DungeonRoom, label: String) -> void:

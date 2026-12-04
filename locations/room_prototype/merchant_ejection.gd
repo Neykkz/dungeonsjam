@@ -1,9 +1,15 @@
-extends "res://locations/room_prototype/merchant_sales.gd"
+extends Node
 
-const RoomMap := preload("res://locations/room_prototype/room_map.gd")
+signal hero_ejected
+
+const MerchantSales := preload("res://interactables/merchant_sales.gd")
+const LAUNCH_X := -45.0
+const LAUNCH_RISE := 22.0
 
 @export var merchant: Merchant
-@export var room_map: RoomMap
+
+@onready var sales := get_parent() as MerchantSales
+@onready var hero := sales.hero
 
 var _ejecting := false
 var _abandoned := false
@@ -11,7 +17,6 @@ var _arrival_position: Vector2
 
 
 func _ready() -> void:
-	super._ready()
 	_arrival_position = hero.position
 	EventBus.shop_purchase_denied.connect(_on_purchase_denied)
 
@@ -22,10 +27,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_purchase_denied() -> void:
-	if _ejecting or _abandoned or not is_visible_in_tree():
+	if _ejecting or _abandoned or not sales.is_visible_in_tree():
 		return
 
 	_ejecting = true
+	await _play_confrontation()
+	await _launch_hero()
+
+	_abandoned = true
+	merchant.queue_free()
+	sales.clear_stock()
+	hero_ejected.emit()
+	var landing_start := Vector2(LAUNCH_X, _arrival_position.y - LAUNCH_RISE)
+	await hero.play_shop_landing(landing_start, _arrival_position)
+	_ejecting = false
+
+
+func _play_confrontation() -> void:
 	hero.set_physics_process(false)
 	hero.set_process_unhandled_key_input(false)
 	hero.place_at(hero.position)
@@ -40,21 +58,14 @@ func _on_purchase_denied() -> void:
 	await merchant.hide_warning()
 	await merchant.swing_at_customer()
 
+
+func _launch_hero() -> void:
 	var previous_z := hero.z_index
 	hero.z_index = 4
 	var launch := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	launch.tween_property(hero, "position", Vector2(-45, hero.position.y - 22), 0.4)
+	var launch_end := Vector2(LAUNCH_X, hero.position.y - LAUNCH_RISE)
+	launch.tween_property(hero, "position", launch_end, 0.4)
 	launch.parallel().tween_property(hero, "rotation", -TAU * 1.5, 0.4)
 	await launch.finished
 	hero.rotation = 0.0
 	hero.z_index = previous_z
-
-	_abandoned = true
-	merchant.queue_free()
-	for slot: ShopWeaponSlot in stands.get_children():
-		slot.setup(null, 0)
-	for drop in drops.get_children():
-		drop.queue_free()
-	room_map.show_room(RoomMap.START_CELL)
-	await hero.play_shop_landing(Vector2(-45, _arrival_position.y - 22), _arrival_position)
-	_ejecting = false

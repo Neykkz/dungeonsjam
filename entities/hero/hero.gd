@@ -141,8 +141,10 @@ func _frost_tint_strength() -> float:
 	return 0.34 * _frost_hits
 
 
-func take_damage(amount: int) -> void:
-	if amount <= 0 or player_hurt_timer > 0.0 or hp == 0:
+func take_damage(amount: int, bypass_invulnerability := false) -> void:
+	if amount <= 0 or hp == 0:
+		return
+	if player_hurt_timer > 0.0 and not bypass_invulnerability:
 		return
 	hp = maxi(0, hp - amount)
 	GameAudio.play_cue(&"hero_hurt")
@@ -152,6 +154,8 @@ func take_damage(amount: int) -> void:
 		weapon_holder.cancel_attack()
 		weapon_holder.hide()
 		weapon_holder.process_mode = Node.PROCESS_MODE_DISABLED
+		if not Engine.is_editor_hint():
+			GameState.respawn_after_death.call_deferred()
 	health_changed.emit(hp)
 	queue_redraw()
 

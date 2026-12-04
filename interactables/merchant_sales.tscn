@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interactables/merchant_sales.gd" id="5"]
+[ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="6"]
+
+[node name="Sales" type="Node2D"]
+z_as_relative = false
+script = ExtResource("5")
+
+[node name="Stands" type="Node2D" parent="."]
+
+[node name="Potion" parent="Stands" instance=ExtResource("6")]
+position = Vector2(100, 103)
+
+[node name="Weapon" parent="Stands" instance=ExtResource("6")]
+position = Vector2(160, 103)
+
+[node name="Alternate" parent="Stands" instance=ExtResource("6")]
+position = Vector2(220, 103)
+
+[node name="Drops" type="Node2D" parent="."]
+
+[node name="Balance" type="Label" parent="."]
+offset_left = 205.0
+offset_top = 9.0
+offset_right = 306.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 2

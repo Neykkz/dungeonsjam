@@ -3,11 +3,17 @@
 [ext_resource type="Script" path="res://locations/room_prototype/room_map.gd" id="1"]
 [ext_resource type="PackedScene" path="res://locations/room_prototype/room.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://entities/hero/hero.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://interactables/merchant.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://ui/restart_menu.tscn" id="5_restart"]
 
 [node name="Ending4Room" type="Node2D"]
 scale = Vector2(3, 3)
 script = ExtResource("1")
+shop_entrances = Dictionary[Vector2i, Vector2i]({
+Vector2i(2, 1): Vector2i(1, 0)
+})
+shop_label = "Магазин"
+reset_coins_on_enter = true
 
 [node name="Rooms" type="Node2D" parent="."]
 
@@ -29,21 +35,20 @@ position = Vector2(640, 0)
 [node name="Room06" parent="Rooms" instance=ExtResource("2")]
 position = Vector2(960, 0)
 
-[node name="Room07" parent="Rooms" instance=ExtResource("2")]
-position = Vector2(1280, 0)
-
-[node name="Room08" parent="Rooms" instance=ExtResource("2")]
-position = Vector2(1280, 180)
-
-[node name="Room09" parent="Rooms" instance=ExtResource("2")]
-position = Vector2(1280, 360)
-
 [node name="Shop" parent="Rooms" instance=ExtResource("2")]
 position = Vector2(960, 180)
 
-[node name="Merchant" parent="Rooms/Shop" instance=ExtResource("4")]
+[node name="Stands" type="Node2D" parent="Rooms/Shop"]
 z_as_relative = false
-position = Vector2(160, 77)
+
+[node name="Left" parent="Rooms/Shop/Stands" instance=ExtResource("4")]
+position = Vector2(100, 103)
+
+[node name="Center" parent="Rooms/Shop/Stands" instance=ExtResource("4")]
+position = Vector2(160, 103)
+
+[node name="Right" parent="Rooms/Shop/Stands" instance=ExtResource("4")]
+position = Vector2(220, 103)
 
 [node name="Hero" parent="." instance=ExtResource("3")]
 position = Vector2(166, 114)
@@ -65,3 +70,5 @@ mouse_filter = 2
 theme_override_font_sizes/font_size = 9
 text = "E — перейти"
 horizontal_alignment = 1
+
+[node name="RestartMenu" parent="." instance=ExtResource("5_restart")]

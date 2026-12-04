@@ -2,8 +2,8 @@ extends Node2D
 
 const Hero := preload("res://entities/hero/hero.gd")
 const ShopStock := preload("res://interactables/shop_stock.gd")
+
 @export var hero: Hero
-@export var starting_coins := 32
 
 @onready var stands: Node2D = $Stands
 @onready var balance_label: Label = $Balance
@@ -29,8 +29,14 @@ func _on_visibility_changed() -> void:
 	if not _stocked:
 		_stocked = true
 		ShopStock.fill(stands, hero.weapon_holder.weapons)
-		GameState.add_coins(starting_coins)
 	_show_balance(GameState.coins)
+
+
+func clear_stock() -> void:
+	for slot: ShopWeaponSlot in stands.get_children():
+		slot.setup(null, 0)
+	for drop in drops.get_children():
+		drop.queue_free()
 
 
 func _show_balance(balance: int) -> void:

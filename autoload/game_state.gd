@@ -4,17 +4,26 @@ extends Node
 
 signal weapon_changed(weapon_id: StringName)
 signal potions_changed
+signal player_deaths_changed(total_deaths: int)
 
 const MAX_HEALTH := 6
 const ROOM_COUNT := 9
 const SHOP_ROOM := ROOM_COUNT - 1
+const RESPAWN_SCENES: Array[String] = [
+	"res://locations/room_prototype/ending_2_room.tscn",
+	"res://locations/room_prototype/ending_3_room.tscn",
+	"res://locations/room_prototype/ending_4_room.tscn",
+]
 const WOODEN_SWORD: StringName = &"wooden_sword"
 const POTIONS: Array[PotionData] = [
 	preload("res://items/potions/healing.tres"),
 	preload("res://items/potions/speed.tres"),
 	preload("res://items/potions/strength.tres"),
 ]
-const CHEATS_SCRIPT := "res://cheats/clear_enemies.gd"
+const CHEAT_SCRIPTS := [
+	"res://cheats/clear_enemies.gd",
+	"res://cheats/player_death_debug.gd",
+]
 
 ## Разблокированные оружия: id -> true.
 var unlocked_weapons: Dictionary = {}
@@ -22,6 +31,12 @@ var unlocked_weapons: Dictionary = {}
 var equipped_weapon_id: StringName = &""
 var coins: int = 0
 var player_health: int = MAX_HEALTH
+var player_deaths := 0:
+	set(total):
+		if player_deaths == total:
+			return
+		player_deaths = total
+		player_deaths_changed.emit(total)
 var potions: Array[PotionData] = []
 var shop_abandoned := false
 var speed_multiplier := 1.0
@@ -35,14 +50,16 @@ var _strength_left := 0.0
 
 
 func _ready() -> void:
-	if OS.is_debug_build() and FileAccess.file_exists(CHEATS_SCRIPT):
+	if OS.is_debug_build():
 		_load_cheats.call_deferred()
 
 
 func _load_cheats() -> void:
-	var script := load(CHEATS_SCRIPT) as Script
-	if script != null and script.can_instantiate():
-		add_child(script.new())
+	for path: String in CHEAT_SCRIPTS:
+		if ResourceLoader.exists(path, "Script"):
+			var script := load(path) as Script
+			if script != null and script.can_instantiate():
+				add_child(script.new())
 
 
 func unlock_weapon(weapon_id: StringName) -> void:
@@ -68,6 +85,12 @@ func add_coins(amount: int) -> void:
 	if amount <= 0:
 		return
 	coins += amount
+	EventBus.coins_changed.emit(coins)
+
+
+func reset_coins() -> void:
+	coins = 0
+	_coins_spent_on_route = 0
 	EventBus.coins_changed.emit(coins)
 
 
@@ -149,6 +172,22 @@ func tick_potion_effects(delta: float) -> void:
 		damage_multiplier = 1.0
 
 
+func respawn_after_death() -> void:
+	if player_health != 0:
+		return
+
+	var death_count := player_deaths + 1
+	var scene_index := mini(death_count, RESPAWN_SCENES.size()) - 1
+	var scene_path := RESPAWN_SCENES[scene_index]
+	var error := get_tree().change_scene_to_file(scene_path)
+	if error == OK:
+		# The destination hero reads this value in _ready().
+		player_health = MAX_HEALTH
+	else:
+		push_error("Не удалось открыть %s после смерти: %s" % [scene_path, error_string(error)])
+	player_deaths = death_count
+
+
 func return_to_start() -> Error:
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	var error := get_tree().change_scene_to_file(main_scene)
@@ -179,19 +218,19 @@ func restart_run() -> Error:
 
 
 func reset_progress() -> void:
-	coins = 0
 	player_health = MAX_HEALTH
 	potions.clear()
 	shop_abandoned = false
 	_shop_landing_pending = false
 	_queen_audiences.clear()
 	_queen_offerings.clear()
-	_coins_spent_on_route = 0
 	_speed_left = 0.0
 	_strength_left = 0.0
 	tick_potion_effects(0.0)
-	potions_changed.emit()
-	EventBus.coins_changed.emit(coins)
 	unlocked_weapons.clear()
 	equipped_weapon_id = &""
+
+	reset_coins()
+	player_deaths = 0
+	potions_changed.emit()
 	weapon_changed.emit(equipped_weapon_id)
