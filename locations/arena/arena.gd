@@ -17,7 +17,6 @@ const ROOM_COUNT := 5
 const CLEAR_REWARD := 5
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
-const LOCAL_DEBUG_SCRIPT := "res://local_debug/clear_enemies.gd"
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const HEALTH_FRAME := preload("res://assets/ui/dungeon-health-frame.png")
 const LEFT_SPAWNS := [Vector2(111, 72), Vector2(131, 91), Vector2(131, 112), Vector2(111, 128)]
@@ -45,10 +44,6 @@ var visited_rooms: Array[Vector2i] = [Vector2i.ZERO]
 
 
 func _ready() -> void:
-	if OS.is_debug_build() and FileAccess.file_exists(LOCAL_DEBUG_SCRIPT):
-		var local_debug := load(LOCAL_DEBUG_SCRIPT) as Script
-		if local_debug != null and local_debug.can_instantiate():
-			add_child(local_debug.new())
 	add_to_group("play_bounds")
 	random.randomize()
 	hero.movement_bounds = WALK_BOUNDS
@@ -57,6 +52,7 @@ func _ready() -> void:
 	if boss_only:
 		depth = ROOM_COUNT
 		$Guide.queue_free()
+		$Queen.queue_free()
 		$RoomEntities/StarterChest.queue_free()
 		hero.place_at(Vector2(160, 133))
 		dungeon_room.boss_entrance_direction = Vector2i.DOWN
@@ -162,6 +158,7 @@ func enter_room() -> void:
 		return
 	if depth == 1:
 		$Guide.queue_free()
+		$Queen.queue_free()
 	active_chest = null
 	for node in get_children():
 		if node.is_in_group("encounter") or node.is_in_group("loot"):
@@ -245,7 +242,7 @@ func update_status() -> void:
 	dungeon_room.queue_redraw()
 	var room_text := "Комната %d/%d" % [depth, ROOM_COUNT]
 	if hero.hp == 0:
-		room_text += " · R: заново"
+		room_text += " · Поражение · Ctrl+R: заново"
 	elif boss_only:
 		room_text += " · Король слизней" if living_enemies > 0 else " · Победа"
 	elif living_enemies > 0:

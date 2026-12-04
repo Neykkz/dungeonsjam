@@ -4,7 +4,7 @@ extends Spider
 const THREAD_SCENE := preload("res://entities/thread_spider/web_thread.tscn")
 
 @export var shoot_interval := 3.2
-@export var dash_speed := 980.0
+@export var dash_speed := 620.0
 @export var thread_range := 740.0
 @export var slow_duration := 1.55
 @export var prediction_time := 0.22

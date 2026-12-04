@@ -87,12 +87,7 @@ func _physics_process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or not (event is InputEventKey) or event.echo:
 		return
-	if hp == 0:
-		if event.pressed and event.physical_keycode == KEY_R:
-			GameState.reset_progress()
-			get_tree().change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-		return
-	if _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
+	if hp == 0 or _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
 		return
 	if not event.pressed:
 		weapon_holder.release_attack()

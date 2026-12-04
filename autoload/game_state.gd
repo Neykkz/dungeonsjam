@@ -6,7 +6,7 @@ signal weapon_changed(weapon_id: StringName)
 
 const MAX_HEALTH := 6
 const WOODEN_SWORD: StringName = &"wooden_sword"
-const LOCAL_DEBUG_SCRIPT := "res://local_debug/clear_enemies.gd"
+const CHEATS_SCRIPT := "res://cheats/clear_enemies.gd"
 
 ## Разблокированные оружия: id -> true.
 var unlocked_weapons: Dictionary = {}
@@ -17,12 +17,12 @@ var player_health: int = MAX_HEALTH
 
 
 func _ready() -> void:
-	if OS.is_debug_build() and FileAccess.file_exists(LOCAL_DEBUG_SCRIPT):
-		_load_local_debug.call_deferred()
+	if OS.is_debug_build() and FileAccess.file_exists(CHEATS_SCRIPT):
+		_load_cheats.call_deferred()
 
 
-func _load_local_debug() -> void:
-	var script := load(LOCAL_DEBUG_SCRIPT) as Script
+func _load_cheats() -> void:
+	var script := load(CHEATS_SCRIPT) as Script
 	if script != null and script.can_instantiate():
 		add_child(script.new())
 
@@ -59,6 +59,14 @@ func try_spend_coins(amount: int) -> bool:
 	coins -= amount
 	EventBus.coins_changed.emit(coins)
 	return true
+
+
+func restart_run() -> Error:
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var error := get_tree().change_scene_to_file(main_scene)
+	if error == OK:
+		reset_progress()
+	return error
 
 
 func reset_progress() -> void:

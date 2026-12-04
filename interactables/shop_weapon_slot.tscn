@@ -2,6 +2,13 @@
 
 [ext_resource type="Script" path="res://interactables/shop_weapon_slot.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/location/shop_furniture_atlas.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="WoodenTable"]
+atlas = ExtResource("2")
+region = Rect2(1074, 359, 236, 154)
+filter_clip = true
+
 [sub_resource type="RectangleShape2D" id="Reach"]
 size = Vector2(31, 27)
 
@@ -15,6 +22,11 @@ script = ExtResource("1")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 5)
 shape = SubResource("Reach")
+
+[node name="Table" type="Sprite2D" parent="."]
+position = Vector2(0, 4)
+scale = Vector2(0.115, 0.115)
+texture = SubResource("WoodenTable")
 
 [node name="Weapon" type="Sprite2D" parent="."]
 position = Vector2(0, -15)

@@ -2,10 +2,10 @@ extends Node2D
 
 const Hero := preload("res://entities/hero/hero.gd")
 const TALK_DISTANCE := 25.0
-const IDLE_SWAY := 4.0
 const IDLE_PERIOD := 4.0
 
 @export var hero: Hero
+@export var idle_sway := 4.0
 
 @onready var prompt: Label = $Prompt
 @onready var dialogue: PanelContainer = $Dialogue
@@ -20,7 +20,7 @@ func can_talk() -> bool:
 
 func _process(delta: float) -> void:
 	idle_phase = fposmod(idle_phase + delta * TAU / IDLE_PERIOD, TAU)
-	position.x = home_x + sin(idle_phase) * IDLE_SWAY
+	position.x = home_x + sin(idle_phase) * idle_sway
 	var nearby := can_talk()
 	if not nearby:
 		dialogue.hide()

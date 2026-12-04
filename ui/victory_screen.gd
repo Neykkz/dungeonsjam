@@ -16,6 +16,9 @@ func _ready() -> void:
 
 func _restart() -> void:
 	retry.disabled = true
-	get_tree().paused = false
-	GameState.reset_progress()
-	get_tree().change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	var tree := get_tree()
+	tree.paused = false
+	if GameState.restart_run() != OK:
+		tree.paused = true
+		retry.disabled = false
+		push_error("Не удалось перезапустить игру.")
