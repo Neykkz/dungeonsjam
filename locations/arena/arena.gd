@@ -5,6 +5,7 @@ const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Slime := preload("res://entities/slime/slime.gd")
 const SLIME_SCENE := preload("res://entities/slime/slime.tscn")
 const MAGE_SCENE := preload("res://entities/fire_mage/fire_mage.tscn")
+const GHOST_SCENE := preload("res://entities/ghost.tscn")
 const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const THREAD_SPIDER_SCENE := preload("res://entities/thread_spider/thread_spider.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
@@ -201,6 +202,10 @@ func spawn_enemies(right: bool) -> void:
 
 
 func spawn_reinforcements(right: bool) -> void:
+	var ghost := GHOST_SCENE.instantiate() as Slime
+	ghost.position = Vector2(105 if right else 215, 100)
+	register_enemy(ghost)
+	enemies.add_child(ghost)
 	_spawn_spider(SPIDER_SCENE)
 	if depth == ROOM_COUNT - 1:
 		_spawn_spider(THREAD_SPIDER_SCENE)

@@ -9,8 +9,13 @@ var time_to_target := 0.0
 
 func launch(target: Vector2, facing: float) -> void:
 	var offset := target - global_position
-	_start_flight(offset if not offset.is_zero_approx() else Vector2(facing, 0))
+	_start_flight(offset if not offset.is_zero_approx() else Vector2(facing, 0), 0)
 	time_to_target = offset.length() / maxf(_flight_speed(), 1.0)
+
+
+func on_reflected(aim: Vector2) -> void:
+	super.on_reflected(aim)
+	_wall_mask = WALL_LAYER
 
 
 func _flight_speed() -> float:

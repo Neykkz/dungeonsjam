@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cnybih013w58u"]
 
-[ext_resource type="Script" path="res://weapon_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://weapons/fork_staff_weapon.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://weapons/spaghetti_projectile.tscn" id="3"]
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://weapons/fork_staff/fork_staff_weapon.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://weapons/fork_staff/spaghetti_projectile.tscn" id="3"]
 [ext_resource type="Texture2D" uid="uid://b4nbxxoe8xnqc" path="res://assets/items/fork_staff.png" id="4"]
 
 [resource]

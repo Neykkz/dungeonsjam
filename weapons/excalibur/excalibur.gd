@@ -5,9 +5,9 @@ const Combat := preload("res://weapons/excalibur/excalibur_combat.gd")
 const Slash := preload("res://weapons/excalibur/excalibur_slash.gd")
 
 @export var attack_cooldown := 0.42
-@export var melee_damage := 150.0
-@export var wave_damage := 120.0
-@export var holy_wave_damage := 250.0
+@export var melee_damage := 1.5
+@export var wave_damage := 1.2
+@export var holy_wave_damage := 2.5
 @export var radius := 76.0
 @export var knockback_force := 480.0
 
@@ -32,8 +32,8 @@ func _get_attack_cooldown() -> float:
 
 
 func _perform_attack() -> Node:
-	var scene := get_tree().current_scene as Node2D
-	if scene == null or data.projectile_scene == null:
+	var container := SpawnUtils.get_container(self) as Node2D
+	if container == null or data.projectile_scene == null:
 		return null
 
 	combo_step = combo_step % 3 + 1
@@ -46,13 +46,13 @@ func _perform_attack() -> Node:
 	var slash := Slash.new()
 	slash.radius = radius
 	slash.holy = holy
-	scene.add_child(slash)
+	container.add_child(slash)
 	slash.global_transform = Transform2D(direction.angle(), origin)
 	slash.clear_projectiles()
 	_strike(slash, origin, direction)
 
 	var wave := data.projectile_scene.instantiate() as ExcaliburWave
-	scene.add_child(wave)
+	container.add_child(wave)
 	wave.launch(origin, direction, holy_wave_damage if holy else wave_damage, holy)
 	if holy:
 		$ScreenShakeComponent.shake(1.7, 0.15)

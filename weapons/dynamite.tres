@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://bnf8246vl2a1j"]
 
-[ext_resource type="Script" path="res://weapon_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://weapons/dynamite_weapon.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://weapons/dynamite_projectile.tscn" id="3"]
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://weapons/dynamite/dynamite_weapon.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://weapons/dynamite/dynamite_projectile.tscn" id="3"]
 [ext_resource type="Texture2D" uid="uid://dmxyhrufoujjx" path="res://assets/items/dynamite.png" id="4"]
 
 [resource]

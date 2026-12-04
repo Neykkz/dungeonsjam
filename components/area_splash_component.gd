@@ -62,8 +62,13 @@ func explode(origin: Vector2 = global_position, override_damage: float = -1.0, f
 		if target == null or target in hit_targets:
 			continue
 		var direction := origin.direction_to(target.global_position)
-		if not forward.is_zero_approx() and not direction.is_zero_approx() and direction.dot(forward) < min_alignment:
-			continue
+		if not forward.is_zero_approx():
+			var hit_direction := direction
+			if target.has_method("get_melee_hit_position"):
+				hit_direction = origin.direction_to(target.get_melee_hit_position(origin))
+			var alignment := hit_direction.dot(forward)
+			if not hit_direction.is_zero_approx() and alignment < min_alignment and not is_equal_approx(alignment, min_alignment):
+				continue
 		hit_targets.append(target)
 		if direction == Vector2.ZERO:
 			direction = Vector2.RIGHT

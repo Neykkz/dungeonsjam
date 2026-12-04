@@ -12,12 +12,14 @@ const SPRITE_ORIGIN := Vector2(126, 220)
 const SPRITE_SCALE := 0.18
 const ATTACK_RANGE := 132.0
 const CHARGE_AT := 0.55
-const RAISE_AT := CHARGE_AT + 2.0
-const THROW_AT := RAISE_AT + 0.20
+const RAISE_AT := CHARGE_AT + 1.0
+const THROW_AT := CHARGE_AT + 2.2
 const LOWER_AT := THROW_AT + 0.22
 const CYCLE_END := LOWER_AT + 0.42
 const RETREAT_DURATION := 0.36
 const RETREAT_SPEED := 42.0
+
+@onready var hit_shape: CollisionShape2D = $HurtboxComponent/CollisionShape2D
 
 var cast_elapsed := 0.0
 var retreat_direction := Vector2.ZERO
@@ -56,10 +58,20 @@ func _physics_process(delta: float) -> void:
 
 
 func throw_fireball(target: Vector2) -> void:
-	var origin := to_global(Vector2(11.0 * facing_x, 0))
+	var hand_offset := Vector2(11.0 * facing_x, 0)
+	if movement_bounds.has_area():
+		hand_offset = (position + hand_offset).clamp(movement_bounds.position, movement_bounds.end) - position
+	var origin := to_global(hand_offset)
 	var fireball := SpawnUtils.spawn(self, FIREBALL, origin) as MageFireball
 	if fireball != null:
 		fireball.launch(target, facing_x)
+
+
+func get_melee_hit_position(attacker_position: Vector2) -> Vector2:
+	var shape := hit_shape.shape as RectangleShape2D
+	var half_size := shape.size * 0.5
+	var nearest := hit_shape.to_local(attacker_position).clamp(-half_size, half_size)
+	return hit_shape.to_global(nearest)
 
 
 func _draw() -> void:
@@ -74,7 +86,7 @@ func _draw() -> void:
 		tint = tint.lerp(Color("#eaa1d7"), 0.5)
 	draw_texture_rect_region(texture, Rect2((region.position - SPRITE_ORIGIN) * SPRITE_SCALE, region.size * SPRITE_SCALE), region, tint)
 	if cast_elapsed >= CHARGE_AT and cast_elapsed < THROW_AT:
-		var progress := smoothstep(CHARGE_AT, RAISE_AT, cast_elapsed)
+		var progress := smoothstep(CHARGE_AT, THROW_AT, cast_elapsed)
 		var center := Vector2(12.0, -18.0 - progress * 4.0)
 		var size := CHARGE_REGION.size * lerpf(0.10, 0.17, progress)
 		draw_circle(center, lerpf(4.0, 8.0, progress), Color(1.0, 0.34, 0.06, 0.2))
