@@ -14,7 +14,7 @@ signal roll_finished(result: int)
 @export var result_pause: float = 0.7
 
 @onready var dice_sprite: Sprite2D = $DiceSprite
-@onready var roll_label: Label = $RollLabel
+@onready var roll_label: Label = $DiceSprite/RollLabel
 
 var _rolling: bool = false
 var _rest_position: Vector2 = Vector2.ZERO

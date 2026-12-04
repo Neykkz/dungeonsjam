@@ -120,8 +120,8 @@ func _restore_starter_chest(chest_position: Vector2) -> void:
 
 
 func get_play_bounds() -> Rect2:
-	var floor := DungeonRoom.FLOOR
-	return Rect2(to_global(floor.position), to_global(floor.end) - to_global(floor.position))
+	var room_floor := DungeonRoom.FLOOR
+	return Rect2(to_global(room_floor.position), to_global(room_floor.end) - to_global(room_floor.position))
 
 
 func _on_hero_health_changed(_hp: int) -> void:

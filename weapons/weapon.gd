@@ -91,18 +91,18 @@ func set_attack_held(_held: bool) -> void:
 	pass
 
 
-func _track_active_attack(attack: Node) -> void:
+func _track_active_attack(attack_node: Node) -> void:
 	_cooldown_left = maxf(0.01, _get_attack_cooldown())
 	if not data.hide_hand_while_active:
 		_update_visual()
 		return
-	_active_attack = attack
+	_active_attack = attack_node
 	if _sprite != null:
 		_sprite.visible = false
-	var on_ended := _on_attack_ended.bind(attack.get_instance_id())
-	if attack.has_signal("finished"):
-		attack.connect("finished", on_ended, CONNECT_ONE_SHOT)
-	attack.tree_exited.connect(on_ended, CONNECT_ONE_SHOT)
+	var on_ended := _on_attack_ended.bind(attack_node.get_instance_id())
+	if attack_node.has_signal("finished"):
+		attack_node.connect("finished", on_ended, CONNECT_ONE_SHOT)
+	attack_node.tree_exited.connect(on_ended, CONNECT_ONE_SHOT)
 	_update_visual()
 
 

@@ -174,8 +174,8 @@ func _current_direction(node: Node2D) -> Vector2:
 	return axis if axis != Vector2.ZERO else Vector2.ZERO
 
 
-func _spawn_reflection_spark(position: Vector2) -> void:
-	SpawnUtils.spawn(self, REFLECTION_SPARK_SCENE, position)
+func _spawn_reflection_spark(pos: Vector2) -> void:
+	SpawnUtils.spawn(self, REFLECTION_SPARK_SCENE, pos)
 
 
 func _collect_hitboxes(root: Node, result: Array[HitboxComponent]) -> void:

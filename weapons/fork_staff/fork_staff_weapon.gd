@@ -25,7 +25,7 @@ func _perform_attack() -> Node:
 	var first_attack: Node = null
 	for offset in offsets:
 		var direction := aim_direction.rotated(offset)
-		var attack := _spawn_attack(origin, direction)
+		var attack_node := _spawn_attack(origin, direction)
 		if first_attack == null:
-			first_attack = attack
+			first_attack = attack_node
 	return first_attack

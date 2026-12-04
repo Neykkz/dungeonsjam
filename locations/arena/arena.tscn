@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://entities/red_mage/red_mage_spawn.tres" id="13_mage"]
 
 [node name="Arena" type="Node2D" unique_id=575213715]
+y_sort_enabled = true
 scale = Vector2(3, 3)
 script = ExtResource("1")
 
@@ -52,6 +53,7 @@ script = ExtResource("11_waves")
 spawn_pool = Array[ExtResource("12_config")]([ExtResource("13_mage")])
 
 [node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
+y_sort_enabled = true
 
 [node name="StarterChest" parent="RoomEntities" instance=ExtResource("10")]
 position = Vector2(160, 91)

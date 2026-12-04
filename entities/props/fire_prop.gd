@@ -53,5 +53,3 @@ func draw_flickering_flame(texture: Texture2D, bounds: Rect2, region: Rect2, fla
 	var flame_src := Rect2(region.position, Vector2(region.size.x, flame_height))
 	var flame_dst := Rect2(bounds.position - Vector2(0, flicker), Vector2(bounds.size.x, height + flicker))
 	draw_texture_rect_region(texture, flame_dst, flame_src, tint)
-
-

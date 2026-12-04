@@ -20,14 +20,14 @@ func _perform_charged_attack(ratio: float) -> Node:
 	var lifetime := lerpf(min_lifetime, max_lifetime, ratio)
 	var pierce_count := int(round(lerpf(float(min_pierce), float(max_pierce), ratio)))
 	var origin := global_position + aim_direction * attack_spawn_offset * _world_scale()
-	var attack := SpawnUtils.spawn(self, data.projectile_scene, origin)
-	if attack == null:
+	var attack_node := SpawnUtils.spawn(self, data.projectile_scene, origin)
+	if attack_node == null:
 		return null
-	if attack.has_method("launch_charged"):
-		attack.call("launch_charged", global_position, aim_direction, damage, speed, lifetime, pierce_count)
-	elif attack.has_method("launch"):
-		attack.call("launch", global_position, aim_direction, damage)
-	return attack
+	if attack_node.has_method("launch_charged"):
+		attack_node.call("launch_charged", global_position, aim_direction, damage, speed, lifetime, pierce_count)
+	elif attack_node.has_method("launch"):
+		attack_node.call("launch", global_position, aim_direction, damage)
+	return attack_node
 
 
 func _update_visual() -> void:
