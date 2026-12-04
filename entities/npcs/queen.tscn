@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/npc/TheQueen.png" id="2"]
 
 [ext_resource type="Script" path="res://entities/npcs/queen.gd" id="3"]
+[ext_resource type="PackedScene" path="res://ui/queen_audience.tscn" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_queen"]
 content_margin_left = 15.0
@@ -68,3 +69,5 @@ antialiased = true
 color = Color(0.095, 0.075, 0.13, 1)
 polygon = PackedVector2Array(-9, -1, 9, -1, 0, 18)
 antialiased = true
+
+[node name="Audience" parent="." index="3" instance=ExtResource("4")]

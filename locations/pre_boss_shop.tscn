@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" path="res://entities/props/brazier.tscn" id="7"]
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="8"]
 
-[ext_resource type="PackedScene" path="res://entities/npcs/queen.tscn" id="9_queen"]
+[ext_resource type="Font" path="res://ui/pixel_effect_font.tres" id="9_font"]
 
 [node name="PreBossShop" type="Node2D"]
 scale = Vector2(3, 3)
@@ -45,9 +45,6 @@ collision_mask = 0
 [node name="Merchant" parent="." instance=ExtResource("4")]
 position = Vector2(195, 77)
 
-[node name="Queen" parent="." instance=ExtResource("9_queen")]
-position = Vector2(82, 131)
-
 [node name="Stands" type="Node2D" parent="."]
 
 [node name="Potion" parent="Stands" instance=ExtResource("5")]
@@ -63,6 +60,23 @@ position = Vector2(220, 103)
 
 [node name="Hero" parent="." instance=ExtResource("3")]
 position = Vector2(160, 136)
+
+[node name="Reaction" type="Label" parent="Hero"]
+visible = false
+z_index = 5
+offset_left = -18.0
+offset_top = -39.0
+offset_right = 18.0
+offset_bottom = -15.0
+pivot_offset = Vector2(18, 16)
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.14, 0.08, 0.17, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 22
+text = "!?"
+horizontal_alignment = 1
 
 [node name="DoorHint" type="Label" parent="."]
 visible = false

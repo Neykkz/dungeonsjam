@@ -2,6 +2,7 @@ class_name ShopWeaponSlot
 extends Area2D
 
 const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
+const TABLE_COLLISION_MARGIN := Vector2(2.0, 2.0)
 
 @export var weapon_data: WeaponData
 @export var potion_data: PotionData
@@ -9,6 +10,7 @@ const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 
 @onready var icon: Sprite2D = $Weapon
 @onready var table: Sprite2D = $Table
+@onready var _table_shape: RectangleShape2D = $Table/Body/CollisionShape2D.shape
 @onready var tag: Label = $Price
 @onready var prompt: Label = $Prompt
 @onready var receipt: Label = $Receipt
@@ -34,25 +36,26 @@ func setup(data: WeaponData, cost: int) -> void:
 		_refresh()
 
 
-func setup_potion(potion: PotionData) -> void:
+func setup_potion(potion: PotionData, cost: int = -1) -> void:
 	weapon_data = null
 	potion_data = potion
-	price = maxi(potion.price, 0)
+	price = potion.price if cost < 0 else cost
 	if is_node_ready():
 		_refresh()
 
 
-func has_offer() -> bool:
-	return not sold and (weapon_data != null or potion_data != null)
+func _has_offer() -> bool:
+	return weapon_data != null or potion_data != null
 
 
-func set_price(cost: int) -> void:
-	price = maxi(cost, 0)
-	_refresh()
+func can_afford(balance: int) -> bool:
+	return not sold and _has_offer() and balance >= price and (
+		weapon_data == null or weapon_data.id != GameState.equipped_weapon_id
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not has_offer() or not is_instance_valid(_player):
+	if sold or not _has_offer() or not is_instance_valid(_player):
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
@@ -60,7 +63,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _buy() -> void:
-	if not has_offer() or not is_instance_valid(_player):
+	if sold or not _has_offer() or not is_instance_valid(_player):
 		return
 	if _player.get("hp") <= 0:
 		return
@@ -75,7 +78,7 @@ func _buy() -> void:
 	sold = true
 	if not GameState.try_spend_coins(price):
 		sold = false
-		show_insufficient_funds()
+		_show_insufficient_funds()
 		return
 
 	if potion_data != null:
@@ -101,10 +104,7 @@ func _buy() -> void:
 	_feedback.tween_property(receipt, "modulate:a", 0.0, 0.65).set_ease(Tween.EASE_IN)
 
 
-func show_insufficient_funds() -> void:
-	var shortfall := price - GameState.coins
-	if not has_offer() or shortfall <= 0:
-		return
+func _show_insufficient_funds() -> void:
 	_reset_feedback()
 	tag.modulate = Color("#ff6868")
 	_feedback = create_tween()
@@ -112,7 +112,7 @@ func show_insufficient_funds() -> void:
 	_feedback.tween_property(tag, "position:x", _tag_position.x + 2.0, 0.065)
 	_feedback.tween_property(tag, "position:x", _tag_position.x, 0.045)
 	_feedback.parallel().tween_property(tag, "modulate", Color.WHITE, 0.24)
-	EventBus.shop_purchase_denied.emit(shortfall)
+	EventBus.shop_purchase_denied.emit()
 
 
 func _reset_feedback() -> void:
@@ -144,9 +144,10 @@ func _refresh() -> void:
 			icon.scale = Vector2.ONE * (22.0 / maxf(size.x, size.y))
 			var table_width := maxf(icon.scale.x * size.x + 5.0, 20.0)
 			table.scale = Vector2.ONE * (table_width / table.texture.get_width())
+			_table_shape.set_deferred("size", table.texture.get_size() + TABLE_COLLISION_MARGIN / table.scale)
 	tag.text = "%d" % price if not sold else ""
-	tag.visible = has_offer()
-	prompt.visible = has_offer() and is_instance_valid(_player)
+	tag.visible = not sold and _has_offer()
+	prompt.visible = not sold and _has_offer() and is_instance_valid(_player)
 	if prompt.visible:
 		if potion_data != null:
 			prompt.text = "%s · %d монет [E]\n%s" % [potion_data.display_name, price, potion_data.description]

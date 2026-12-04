@@ -4,6 +4,11 @@ extends CharacterBody2D
 signal health_changed(current_hp: int)
 
 const Motion := preload("res://entities/actor_motion.gd")
+const STUN_STARS := preload("res://components/stun_stars.gd")
+const ShopGetUpPose := preload("res://entities/hero/shop_getup_pose.gd")
+const SHOP_LANDING_ANGLE := -PI * 0.5
+const SHOP_STUN_DURATION := 1.15
+const SHOP_RISE_DURATION := 1.68
 const SPEED := 100.0
 const PLAYER_MAX_HP := preload("res://autoload/game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
@@ -32,6 +37,7 @@ var _frost_hits := 0
 var _frost_left := 0.0
 var _freeze_left := 0.0
 var _web_slow_left := 0.0
+var _shop_getup_progress := -1.0
 
 
 func _ready() -> void:
@@ -170,7 +176,73 @@ func place_at(spawn: Vector2) -> void:
 	queue_redraw()
 
 
+func play_shop_landing(start: Vector2, landing: Vector2) -> void:
+	set_physics_process(false)
+	set_process_unhandled_key_input(false)
+	place_at(start)
+	facing = Vector2.LEFT
+	var original_z := z_index
+	z_index = 4
+
+	var tumble := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tumble.tween_method(_shop_tumble.bind(start, landing), 0.0, 1.0, 0.65)
+	await tumble.finished
+	rotation = SHOP_LANDING_ANGLE
+	GameAudio.play_cue(&"hit")
+
+	var stars := STUN_STARS.new()
+	stars.name = "LandingStun"
+	add_child(stars)
+	var recovery := create_tween().set_parallel()
+	recovery.tween_method(_update_landing_stars.bind(stars), 0.0, SHOP_STUN_DURATION + SHOP_RISE_DURATION,
+		SHOP_STUN_DURATION + SHOP_RISE_DURATION)
+	recovery.tween_property(self, "position:x", landing.x - 7.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	recovery.tween_method(_apply_shop_getup, 0.0, 1.0, SHOP_RISE_DURATION).set_delay(SHOP_STUN_DURATION)
+	await recovery.finished
+
+	stars.queue_free()
+	_shop_getup_progress = -1.0
+	z_index = original_z
+	set_physics_process(true)
+	set_process_unhandled_key_input(true)
+	queue_redraw()
+
+
+func _shop_tumble(progress: float, start: Vector2, landing: Vector2) -> void:
+	position = start.lerp(landing, progress) + Vector2.UP * sin(PI * progress) * 20.0
+	rotation = (-TAU * 2.0 + SHOP_LANDING_ANGLE) * progress
+
+
+func _update_landing_stars(elapsed: float, stars: STUN_STARS) -> void:
+	if _shop_getup_progress < 0.0:
+		stars.position = Vector2(0, -13) + Vector2.UP.rotated(-rotation) * 8.0
+	else:
+		stars.position = ShopGetUpPose.head_position(_shop_getup_progress) + Vector2(0, -4)
+	stars.rotation = -rotation
+	stars.update_orbit(elapsed, SHOP_STUN_DURATION + SHOP_RISE_DURATION - elapsed)
+
+
+func _apply_shop_getup(progress: float) -> void:
+	rotation = 0.0
+	_shop_getup_progress = progress
+	queue_redraw()
+
+
 func _draw() -> void:
+	if _shop_getup_progress < 0.0:
+		_draw_normal_pose()
+		return
+	var ground := Vector2(0, 4) + position.round() - position
+	var settled := smoothstep(0.83, 1.0, _shop_getup_progress)
+	if is_instance_valid(weapon_holder) and settled < 0.98:
+		var grip := (ground + ShopGetUpPose.free_hand_position(_shop_getup_progress)).lerp(ground + Vector2(-2.7, -4.6), settled)
+		weapon_holder.draw_held(self, grip, facing)
+	ShopGetUpPose.draw_pose(self, ground, _shop_getup_progress, 1.0 - settled)
+	if settled > 0.0:
+		_draw_normal_pose(settled)
+
+
+func _draw_normal_pose(opacity: float = 1.0) -> void:
 	var draw_weapon := not Engine.is_editor_hint() and hp > 0 and is_instance_valid(weapon_holder)
 	var direction := weapon_holder.get_pose_direction(facing) if draw_weapon else facing
 	var side_view := absf(direction.x) > absf(direction.y)
@@ -184,12 +256,12 @@ func _draw() -> void:
 		step = 0.0
 
 	draw_set_transform(ground, 0.0, Vector2(1.0, 0.38))
-	draw_circle(Vector2(0, -1), 6.2, Color("#17122188"))
+	draw_circle(Vector2(0, -1), 6.2, Color(0.09, 0.07, 0.13, 0.53 * opacity))
 	draw_set_transform(Vector2.ZERO)
 
 	var grip_x := 2.7 * mirror if side_view else (4.9 if back_view else -4.9)
 	var grip := ground + Vector2(grip_x, -4.6 + bob)
-	if back_view and draw_weapon:
+	if back_view and draw_weapon and opacity >= 0.98:
 		weapon_holder.draw_held(self, grip, direction)
 
 	var tint := Color.WHITE
@@ -198,6 +270,7 @@ func _draw() -> void:
 	tint = tint.lerp(ICE_TINT, _frost_tint_strength())
 	if hp == 0:
 		tint = Color("#756776")
+	tint.a *= opacity
 
 	draw_set_transform(ground + Vector2(0, bob), 0.0, Vector2(mirror, 1.0))
 	# Keep the knight's original art, with a larger helmet and shorter body.
@@ -223,5 +296,5 @@ func _draw() -> void:
 		var target := Rect2(-width * 0.5 + foot * width * 0.5, boots_top, width * 0.5, -boots_top - foot_lift)
 		draw_texture_rect_region(texture, target, source, tint)
 	draw_set_transform(Vector2.ZERO)
-	if not back_view and draw_weapon:
+	if not back_view and draw_weapon and opacity >= 0.98:
 		weapon_holder.draw_held(self, grip, direction)
