@@ -3,7 +3,8 @@ extends Area2D
 
 const GREETING := "Выбирай снаряжение перед боссом!"
 
-@onready var speech: Label = $Speech
+@onready var dialogue: PanelContainer = $Dialogue
+@onready var speech: Label = $Dialogue/Speech
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var speech_timer: Timer = $SpeechTimer
 
@@ -25,22 +26,22 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_near = true
-		speech.show()
+		dialogue.show()
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_near = false
 		if speech_timer.is_stopped():
-			speech.hide()
+			dialogue.hide()
 
 
 func _on_purchase_denied() -> void:
 	speech.text = "Не хватает монет!"
-	speech.show()
+	dialogue.show()
 	speech_timer.start()
 
 
 func _restore_greeting() -> void:
 	speech.text = GREETING
-	speech.visible = _player_near
+	dialogue.visible = _player_near

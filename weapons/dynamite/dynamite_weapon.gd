@@ -12,7 +12,7 @@ func _perform_charged_attack(ratio: float) -> Node:
 	if projectile == null:
 		return null
 	projectile.radius = blast_radius
-	projectile.launch_at(origin, landing, data.damage)
+	projectile.launch_at(origin, landing, get_attack_damage(data.damage))
 	return projectile
 
 

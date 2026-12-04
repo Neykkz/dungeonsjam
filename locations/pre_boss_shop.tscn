@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://entities/props/brazier.tscn" id="7"]
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="8"]
 
+[ext_resource type="PackedScene" path="res://entities/npcs/queen.tscn" id="9_queen"]
+
 [node name="PreBossShop" type="Node2D"]
 scale = Vector2(3, 3)
 texture_filter = 1
@@ -42,19 +44,19 @@ collision_mask = 0
 [node name="Merchant" parent="." instance=ExtResource("4")]
 position = Vector2(195, 77)
 
+[node name="Queen" parent="." instance=ExtResource("9_queen")]
+position = Vector2(82, 131)
+
 [node name="Stands" type="Node2D" parent="."]
 
-[node name="Left" parent="Stands" instance=ExtResource("5")]
-position = Vector2(88, 108)
+[node name="Potion" parent="Stands" instance=ExtResource("5")]
+position = Vector2(100, 103)
 
-[node name="Center" parent="Stands" instance=ExtResource("5")]
-position = Vector2(136, 108)
-
-[node name="Right" parent="Stands" instance=ExtResource("5")]
-position = Vector2(184, 108)
+[node name="Weapon" parent="Stands" instance=ExtResource("5")]
+position = Vector2(160, 103)
 
 [node name="Legendary" parent="Stands" instance=ExtResource("5")]
-position = Vector2(232, 108)
+position = Vector2(220, 103)
 
 [node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
 

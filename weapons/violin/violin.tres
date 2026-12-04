@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"violin"
+rarity = 2
 display_name = "Скрипка"
 description = "Натяжение смычка до 3 секунд: урон, скорость и пробитие растут."
 damage = 0.8

@@ -73,9 +73,12 @@ func explode(origin: Vector2 = global_position, override_damage: float = -1.0, f
 		if direction == Vector2.ZERO:
 			direction = Vector2.RIGHT
 		if hurtbox != null:
-			hurtbox.receive_hit(applied_damage, source, direction, knockback_force, origin)
+			if not hurtbox.receive_hit(applied_damage, source, direction, knockback_force, origin):
+				continue
 		elif target.has_method("take_damage"):
 			target.take_damage(applied_damage, direction * knockback_force, source)
+		else:
+			continue
 		target_hit.emit(target, applied_damage)
 		hit_count += 1
 		if max_targets > 0 and hit_count >= max_targets:

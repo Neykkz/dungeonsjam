@@ -1,23 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://entities/npcs/guide.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/npc/GuideCalm.png" id="2"]
 
-[sub_resource type="StyleBoxFlat" id="DialogueBox"]
-content_margin_left = 6.0
-content_margin_top = 3.0
-content_margin_right = 6.0
-content_margin_bottom = 3.0
-bg_color = Color(0.09, 0.07, 0.12, 0.97)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.62, 0.46, 0.29, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
+[ext_resource type="StyleBox" path="res://ui/dialogue_panel.tres" id="3_panel"]
+[ext_resource type="Font" path="res://ui/dialogue_font.tres" id="4_font"]
 
 [node name="Guide" type="Node2D"]
 script = ExtResource("1")
@@ -40,23 +27,26 @@ offset_bottom = -25.0
 theme_override_colors/font_color = Color(1, 0.87, 0.62, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.11, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 9
 text = "[E] Поговорить"
 horizontal_alignment = 1
 
 [node name="Dialogue" type="PanelContainer" parent="."]
 visible = false
 z_index = 2
-offset_left = -70.0
+offset_left = -80.0
 offset_top = -62.0
-offset_right = 70.0
+offset_right = 80.0
 offset_bottom = -25.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("DialogueBox")
+theme_override_styles/panel = ExtResource("3_panel")
 
 [node name="Text" type="Label" parent="Dialogue"]
 layout_mode = 2
+texture_filter = 1
 theme_override_colors/font_color = Color(1, 0.91, 0.77, 1)
+theme_override_fonts/font = ExtResource("4_font")
 theme_override_font_sizes/font_size = 8
-text = "Проводник: возьми оружие
-из сундука перед выходом."
+text = "Возьми оружие из сундука перед выходом."
+autowrap_mode = 3
+horizontal_alignment = 1

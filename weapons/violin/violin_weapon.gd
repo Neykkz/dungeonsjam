@@ -15,7 +15,7 @@ extends ChargedWeapon
 @export var max_pierce: int = 5
 
 func _perform_charged_attack(ratio: float) -> Node:
-	var damage := lerpf(min_damage, max_damage, ratio)
+	var damage := get_attack_damage(lerpf(min_damage, max_damage, ratio))
 	var speed := lerpf(min_speed, max_speed, ratio)
 	var lifetime := lerpf(min_lifetime, max_lifetime, ratio)
 	var pierce_count := int(round(lerpf(float(min_pierce), float(max_pierce), ratio)))

@@ -55,8 +55,6 @@ func apply_damage_to(hurtbox: Node, target: Node2D, amount: float, direction: Ve
 
 func _on_area_entered(area: Area2D) -> void:
 	var hurtbox := area as HurtboxComponent
-	if hurtbox == null and area.has_method("receive_hit"):
-		hurtbox = null
 	if hurtbox != null:
 		_hit_hurtbox(hurtbox)
 		return
@@ -85,16 +83,14 @@ func _hit_hurtbox(hurtbox: HurtboxComponent) -> void:
 	var target := hurtbox.get_actor()
 	if target == null:
 		target = hurtbox
-	if target.is_queued_for_deletion() or (hit_once_per_target and target in _hit_targets):
+	if not hurtbox.can_receive_hit() or target.is_queued_for_deletion() or (hit_once_per_target and target in _hit_targets):
+		return
+	var direction := global_position.direction_to(target.global_position)
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT
+	if auto_apply_damage and not apply_damage_to(hurtbox, target, damage, direction):
 		return
 	_hit_targets.append(target)
-	var direction := Vector2.ZERO
-	if target != null:
-		direction = (target.global_position - global_position).normalized()
-		if direction == Vector2.ZERO:
-			direction = Vector2.RIGHT
-	if auto_apply_damage:
-		apply_damage_to(hurtbox, target, damage, direction)
 	target_hit.emit(hurtbox, target, damage)
 	_check_limit()
 

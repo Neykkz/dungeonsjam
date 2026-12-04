@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"dynamite"
+rarity = 2
 display_name = "Динамит"
 description = "Удерживай пробел, чтобы увеличить дальность броска. Динамит летит туда, куда смотрит герой."
 damage = 1.4

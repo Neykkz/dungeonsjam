@@ -53,7 +53,7 @@ func _perform_attack() -> Node:
 
 	var wave := data.projectile_scene.instantiate() as ExcaliburWave
 	container.add_child(wave)
-	wave.launch(origin, direction, holy_wave_damage if holy else wave_damage, holy)
+	wave.launch(origin, direction, get_attack_damage(holy_wave_damage if holy else wave_damage), holy)
 	if holy:
 		$ScreenShakeComponent.shake(1.7, 0.15)
 	return wave
@@ -72,7 +72,7 @@ func _strike(slash: Node2D, origin: Vector2, direction: Vector2) -> void:
 		if not wall.is_empty() and wall.get("collider") != target:
 			continue
 		hit_targets.append(target)
-		hurtbox.receive_hit(melee_damage, slash, direction, knockback_force, origin, false)
+		hurtbox.receive_hit(get_attack_damage(melee_damage), slash, direction, knockback_force, origin, false)
 
 
 func _in_front(offset: Vector2, direction: Vector2) -> bool:

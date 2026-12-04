@@ -53,17 +53,36 @@ func get_play_bounds() -> Rect2:
 
 
 func _stock_shop() -> void:
-	var catalog := hero.weapon_holder.weapons
-	var equipped := GameState.equipped_weapon_id
+	var regular: Array[WeaponData] = []
+	var legendary: WeaponData
+	for item in hero.weapon_holder.weapons:
+		if item == null or item.id == GameState.equipped_weapon_id:
+			continue
+		if item.id == &"excalibur":
+			legendary = item
+		else:
+			regular.append(item)
+	regular.shuffle()
+
+	var potion_slot := $Stands/Potion as ShopWeaponSlot
+	potion_slot.setup_potion(GameState.POTIONS.pick_random())
+	var weapon_slot := $Stands/Weapon as ShopWeaponSlot
+	if not regular.is_empty():
+		var weapon: WeaponData = regular.pop_back()
+		weapon_slot.setup(weapon, _weapon_price(weapon.id))
+	var other_slot := $Stands/Legendary as ShopWeaponSlot
+	if legendary != null:
+		other_slot.setup(legendary, _weapon_price(legendary.id))
+	elif not regular.is_empty():
+		var alternate: WeaponData = regular.pop_back()
+		other_slot.setup(alternate, _weapon_price(alternate.id))
+
+
+func _weapon_price(id: StringName) -> int:
 	for index in range(PRICE_TIERS.size()):
-		var stock: Array[WeaponData] = []
-		for data in catalog:
-			if data != null and data.id != equipped and data.id in PRICE_TIERS[index]:
-				stock.append(data)
-		var slot := $Stands.get_child(index) as ShopWeaponSlot
-		slot.visible = not stock.is_empty()
-		if not stock.is_empty():
-			slot.setup(stock.pick_random(), PRICES[index])
+		if id in PRICE_TIERS[index]:
+			return PRICES[index]
+	return PRICES[0]
 
 
 func _physics_process(_delta: float) -> void:

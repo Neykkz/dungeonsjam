@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1")
 id = &"pizza"
+rarity = 1
 display_name = "Пицца"
 description = "Рикошетит между врагами и стенами 2–3 раза."
 damage = 0.35

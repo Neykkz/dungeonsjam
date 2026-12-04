@@ -55,6 +55,7 @@ func get_attack_charge() -> float:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or hp == 0:
 		return
+	GameState.tick_potion_effects(delta)
 	player_hurt_timer = maxf(0.0, player_hurt_timer - delta)
 	_web_slow_left = maxf(0.0, _web_slow_left - delta)
 	if _freeze_left > 0.0:
@@ -77,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	if _web_slow_left > 0.0:
 		speed_factor = minf(speed_factor, WEB_SPEED_FACTOR)
 	var previous_position := global_position
-	var distance := Motion.move(self, direction * SPEED * speed_factor * delta, movement_bounds)
+	var distance := Motion.move(self, direction * SPEED * speed_factor * GameState.speed_multiplier * delta, movement_bounds)
 	velocity = (global_position - previous_position) / delta
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
 	hero_walk_amount = move_toward(hero_walk_amount, 1.0 if distance > 0.01 else 0.0, delta * 12.0)
@@ -87,7 +88,15 @@ func _physics_process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or not (event is InputEventKey) or event.echo:
 		return
-	if hp == 0 or _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
+	if hp == 0:
+		return
+	if event.is_action_pressed("use_potion"):
+		if GameState.consume_potion():
+			hp = GameState.player_health
+			health_changed.emit(hp)
+			get_viewport().set_input_as_handled()
+		return
+	if _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
 		return
 	if not event.pressed:
 		weapon_holder.release_attack()

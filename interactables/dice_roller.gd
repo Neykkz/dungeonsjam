@@ -22,6 +22,7 @@ var _rest_scale: Vector2 = Vector2.ONE
 
 
 func _ready() -> void:
+	roll_label.add_theme_font_override(&"font", ThemeDB.get_default_theme().get_font(&"font", &"Label"))
 	_rest_position = position
 	_rest_scale = scale
 	visible = false
