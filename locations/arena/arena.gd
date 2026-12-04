@@ -54,7 +54,7 @@ func _ready() -> void:
 		$Guide.queue_free()
 		$Queen.queue_free()
 		$RoomEntities/StarterChest.queue_free()
-		hero.place_at(Vector2(160, 133))
+		hero.place_at(Vector2(DungeonRoom.CENTER_X, DungeonRoom.FLOOR_BOTTOM - 28.0))
 		dungeon_room.boss_entrance_direction = Vector2i.DOWN
 		configure_exit()
 		dungeon_room.generate_furnishings(random, true, true)
