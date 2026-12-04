@@ -1,148 +1,257 @@
 extends Node2D
 
-const FLOOR := Rect2(16, 34, 288, 130)
-const LEFT_DOOR := Rect2(56, 34, 24, 10)
-const RIGHT_DOOR := Rect2(240, 34, 24, 10)
-const PLAYER_HALF_SIZE := 4.0
-const SPEED := 100.0
-const ATTACK_RANGE := 26.0
+const Hero := preload("res://entities/hero.gd")
+const DungeonRoom := preload("res://dungeon_room.gd")
+const Slime := preload("res://entities/slime.gd")
+const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
+const SLIME_SCENE := preload("res://entities/slime.tscn")
+const CHEST_SCENE := preload("res://interactables/chest.tscn")
+const WALK_BOUNDS := Rect2(
+	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
+	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
+)
+const ROOM_COUNT := 5
+const CLEAR_REWARD := 5
+const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
+const LOCAL_DEBUG_SCRIPT := "res://local_debug/clear_enemies.gd"
+const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+const HEALTH_FRAME := preload("res://assets/ui/dungeon-health-frame.png")
+const LEFT_SPAWNS := [Vector2(111, 72), Vector2(131, 91), Vector2(131, 112), Vector2(111, 128)]
+const RIGHT_SPAWNS := [Vector2(209, 72), Vector2(189, 91), Vector2(189, 112), Vector2(209, 128)]
 
-@export_group("Chest Drop")
-## Сцена сундука, которая появляется на месте убитого моба.
-@export var chest_scene: PackedScene
-## Включает/выключает выпадение сундука с моба.
-@export var spawn_chest_on_kill: bool = true
-## Шанс выпадения сундука (1.0 = 100%).
-@export_range(0.0, 1.0, 0.01) var chest_spawn_chance: float = 1.0
 
+
+@export var boss_only := false
+
+@onready var wave_director: WaveDirector = $WaveDirector
 @onready var status: Label = $Status
-@onready var dungeon_room = $DungeonRoom
-@onready var player_body: CharacterBody2D = $PlayerBody
-@onready var weapon_holder: WeaponHolder = $PlayerBody/WeaponHolder
-@onready var enemy_target: EnemyTarget = $EnemyTarget
+@onready var dungeon_room: DungeonRoom = $DungeonRoom
+@onready var hero: Hero = $Hero
+@onready var enemies: Node2D = $Enemies
+@onready var room_entities: Node2D = $RoomEntities
 
-var player := Vector2(160, 138)
-var enemy_alive := true
+var random := RandomNumberGenerator.new()
 var depth := 1
-var facing := Vector2.RIGHT
+var living_enemies := 0
+var boss: Slime
 var active_chest: Chest
+var room_position := Vector2i.ZERO
+var visited_rooms: Array[Vector2i] = [Vector2i.ZERO]
 
 
 func _ready() -> void:
+	if OS.is_debug_build() and FileAccess.file_exists(LOCAL_DEBUG_SCRIPT):
+		var local_debug := load(LOCAL_DEBUG_SCRIPT) as Script
+		if local_debug != null and local_debug.can_instantiate():
+			add_child(local_debug.new())
 	add_to_group("play_bounds")
-	add_to_group("world_entities")
-	player_body.position = player
-	enemy_target.position = Vector2(160, 80)
-	enemy_target.died.connect(_on_enemy_died)
+	random.randomize()
+	hero.movement_bounds = WALK_BOUNDS
+	hero.health_changed.connect(_on_hero_health_changed)
+	GameState.weapon_changed.connect(_on_weapon_changed)
+	if boss_only:
+		depth = ROOM_COUNT
+		$Guide.queue_free()
+		$RoomEntities/StarterChest.queue_free()
+		hero.place_at(Vector2(160, 133))
+		dungeon_room.boss_entrance_direction = Vector2i.DOWN
+		configure_exit()
+		dungeon_room.generate_furnishings(random, true, true)
+		spawn_boss(Vector2i.UP)
+		update_status()
+		return
+	active_chest = $RoomEntities/StarterChest
+	active_chest.mimic_spawned.connect(_on_starter_mimic_spawned)
+	dungeon_room.floor_seed = random.randi()
+	configure_exit()
 	update_status()
 
 
-## Мировые границы игровой зоны. Снаряды используют их для отскока от стен.
-func get_play_bounds() -> Rect2:
-	return Rect2(to_global(FLOOR.position), FLOOR.size * global_scale)
-
-
-func _physics_process(delta: float) -> void:
-	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	if direction != Vector2.ZERO:
-		facing = direction.normalized()
-	weapon_holder.set_aim(facing)
-	move_player(direction * SPEED * delta)
-	player_body.position = player
-
-	if not enemy_alive:
-		if LEFT_DOOR.has_point(player):
-			enter_room(false)
-		elif RIGHT_DOOR.has_point(player):
-			enter_room(true)
-	queue_redraw()
-
-
-func move_player(motion: Vector2) -> void:
-	var margin := Vector2.ONE * PLAYER_HALF_SIZE
-	var target := (player + motion).clamp(FLOOR.position + margin, FLOOR.end - margin)
-	var obstacles: Array[Rect2] = dungeon_room.get_obstacle_bounds()
-	if is_instance_valid(active_chest):
-		var chest_local := to_local(active_chest.global_position)
-		obstacles.append(Rect2(chest_local + Vector2(-12, -6), Vector2(24, 18)))
-	player.x = stop_at_obstacles(target.x, 0, obstacles)
-	player.y = stop_at_obstacles(target.y, 1, obstacles)
-
-
-func stop_at_obstacles(target: float, axis: int, obstacles: Array[Rect2]) -> float:
-	var start := player[axis]
-	var cross_axis := 1 - axis
-	for obstacle in obstacles:
-		var bounds := obstacle.grow(PLAYER_HALF_SIZE)
-		if player[cross_axis] <= bounds.position[cross_axis] or player[cross_axis] >= bounds.end[cross_axis]:
-			continue
-		if start <= bounds.position[axis] and target > bounds.position[axis]:
-			target = bounds.position[axis]
-		elif start >= bounds.end[axis] and target < bounds.end[axis]:
-			target = bounds.end[axis]
-	return target
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
-		if weapon_holder.attack(facing):
-			dungeon_room.try_break_near(player, facing, ATTACK_RANGE)
-
-
-func _on_enemy_died(world_position: Vector2) -> void:
-	if not enemy_alive:
+func _physics_process(_delta: float) -> void:
+	if boss_only or hero.hp == 0 or living_enemies > 0:
 		return
-	enemy_alive = false
+	if depth == 1 and not hero.weapon_holder.has_weapon():
+		return
+	if is_instance_valid(active_chest) and active_chest.reward_pending:
+		return
+	if dungeon_room.get_exit_trigger().has_point(hero.position):
+		enter_room()
+
+
+func register_slime(slime: Slime) -> void:
+	slime.movement_bounds = WALK_BOUNDS
+	slime.defeated.connect(_on_slime_defeated.bind(slime))
+	living_enemies += 1
+
+
+func _on_slime_defeated(slime: Slime) -> void:
+	_on_enemy_defeated(slime.global_position)
+
+
+func _on_spawned_enemy_defeated(enemy: Node2D) -> void:
+	_on_enemy_defeated(enemy.global_position)
+
+
+func _on_enemy_defeated(world_position: Vector2) -> void:
+	living_enemies -= 1
+	if living_enemies == 0:
+		if depth > 1 and not boss_only:
+			GameState.add_coins(CLEAR_REWARD)
+		spawn_chest.call_deferred(to_local(world_position), depth)
 	update_status()
-	_spawn_chest_at.call_deferred(world_position)
 
 
-func _spawn_chest_at(world_position: Vector2) -> void:
-	if not spawn_chest_on_kill or chest_scene == null:
+func spawn_chest(defeated_at: Vector2, room_depth: int) -> void:
+	if depth != room_depth or is_instance_valid(active_chest) or not room_entities.is_inside_tree():
 		return
-	if randf() >= chest_spawn_chance:
-		return
-
-	var chest := SpawnUtils.spawn(self, chest_scene, world_position) as Chest
-	if chest == null:
-		return
-	chest.scale = Vector2.ZERO
+	var chest_bounds := WALK_BOUNDS.grow(-12.0)
+	var chest := CHEST_SCENE.instantiate() as Chest
+	chest.position = defeated_at.clamp(chest_bounds.position, chest_bounds.end)
+	chest.animate_spawn = true
+	if room_depth == 1:
+		chest.mimic_spawned.connect(_on_starter_mimic_spawned)
+	room_entities.add_child(chest)
 	active_chest = chest
 
-	# Мягкое появление: scale 0 -> 1 с небольшим отскоком.
-	var tween := create_tween()
-	tween.tween_property(chest, "scale", Vector2(1.08, 1.08), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(chest, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_SINE)
+
+func _on_starter_mimic_spawned(mimic: Node) -> void:
+	var chest_position := active_chest.position
+	mimic.tree_exited.connect(_restore_starter_chest.bind(chest_position), CONNECT_ONE_SHOT)
 
 
-func _clear_encounter() -> void:
-	if is_instance_valid(active_chest):
-		active_chest.queue_free()
-	active_chest = null
-	for node in get_tree().get_nodes_in_group("loot"):
-		node.queue_free()
-	for node in get_tree().get_nodes_in_group("player_attack"):
-		node.queue_free()
+func _restore_starter_chest(chest_position: Vector2) -> void:
+	if is_inside_tree() and depth == 1 and hero.hp > 0 and not hero.weapon_holder.has_weapon():
+		spawn_chest.call_deferred(chest_position, 1)
 
 
-func enter_room(right: bool) -> void:
-	depth += 1
-	_clear_encounter()
-	player = Vector2(160, 138)
-	player_body.position = player
-	enemy_target.reset_target(Vector2(224, 72) if right else Vector2(96, 72))
-	dungeon_room.route = 2 if right else 1
-	dungeon_room.reset_barrels()
-	enemy_alive = true
+func get_play_bounds() -> Rect2:
+	var floor := DungeonRoom.FLOOR
+	return Rect2(to_global(floor.position), to_global(floor.end) - to_global(floor.position))
+
+
+func _on_hero_health_changed(_hp: int) -> void:
 	update_status()
+
+
+func _on_weapon_changed(_weapon_id: StringName) -> void:
+	update_status()
+
+
+func configure_exit() -> void:
+	var exit_direction := Vector2i.ZERO
+	if depth < ROOM_COUNT:
+		var available: Array[Vector2i] = []
+		for direction in DIRECTIONS:
+			if not visited_rooms.has(room_position + direction):
+				available.append(direction)
+		exit_direction = available[random.randi_range(0, available.size() - 1)]
+	var kind := DungeonRoom.ExitKind.DOOR
+	if depth == 1:
+		kind = DungeonRoom.ExitKind.ARCHWAY
+	elif depth == ROOM_COUNT - 1:
+		kind = DungeonRoom.ExitKind.BOSS_GATE
+	dungeon_room.set_exit_direction(exit_direction, kind)
+
+
+func enter_room() -> void:
+	if depth == ROOM_COUNT - 1:
+		get_tree().change_scene_to_file(SHOP_SCENE_PATH)
+		return
+	if depth == 1:
+		$Guide.queue_free()
+	active_chest = null
+	for node in get_children():
+		if node.is_in_group("encounter") or node.is_in_group("loot"):
+			node.queue_free()
+	for entity in room_entities.get_children():
+		room_entities.remove_child(entity)
+		entity.queue_free()
+	var direction: Vector2i = dungeon_room.exit_direction
+	room_position += direction
+	visited_rooms.append(room_position)
+	depth += 1
+	hero.place_at(WALK_BOUNDS.get_center() - Vector2(direction) * Vector2(60.2, 21))
+	configure_exit()
+	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
+	dungeon_room.generate_furnishings(random, right, false)
+	spawn_slimes(right)
+	spawn_spider()
+	_spawn_ranged_wave(right)
+	update_status()
+
+
+func spawn_boss(direction: Vector2i) -> void:
+	boss = SLIME_SCENE.instantiate() as Slime
+	boss.name = "SlimeKing"
+	boss.is_boss = true
+	boss.position = WALK_BOUNDS.get_center() + Vector2(direction) * Vector2(32, 17)
+	boss.health_changed.connect(queue_redraw)
+	register_slime(boss)
+	enemies.add_child(boss)
+
+
+func spawn_slimes(right: bool) -> void:
+	var near_side: Array = (RIGHT_SPAWNS if right else LEFT_SPAWNS).duplicate()
+	var far_side: Array = (LEFT_SPAWNS if right else RIGHT_SPAWNS).duplicate()
+	var count := 2 if depth == 2 else random.randi_range(2, mini(depth, 4))
+	for index in range(count):
+		var points := near_side if index % 2 == 0 else far_side
+		var spawn_index := random.randi_range(0, points.size() - 1)
+		var slime := SLIME_SCENE.instantiate() as Slime
+		slime.position = points.pop_at(spawn_index)
+		register_slime(slime)
+		enemies.add_child(slime)
+
+
+func spawn_spider() -> void:
+	var spider := SPIDER_SCENE.instantiate() as Spider
+	room_entities.add_child(spider)
+	_register_spawned_enemy(spider)
+
+
+func _spawn_ranged_wave(right: bool) -> void:
+	var point := Vector2(195 if right else 125, 96)
+	for enemy in wave_director.spawn_wave(room_entities, [to_global(point)], 25):
+		_register_spawned_enemy(enemy)
+
+
+func _register_spawned_enemy(enemy: Node2D) -> void:
+	var health := enemy.get_node_or_null("HealthComponent") as HealthComponent
+	if health != null:
+		health.died.connect(_on_spawned_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
+		living_enemies += 1
 
 
 func update_status() -> void:
-	dungeon_room.cleared = not enemy_alive
+	dungeon_room.cleared = living_enemies == 0
 	dungeon_room.queue_redraw()
-	var instruction := "Arrows: move   Space: attack   E: interact" if enemy_alive else "Cleared   E: interact   Door: left or right"
-	status.text = "Room %d    |    %s" % [depth, instruction]
+	var instruction := "Space: attack   Enemies left: %d" % living_enemies
+	if living_enemies == 0:
+		instruction = "Dungeon cleared" if depth == ROOM_COUNT else "Cleared   Enter the open door"
+		if depth == ROOM_COUNT - 1:
+			instruction = "Cleared   Enter the merchant room"
+	if depth == 1:
+		instruction = "Take the archway" if hero.weapon_holder.has_weapon() else "E: Open chest and take weapon"
+	elif depth == ROOM_COUNT and living_enemies > 0:
+		instruction = "Slime King   Space: attack"
+	if hero.hp == 0:
+		instruction = "Defeated   R: restart"
+	status.text = "Room %d/%d    |    %s" % [depth, ROOM_COUNT, instruction]
+	queue_redraw()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(player.round() - Vector2(4, 4), Vector2(8, 8)), Color("#f8e7bb"))
+	if is_instance_valid(boss) and boss.hp > 0:
+		draw_health_bar(Rect2(100, 159, 120, 15), boss.hp, boss.max_hp, Color("#e24453"))
+
+
+func draw_health_bar(bounds: Rect2, hp: float, max_hp: int, color: Color) -> void:
+	var inner := Rect2(bounds.position + bounds.size * Vector2(0.125, 0.3), bounds.size * Vector2(0.75, 0.4))
+	draw_rect(inner.grow(0.2), Color("#211a28"))
+	var segment := inner.size.x / max_hp
+	for index in range(ceili(hp)):
+		var fill := minf(hp - index, 1.0)
+		var cell := Rect2(inner.position + Vector2(index * segment, 0), Vector2((segment - 0.45) * fill, inner.size.y))
+		draw_rect(cell, color)
+		draw_rect(Rect2(cell.position, Vector2(cell.size.x, 0.65)), color.lightened(0.25))
+	draw_texture_rect(HEALTH_FRAME, bounds, false)

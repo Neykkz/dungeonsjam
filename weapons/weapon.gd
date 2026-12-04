@@ -47,24 +47,45 @@ func attack() -> bool:
 	if _cooldown_left > 0.0 or _active_attack != null:
 		return false
 
-	var origin := global_position + aim_direction * attack_spawn_offset * _world_scale()
+	var launch_direction := get_launch_direction()
+	var origin := global_position + launch_direction * attack_spawn_offset * _world_scale()
 	var attack := SpawnUtils.spawn(self, data.projectile_scene, origin)
 	if attack == null:
 		return false
 	if attack.has_method("launch"):
-		attack.call("launch", global_position, aim_direction, data.damage)
+		attack.call("launch", global_position, launch_direction, data.damage)
 
-	_cooldown_left = maxf(0.01, data.cooldown)
-	if data.hide_hand_while_active:
-		_active_attack = attack
-		if _sprite != null:
-			_sprite.visible = false
-		if attack.has_signal("finished"):
-			attack.connect("finished", _on_attack_ended, CONNECT_ONE_SHOT)
-		attack.tree_exited.connect(_on_attack_ended, CONNECT_ONE_SHOT)
-	_update_visual()
+	_track_active_attack(attack)
 	attack_fired.emit(attack)
 	return true
+
+
+## Переопределяется оружием, которому нужен курсор вместо направления движения.
+func get_launch_direction() -> Vector2:
+	return aim_direction
+
+
+## Вызывается WeaponHolder при отпускании кнопки атаки. Нужно оружию с зарядом.
+func cancel_attack() -> void:
+	pass
+
+
+func set_attack_held(_held: bool) -> void:
+	pass
+
+
+func _track_active_attack(attack: Node) -> void:
+	_cooldown_left = maxf(0.01, data.cooldown)
+	if data == null or not data.hide_hand_while_active:
+		_update_visual()
+		return
+	_active_attack = attack
+	if _sprite != null:
+		_sprite.visible = false
+	if attack.has_signal("finished"):
+		attack.connect("finished", _on_attack_ended, CONNECT_ONE_SHOT)
+	attack.tree_exited.connect(_on_attack_ended, CONNECT_ONE_SHOT)
+	_update_visual()
 
 
 func is_attacking() -> bool:

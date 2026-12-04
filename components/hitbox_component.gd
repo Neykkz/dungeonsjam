@@ -85,7 +85,7 @@ func _hit_hurtbox(hurtbox: HurtboxComponent) -> void:
 	var target := hurtbox.get_actor()
 	if target == null:
 		target = hurtbox
-	if hit_once_per_target and target in _hit_targets:
+	if target.is_queued_for_deletion() or (hit_once_per_target and target in _hit_targets):
 		return
 	_hit_targets.append(target)
 	var direction := Vector2.ZERO

@@ -21,8 +21,9 @@ texture = ExtResource("2")
 
 [node name="HitboxComponent" type="Area2D" parent="."]
 collision_layer = 0
-collision_mask = 2
+collision_mask = 4
 script = ExtResource("3")
+target_mask = 4
 damage = 35.0
 knockback_force = 120.0
 
@@ -34,3 +35,4 @@ script = ExtResource("4")
 min_bounces = 2
 max_bounces = 3
 search_radius = 140.0
+enemy_group = &"dungeon_slime"
