@@ -20,6 +20,7 @@ boss_scene_path = "res://locations/final_boss.tscn"
 [node name="DungeonRoom" type="Node2D" parent="."]
 z_index = -2
 script = ExtResource("2")
+use_new_walls = true
 
 [node name="Props" type="Node2D" parent="DungeonRoom"]
 

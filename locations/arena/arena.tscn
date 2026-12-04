@@ -24,6 +24,7 @@ script = ExtResource("1")
 [node name="DungeonRoom" type="Node2D" parent="." unique_id=1768125153]
 z_index = -1
 script = ExtResource("2")
+use_new_walls = true
 
 [node name="Props" type="Node2D" parent="DungeonRoom" unique_id=45872532]
 

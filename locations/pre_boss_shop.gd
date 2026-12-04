@@ -29,14 +29,13 @@ func _ready() -> void:
 func _fit_wall_colliders() -> void:
 	var floor := DungeonRoom.FLOOR
 	var walls := $Walls as StaticBody2D
-	var west := DungeonRoom.WALL_LEFT
-	var east := DungeonRoom.WALL_RIGHT
-	var width := east - west
+	var wall_depth := Vector2(DungeonRoom.SIDE_WALL_DEPTH, DungeonRoom.HORIZONTAL_WALL_DEPTH)
+	var outer := Rect2(floor.position - wall_depth, floor.size + wall_depth * 2.0)
 	var bounds := [
-		Rect2(west, floor.position.y - 18.0, width, 18.0),
-		Rect2(west, floor.end.y, width, 8.0),
-		Rect2(west, floor.position.y, floor.position.x - west, floor.size.y),
-		Rect2(floor.end.x, floor.position.y, east - floor.end.x, floor.size.y),
+		Rect2(outer.position, Vector2(outer.size.x, wall_depth.y)),
+		Rect2(outer.position.x, floor.end.y, outer.size.x, wall_depth.y),
+		Rect2(outer.position.x, floor.position.y, wall_depth.x, floor.size.y),
+		Rect2(floor.end.x, floor.position.y, wall_depth.x, floor.size.y),
 	]
 	for wall: Rect2 in bounds:
 		var shape := RectangleShape2D.new()

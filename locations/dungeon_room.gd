@@ -10,6 +10,10 @@ const FLOOR_TILES: Array[Texture2D] = [
 	preload("res://assets/location/floor_brick.png"),
 ]
 const WALLS := preload("res://assets/location/walls.png")
+const UPPER_WALL := preload("res://assets/location/upper_wall.png")
+const LEFT_WALL := preload("res://assets/location/left_wall.png")
+const LEFT_WALL_CORNER := preload("res://assets/location/wall_left_angle.png")
+const RIGHT_WALL_CORNER := preload("res://assets/location/wall_right_angle.png")
 const DOORS := preload("res://assets/location/doors_directional.png")
 const GATES := preload("res://assets/location/doors.png")
 const GATE_GLOW := preload("res://assets/location/boss_gate_glow.tres")
@@ -48,6 +52,13 @@ const EXIT_FRAMES := {
 	Vector2i.LEFT: [Rect2(1153, 237, 140, 193), Rect2(1004, 239, 139, 191), Rect2(861, 242, 140, 192)],
 }
 const WALL_FACE := Rect2(35, 68, 71, 74)
+const UPPER_WALL_REGION := Rect2(0, 0, 254, 240)
+const LEFT_WALL_REGION := Rect2(17, 0, 154, 240)
+const WALL_CORNER_REGION := Rect2(44, 35, 164, 168)
+const WALL_CORNER_SIZE := Vector2(18, 18)
+const WALL_TINT := Color(0.75, 0.75, 0.75)
+const HORIZONTAL_WALL_DEPTH := 18.0
+const SIDE_WALL_DEPTH := 15.0
 const GATE_CLOSED := Rect2(653, 13, 195, 222)
 const GATE_OPEN := Rect2(1240, 12, 198, 225)
 const COLUMN := Rect2(10, 11, 101, 178)
@@ -55,6 +66,11 @@ const BARREL_SLOTS := [
 	Vector2(74, 74), Vector2(246, 74), Vector2(74, 122), Vector2(246, 122),
 	Vector2(132, 65), Vector2(188, 65), Vector2(132, 135), Vector2(188, 135),
 ]
+
+@export var use_new_walls := false:
+	set(value):
+		use_new_walls = value
+		queue_redraw()
 
 var cleared := false
 var exit_direction := Vector2i.UP
@@ -112,17 +128,12 @@ func draw_floor() -> void:
 	var rows := ceili(FLOOR_HEIGHT / TILE_SIZE)
 	for row in range(rows):
 		for col in range(columns):
-			var patch_roll := random.randf()
-			var cell := Vector2(col, row)
-			var patch_distance := minf(cell.distance_to(Vector2(3, 4)), cell.distance_to(Vector2(columns - 4, 1)))
-			var tile_index := 0 if patch_distance < 1.8 and patch_roll < 0.66 else (1 if patch_roll < 0.22 else 2)
-			var texture := FLOOR_TILES[tile_index]
+			var texture := FLOOR_TILES[random.randi_range(0, FLOOR_TILES.size() - 1)]
 			var tile_position := FLOOR.position + Vector2(col, row) * TILE_SIZE
 			var tile_size := Vector2(TILE_SIZE, TILE_SIZE).min(FLOOR.end - tile_position)
 			var tile := Rect2(tile_position, tile_size)
 			var region := Rect2(Vector2.ZERO, texture.get_size() * tile_size / TILE_SIZE)
-			var floor_tint := Color("#9b94b4") if tile_index == 0 else Color("#a8a1bc")
-			draw_texture_rect_region(texture, tile, region, floor_tint)
+			draw_texture_rect_region(texture, tile, region, Color("#d3ccec"))
 
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP, FLOOR_WIDTH, 7), Color("#15112066"))
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP + 7, FLOOR_WIDTH, 4), Color("#15112029"))
@@ -158,6 +169,87 @@ func draw_walls() -> void:
 		draw_texture_rect_region(COLUMNS, Rect2(x, FLOOR_TOP - 19, 12, 21), COLUMN, Color("#b7b2c3"))
 
 
+func draw_textured_walls() -> void:
+	var outer_bounds := Rect2(
+		FLOOR.position - Vector2(SIDE_WALL_DEPTH, HORIZONTAL_WALL_DEPTH),
+		FLOOR.size + 2.0 * Vector2(SIDE_WALL_DEPTH, HORIZONTAL_WALL_DEPTH)
+	)
+	var horizontal_size := Vector2(
+		outer_bounds.size.x - 2.0 * (WALL_CORNER_SIZE.x - 2.0), HORIZONTAL_WALL_DEPTH
+	)
+	var side_size := Vector2(
+		SIDE_WALL_DEPTH, outer_bounds.size.y - 2.0 * (WALL_CORNER_SIZE.y - 2.0)
+	)
+	var top_center := Vector2(CENTER_X, FLOOR_TOP - HORIZONTAL_WALL_DEPTH / 2.0)
+	var bottom_center := Vector2(CENTER_X, FLOOR_BOTTOM + HORIZONTAL_WALL_DEPTH / 2.0)
+	var left_center := Vector2(FLOOR_LEFT - SIDE_WALL_DEPTH / 2.0, FLOOR.get_center().y)
+	var right_center := Vector2(FLOOR_RIGHT + SIDE_WALL_DEPTH / 2.0, FLOOR.get_center().y)
+
+	draw_wall_strip(UPPER_WALL, UPPER_WALL_REGION, top_center, horizontal_size, Vector2i.UP, Vector2.ONE)
+	draw_wall_strip(UPPER_WALL, UPPER_WALL_REGION, bottom_center, horizontal_size, Vector2i.DOWN, -Vector2.ONE)
+	draw_wall_strip(LEFT_WALL, LEFT_WALL_REGION, left_center, side_size, Vector2i.LEFT, Vector2.ONE)
+	draw_wall_strip(LEFT_WALL, LEFT_WALL_REGION, right_center, side_size, Vector2i.RIGHT, Vector2(-1, 1))
+
+	var corner_offset := WALL_CORNER_SIZE / 2.0
+	var top_left := outer_bounds.position + corner_offset
+	var top_right := Vector2(outer_bounds.end.x - corner_offset.x, top_left.y)
+	var bottom_left := Vector2(top_left.x, outer_bounds.end.y - corner_offset.y)
+	var bottom_right := outer_bounds.end - corner_offset
+	draw_wall_corner(LEFT_WALL_CORNER, top_left, Vector2.ONE)
+	draw_wall_corner(RIGHT_WALL_CORNER, top_right, Vector2.ONE)
+	draw_wall_corner(RIGHT_WALL_CORNER, bottom_left, -Vector2.ONE)
+	draw_wall_corner(LEFT_WALL_CORNER, bottom_right, -Vector2.ONE)
+	draw_set_transform(Vector2.ZERO)
+
+
+func draw_wall_strip(
+	texture: Texture2D, region: Rect2, center: Vector2, size: Vector2,
+	direction: Vector2i, texture_scale: Vector2
+) -> void:
+	var horizontal := direction.y != 0
+	var axis := Vector2.RIGHT if horizontal else Vector2.DOWN
+	var length := size.dot(axis)
+	var opening_width := 0.0
+	if direction == boss_entrance_direction or (direction == exit_direction and exit_kind == ExitKind.BOSS_GATE):
+		opening_width = 31.0
+	elif direction == exit_direction:
+		opening_width = 26.0
+
+	draw_set_transform(center, 0.0, texture_scale)
+	if opening_width == 0.0:
+		draw_wall_tiles(texture, region, size, axis, -length / 2.0, length)
+		return
+
+	var exit_center: Vector2 = EXIT_CENTERS[direction]
+	var opening_center := ((exit_center - center) * texture_scale).dot(axis)
+	var opening_start := opening_center - opening_width / 2.0
+	var opening_end := opening_center + opening_width / 2.0
+	draw_wall_tiles(texture, region, size, axis, -length / 2.0, opening_start + length / 2.0)
+	draw_wall_tiles(texture, region, size, axis, opening_end, length / 2.0 - opening_end)
+
+
+func draw_wall_tiles(
+	texture: Texture2D, region: Rect2, size: Vector2, axis: Vector2,
+	start: float, length: float
+) -> void:
+	var cross_axis := Vector2(axis.y, axis.x)
+	var depth := size.dot(cross_axis)
+	var tile_length := depth * region.size.dot(axis) / region.size.dot(cross_axis)
+	var tile_count := maxi(1, roundi(length / tile_length))
+	var tile_size := axis * (length / tile_count) + cross_axis * depth
+	for index in range(tile_count):
+		var tile_start := start + index * length / tile_count
+		var current_position := axis * tile_start - cross_axis * depth / 2.0
+		draw_texture_rect_region(texture, Rect2(current_position, tile_size), region, WALL_TINT)
+
+
+func draw_wall_corner(texture: Texture2D, center: Vector2, texture_scale: Vector2) -> void:
+	draw_set_transform(center, 0.0, texture_scale)
+	draw_texture_rect_region(
+		texture, Rect2(-WALL_CORNER_SIZE / 2.0, WALL_CORNER_SIZE), WALL_CORNER_REGION, WALL_TINT
+	)
+
+
 func draw_exit() -> void:
 	if exit_direction == Vector2i.ZERO:
 		return
@@ -185,7 +277,10 @@ func draw_boss_gate(center: Vector2, opened: bool) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 320, 180), Color("#13121c"))
 	draw_floor()
-	draw_walls()
+	if use_new_walls:
+		draw_textured_walls()
+	else:
+		draw_walls()
 	draw_exit()
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)
