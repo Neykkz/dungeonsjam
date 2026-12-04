@@ -2,18 +2,26 @@ extends Node2D
 
 const Hero := preload("res://entities/hero/hero.gd")
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
+const Furnishings := preload("res://locations/room_furnishings.gd")
 const Slime := preload("res://entities/slime/slime.gd")
 const SLIME_SCENE := preload("res://entities/slime/slime.tscn")
 const MAGE_SCENE := preload("res://entities/fire_mage/fire_mage.tscn")
 const GHOST_SCENE := preload("res://entities/ghost.tscn")
 const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const THREAD_SPIDER_SCENE := preload("res://entities/thread_spider/thread_spider.tscn")
+const KNIGHT_SCENE := preload("res://entities/excalibur_knight/excalibur_knight.tscn")
+const STONE_SCENE := preload("res://interactables/excalibur_stone.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
 	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
 )
-const ROOM_COUNT := 5
+const ROOM_COUNT := preload("res://autoload/game_state.gd").ROOM_COUNT
+const LAST_COMBAT_ROOM := preload("res://autoload/game_state.gd").SHOP_ROOM - 1
+const KNIGHT_ROOM := 6
+const COMBAT_LAYOUTS: Array[Furnishings.Layout] = [
+	Furnishings.Layout.STORAGE, Furnishings.Layout.RUINS, Furnishings.Layout.CHAPEL,
+]
 const CLEAR_REWARD := 5
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
@@ -37,6 +45,8 @@ var random := RandomNumberGenerator.new()
 var depth := 1
 var living_enemies := 0
 var boss: Slime
+var knight: ExcaliburKnight
+var knight_reward_pending := false
 var victory_pending := false
 var active_chest: Chest
 var room_position := Vector2i.ZERO
@@ -51,25 +61,24 @@ func _ready() -> void:
 	GameState.weapon_changed.connect(_on_weapon_changed)
 	if boss_only:
 		depth = ROOM_COUNT
-		$Guide.queue_free()
 		$Queen.queue_free()
 		$RoomEntities/StarterChest.queue_free()
 		hero.place_at(Vector2(DungeonRoom.CENTER_X, DungeonRoom.FLOOR_BOTTOM - 28.0))
 		dungeon_room.boss_entrance_direction = Vector2i.DOWN
 		configure_exit()
-		dungeon_room.generate_furnishings(random, true, true)
 		spawn_boss(Vector2i.UP)
+		_furnish_room(Furnishings.Layout.DUEL, false)
 		update_status()
 		return
 	active_chest = $RoomEntities/StarterChest
 	active_chest.mimic_spawned.connect(_on_starter_mimic_spawned)
-	dungeon_room.floor_seed = random.randi()
 	configure_exit()
+	_furnish_room(Furnishings.Layout.STARTER, false)
 	update_status()
 
 
 func _physics_process(_delta: float) -> void:
-	if boss_only or hero.hp == 0 or living_enemies > 0:
+	if boss_only or hero.hp == 0 or living_enemies > 0 or knight_reward_pending:
 		return
 	if depth == 1 and not hero.weapon_holder.has_weapon():
 		return
@@ -94,7 +103,23 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 			GameAudio.play_cue(&"room_clear")
 			if depth > 1:
 				GameState.add_coins(CLEAR_REWARD)
-			spawn_chest.call_deferred(to_local(enemy.global_position), depth)
+			if enemy == knight:
+				_spawn_knight_reward.call_deferred(to_local(enemy.global_position))
+			else:
+				spawn_chest.call_deferred(to_local(enemy.global_position), depth)
+	update_status()
+
+
+func _spawn_knight_reward(defeated_at: Vector2) -> void:
+	var stone := STONE_SCENE.instantiate() as WeaponPickup
+	var bounds := WALK_BOUNDS.grow(-9.0)
+	stone.position = defeated_at.clamp(bounds.position, bounds.end)
+	stone.collected.connect(_on_knight_reward_collected, CONNECT_ONE_SHOT)
+	room_entities.add_child(stone)
+
+
+func _on_knight_reward_collected(_weapon: WeaponData) -> void:
+	knight_reward_pending = false
 	update_status()
 
 
@@ -136,28 +161,29 @@ func _on_weapon_changed(_weapon_id: StringName) -> void:
 
 func configure_exit() -> void:
 	var exit_direction := Vector2i.ZERO
-	if depth < ROOM_COUNT:
+	if depth <= LAST_COMBAT_ROOM:
 		var available: Array[Vector2i] = []
 		for direction in DIRECTIONS:
 			if not visited_rooms.has(room_position + direction):
 				available.append(direction)
+		if available.is_empty():
+			available.assign(DIRECTIONS)
 		exit_direction = available[random.randi_range(0, available.size() - 1)]
 	var kind := DungeonRoom.ExitKind.DOOR
 	if depth == 1:
 		kind = DungeonRoom.ExitKind.ARCHWAY
-	elif depth == ROOM_COUNT - 1:
+	elif depth == LAST_COMBAT_ROOM:
 		kind = DungeonRoom.ExitKind.BOSS_GATE
 	dungeon_room.set_exit_direction(exit_direction, kind)
 
 
 func enter_room() -> void:
-	if depth == ROOM_COUNT - 1:
+	if depth == LAST_COMBAT_ROOM:
 		var error := get_tree().change_scene_to_file(SHOP_SCENE_PATH)
 		if error != OK:
 			status.text = "Не удалось войти к торговцу"
 		return
 	if depth == 1:
-		$Guide.queue_free()
 		$Queen.queue_free()
 	active_chest = null
 	for node in get_children():
@@ -173,11 +199,38 @@ func enter_room() -> void:
 	hero.place_at(WALK_BOUNDS.get_center() - Vector2(direction) * Vector2(60.2, 21))
 	configure_exit()
 	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
-	dungeon_room.generate_furnishings(random, right, false)
-	spawn_enemies(right)
-	if depth >= 3:
-		spawn_reinforcements(right)
+	var layout := Furnishings.Layout.DUEL
+	if depth == KNIGHT_ROOM:
+		spawn_knight(direction)
+	else:
+		spawn_enemies(right)
+		if depth >= 3:
+			spawn_reinforcements(right)
+		layout = COMBAT_LAYOUTS[(depth - 2) % COMBAT_LAYOUTS.size()]
+	_furnish_room(layout, right)
 	update_status()
+
+
+func _furnish_room(layout: Furnishings.Layout, mirrored: bool) -> void:
+	var occupied: Array[Vector2] = [hero.position]
+	if layout == Furnishings.Layout.STARTER:
+		occupied.append(active_chest.position)
+		occupied.append($Queen.position)
+	for enemy in enemies.get_children():
+		if enemy is Node2D:
+			occupied.append(to_local(enemy.global_position))
+	dungeon_room.generate_furnishings(random, layout, mirrored, occupied)
+
+
+func spawn_knight(direction: Vector2i) -> void:
+	knight = KNIGHT_SCENE.instantiate() as ExcaliburKnight
+	knight.position = WALK_BOUNDS.get_center() + Vector2(direction) * Vector2(39, 13)
+	knight.movement_bounds = WALK_BOUNDS
+	knight_reward_pending = true
+	enemies.add_child(knight)
+	knight.health.health_changed.connect(queue_redraw.unbind(2))
+	knight.health.died.connect(_on_enemy_defeated.bind(knight), CONNECT_ONE_SHOT)
+	living_enemies += 1
 
 
 func spawn_boss(direction: Vector2i) -> void:
@@ -210,7 +263,7 @@ func spawn_reinforcements(right: bool) -> void:
 	register_enemy(ghost)
 	enemies.add_child(ghost)
 	_spawn_spider(SPIDER_SCENE)
-	if depth == ROOM_COUNT - 1:
+	if depth == LAST_COMBAT_ROOM:
 		_spawn_spider(THREAD_SPIDER_SCENE)
 	var point := Vector2(195 if right else 125, 96)
 	for enemy in wave_director.spawn_wave(enemies, [to_global(point)], 25):
@@ -238,22 +291,28 @@ func _show_victory() -> void:
 
 
 func update_status() -> void:
-	dungeon_room.cleared = living_enemies == 0
+	dungeon_room.cleared = living_enemies == 0 and not knight_reward_pending
 	dungeon_room.queue_redraw()
 	var room_text := "Комната %d/%d" % [depth, ROOM_COUNT]
 	if hero.hp == 0:
 		room_text += " · Поражение · Ctrl+R: заново"
 	elif boss_only:
 		room_text += " · Король слизней" if living_enemies > 0 else " · Победа"
+	elif is_instance_valid(knight) and not knight.health.is_dead:
+		room_text += " · Рыцарь Экскалибура"
+	elif knight_reward_pending:
+		room_text += " · Забери Экскалибур"
 	elif living_enemies > 0:
 		room_text += " · Врагов: %d" % living_enemies
-	elif depth == ROOM_COUNT - 1:
+	elif depth == LAST_COMBAT_ROOM:
 		room_text += " · К торговцу"
 	status.text = room_text
 	queue_redraw()
 
 
 func _draw() -> void:
+	if is_instance_valid(knight) and not knight.health.is_dead:
+		draw_health_bar(Rect2(100, 159, 120, 15), knight.health.health, int(knight.health.max_health), Color("#d29a43"))
 	if is_instance_valid(boss) and boss.hp > 0:
 		draw_health_bar(Rect2(100, 159, 120, 15), boss.hp, boss.max_hp, Color("#e24453"))
 

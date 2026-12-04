@@ -4,8 +4,8 @@ const DIGIT_WINDOW := 1.0
 const WEAPON_CODES: Array[StringName] = [
 	&"wooden_sword", &"shield", &"worm_whip", &"frying_pan", &"baguette_spear",
 	&"pizza", &"guitar", &"violin", &"fork_staff", &"dynamite",
-	&"excalibur", &"wooden_sword", &"shield", &"worm_whip", &"frying_pan",
-	&"baguette_spear", &"dynamite", &"violin", &"fork_staff", &"excalibur",
+	&"guitar", &"wooden_sword", &"shield", &"worm_whip", &"frying_pan",
+	&"baguette_spear", &"dynamite", &"violin", &"fork_staff", &"dynamite",
 ]
 
 var _first_digit := 0

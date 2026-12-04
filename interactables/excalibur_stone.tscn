@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://weapons/weapon_pickup.tscn" id="1"]
+[ext_resource type="Script" path="res://interactables/excalibur_stone.gd" id="2"]
+[ext_resource type="Resource" path="res://weapons/excalibur/excalibur_data.tres" id="3"]
+
+[node name="ExcaliburStone" instance=ExtResource("1")]
+script = ExtResource("2")
+weapon_data = ExtResource("3")

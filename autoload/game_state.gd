@@ -5,6 +5,8 @@ extends Node
 signal weapon_changed(weapon_id: StringName)
 
 const MAX_HEALTH := 6
+const ROOM_COUNT := 9
+const SHOP_ROOM := ROOM_COUNT - 1
 const WOODEN_SWORD: StringName = &"wooden_sword"
 const CHEATS_SCRIPT := "res://cheats/clear_enemies.gd"
 

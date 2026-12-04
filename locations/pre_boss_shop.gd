@@ -6,9 +6,8 @@ const PRICE_TIERS := [
 	[&"wooden_sword", &"shield", &"worm_whip", &"violin"],
 	[&"pizza", &"frying_pan", &"baguette_spear"],
 	[&"dynamite", &"fork_staff", &"guitar"],
-	[&"excalibur"],
 ]
-const PRICES := [5, 8, 12, 25]
+const PRICES := [5, 8, 12]
 const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR_TOP, 30.0, 15.0)
 
 @export_file("*.tscn") var boss_scene_path: String
@@ -24,6 +23,7 @@ func _ready() -> void:
 	room.cleared = true
 	room.set_exit_direction(Vector2i.UP, DungeonRoom.ExitKind.BOSS_GATE)
 	_stock_shop()
+	$Status.text = "Комната %d/%d · Магазин" % [GameState.SHOP_ROOM, GameState.ROOM_COUNT]
 
 
 func _fit_wall_colliders() -> void:

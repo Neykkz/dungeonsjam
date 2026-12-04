@@ -7,7 +7,6 @@ signal mimic_spawned(mimic: Node)
 ## WeaponPickup из пула выпавшей редкости. Никакого другого лута нет.
 
 const WEAPON_PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
-const EXCALIBUR := preload("res://weapons/excalibur/excalibur_data.tres")
 const MIMIC_SCENE := preload("res://entities/mimic/mimic.tscn")
 
 @export_group("Weapon Rarity Pools")
@@ -15,7 +14,6 @@ const MIMIC_SCENE := preload("res://entities/mimic/mimic.tscn")
 @export var common_weapons: Array[WeaponData] = []
 ## Бросок 8–14.
 @export var rare_weapons: Array[WeaponData] = []
-@export_range(0.0, 1.0, 0.01) var rare_excalibur_chance := 0.02
 ## Бросок 15–19.
 @export var epic_weapons: Array[WeaponData] = []
 ## Бросок 20.
@@ -83,8 +81,6 @@ func _flash_gold() -> void:
 
 
 func _pick_weapon(roll: int) -> WeaponData:
-	if roll == 20 or (roll >= 8 and roll <= 14 and randf() < rare_excalibur_chance):
-		return EXCALIBUR
 	var selected := common_weapons
 	if roll >= 20:
 		selected = legendary_weapons

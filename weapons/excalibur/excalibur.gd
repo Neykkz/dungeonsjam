@@ -59,7 +59,7 @@ func draw_held(canvas: CanvasItem, grip: Vector2, direction: Vector2) -> void:
 	var size := data.texture.get_size()
 	var reach := (size.y * 0.5 - HILT_OFFSET.y) * data.texture_scale.y
 	if elapsed > 0.0 and elapsed < IMPACT_TIME + 0.045:
-		_draw_swing_trail(canvas, hand, angle, side, reach, elapsed)
+		draw_swing_trail(canvas, hand, angle, side, reach, elapsed)
 	canvas.draw_set_transform(hand, angle, Vector2(side, 1.0))
 	canvas.draw_texture_rect(data.texture, Rect2((HILT_OFFSET - size * 0.5) * data.texture_scale, size * data.texture_scale), false, _held_tint)
 	canvas.draw_set_transform(Vector2.ZERO)
@@ -68,10 +68,10 @@ func draw_held(canvas: CanvasItem, grip: Vector2, direction: Vector2) -> void:
 		var actor := canvas as Node2D
 		var floor_offset := Vector2(grip.x + side * (reach - 2.0), GROUND_LEVEL)
 		var contact := actor.to_local(_impact_origin) + floor_offset
-		_draw_ground_hit(canvas, contact, side, impact_age / IMPACT_FADE)
+		draw_ground_hit(canvas, contact, side, impact_age / IMPACT_FADE)
 
 
-func _draw_swing_trail(canvas: CanvasItem, hand: Vector2, angle: float, side: float, reach: float, elapsed: float) -> void:
+static func draw_swing_trail(canvas: CanvasItem, hand: Vector2, angle: float, side: float, reach: float, elapsed: float) -> void:
 	var head := angle - PI * 0.5
 	var tail := head - side * minf(0.67, absf(angle)) * 0.9
 	if is_equal_approx(head, tail):
@@ -81,7 +81,7 @@ func _draw_swing_trail(canvas: CanvasItem, hand: Vector2, angle: float, side: fl
 	canvas.draw_arc(hand, reach - 2.6, minf(tail, head), maxf(tail, head), 10, Color(1.0, 0.92, 0.72, fade * 0.37), 0.8)
 
 
-func _draw_ground_hit(canvas: CanvasItem, contact: Vector2, side: float, progress: float) -> void:
+static func draw_ground_hit(canvas: CanvasItem, contact: Vector2, side: float, progress: float) -> void:
 	var fade := 1.0 - smoothstep(0.12, 1.0, progress)
 	var spread := 1.0 - pow(1.0 - progress, 2.0)
 	canvas.draw_set_transform(contact, 0.0, Vector2(1.0, 0.26))
@@ -117,19 +117,14 @@ func _perform_attack() -> Node:
 	if get_parent() is Node2D and get_parent().get_parent() is Node2D:
 		origin = get_parent().get_parent().global_position
 
-	var slash := Slash.new()
-	slash.radius = radius
-	slash.holy = holy
-	container.add_child(slash)
-	slash.global_transform = Transform2D(direction.angle(), origin)
-	slash.clear_projectiles()
+	var slash := Slash.spawn(container, Transform2D(direction.angle(), origin), radius, holy)
 	_strike(slash, origin, direction)
 
 	var wave := data.projectile_scene.instantiate() as ExcaliburWave
 	container.add_child(wave)
 	wave.launch(origin, direction, holy_wave_damage if holy else wave_damage, holy)
 	if holy:
-		$ScreenShakeComponent.shake(1.7, 0.15)
+		$ScreenShakeComponent.shake(2.2, 0.15)
 	_swing_direction = direction
 	_swing_left = SWING_DURATION
 	return wave

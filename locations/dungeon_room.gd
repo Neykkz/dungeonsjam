@@ -18,8 +18,7 @@ const DOORS := preload("res://assets/location/doors_directional.png")
 const GATES := preload("res://assets/location/doors.png")
 const GATE_GLOW := preload("res://assets/location/boss_gate_glow.tres")
 const COLUMNS := preload("res://assets/location/columns.png")
-const BARREL_SCENE := preload("res://entities/props/barrel.tscn")
-const BRAZIER_SCENE := preload("res://entities/props/brazier.tscn")
+const Furnishings := preload("res://locations/room_furnishings.gd")
 
 const FLOOR_WIDTH := 228.8
 const FLOOR_HEIGHT := 97.6
@@ -62,10 +61,6 @@ const SIDE_WALL_DEPTH := 15.0
 const GATE_CLOSED := Rect2(653, 13, 195, 222)
 const GATE_OPEN := Rect2(1240, 12, 198, 225)
 const COLUMN := Rect2(10, 11, 101, 178)
-const BARREL_SLOTS := [
-	Vector2(74, 74), Vector2(246, 74), Vector2(74, 122), Vector2(246, 122),
-	Vector2(132, 65), Vector2(188, 65), Vector2(132, 135), Vector2(188, 135),
-]
 
 @export var use_new_walls := false:
 	set(value):
@@ -97,25 +92,25 @@ func get_exit_trigger() -> Rect2:
 	return EXIT_TRIGGERS.get(exit_direction, Rect2())
 
 
-func generate_furnishings(random: RandomNumberGenerator, right: bool, boss_room: bool) -> void:
+func generate_furnishings(
+	random: RandomNumberGenerator, layout: Furnishings.Layout, mirrored: bool, actor_spots: Array[Vector2]
+) -> void:
 	floor_seed = random.randi()
 	for prop in props.get_children():
 		props.remove_child(prop)
 		prop.queue_free()
 
-	var slots := BARREL_SLOTS.duplicate()
-	var barrel_count := 0 if boss_room else random.randi_range(3, 5)
-	for index in range(barrel_count):
-		var slot: Vector2 = slots.pop_at(random.randi_range(0, slots.size() - 1))
-		var barrel = BARREL_SCENE.instantiate()
-		barrel.opened = index % 2 == 1
-		barrel.position = slot
-		props.add_child(barrel)
-	var brazier_spots := [Vector2(98, 64), Vector2(222, 135)] if right else [Vector2(222, 64), Vector2(98, 135)]
-	for spot in brazier_spots:
-		var brazier := BRAZIER_SCENE.instantiate() as Node2D
-		brazier.position = spot
-		props.add_child(brazier)
+	var reserved: Array[Rect2] = []
+	var exit := get_exit_trigger()
+	if exit.has_area():
+		reserved.append(exit.grow(10.0))
+	if boss_entrance_direction != Vector2i.ZERO:
+		var entrance: Rect2 = EXIT_TRIGGERS[boss_entrance_direction]
+		reserved.append(entrance.grow(10.0))
+	for spot in actor_spots:
+		reserved.append(Rect2(spot - Vector2(10, 9), Vector2(20, 18)))
+
+	Furnishings.populate(props, FLOOR, layout, mirrored, random, reserved)
 	queue_redraw()
 
 

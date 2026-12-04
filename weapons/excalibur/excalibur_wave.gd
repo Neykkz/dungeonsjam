@@ -10,15 +10,21 @@ var hit_targets: Dictionary[int, bool] = {}
 var _direction: Vector2
 var _damage: float
 var _holy: bool
+var _hostile := false
 var _bounds: Rect2
 var _sweep_shape := RectangleShape2D.new()
 
 
-func launch(origin: Vector2, direction: Vector2, damage: float, holy: bool) -> void:
+func launch(origin: Vector2, direction: Vector2, damage: float, holy: bool, hostile: bool = false) -> void:
 	global_transform = Transform2D(direction.angle(), origin)
 	_direction = direction
 	_damage = damage
 	_holy = holy
+	_hostile = hostile
+	if _hostile:
+		remove_from_group("player_attack")
+		add_to_group("hostile_projectile")
+		add_child(ReflectableProjectileComponent.new())
 	if holy:
 		width *= 1.5
 	var room := get_parent()
@@ -31,6 +37,12 @@ func launch(origin: Vector2, direction: Vector2, damage: float, holy: bool) -> v
 		else:
 			_bounds = get_canvas_transform().affine_inverse() * get_viewport_rect()
 	queue_redraw()
+
+
+func on_reflected(aim: Vector2) -> void:
+	_direction = aim
+	_hostile = false
+	remove_from_group("hostile_projectile")
 
 
 func _physics_process(delta: float) -> void:
@@ -55,18 +67,36 @@ func _physics_process(delta: float) -> void:
 
 	_sweep_shape.size = Vector2(maxf(start.distance_to(finish), 1.0), width)
 	var pose := Transform2D(_direction.angle(), (start + finish) * 0.5)
-	for hurtbox in Combat.hurtboxes(space, _sweep_shape, pose):
-		var actor := hurtbox.get_actor()
-		var obstruction := Combat.wall_hit(space, start, actor.global_position)
-		if obstruction.is_empty() or obstruction.get("collider") == actor:
-			_hit_target(hurtbox, actor, start)
-	var barrel := wall.get("collider") as BreakableBarrel
-	if barrel != null:
-		_hit_target(barrel.hurtbox, barrel, start)
+	if _hostile:
+		_hit_players(space, pose, start)
+	else:
+		for hurtbox in Combat.hurtboxes(space, _sweep_shape, pose):
+			var actor := hurtbox.get_actor()
+			var obstruction := Combat.wall_hit(space, start, actor.global_position)
+			if obstruction.is_empty() or obstruction.get("collider") == actor:
+				_hit_target(hurtbox, actor, start)
+		var barrel := wall.get("collider") as BreakableBarrel
+		if barrel != null:
+			_hit_target(barrel.hurtbox, barrel, start)
 
 	global_position = finish
 	if not wall.is_empty() or reached_edge:
 		queue_free()
+
+
+func _hit_players(space: PhysicsDirectSpaceState2D, pose: Transform2D, origin: Vector2) -> void:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _sweep_shape
+	query.transform = pose
+	query.collision_mask = 1
+	for result in space.intersect_shape(query, 8):
+		var player := result.get("collider") as Node2D
+		if player == null or not player.is_in_group("player") or not player.has_method("take_damage"):
+			continue
+		var target_id := player.get_instance_id()
+		if not hit_targets.has(target_id) and Combat.wall_hit(space, origin, player.global_position).is_empty():
+			hit_targets[target_id] = true
+			player.call("take_damage", roundi(_damage))
 
 
 func _hit_target(hurtbox: HurtboxComponent, target: Node2D, origin: Vector2) -> void:

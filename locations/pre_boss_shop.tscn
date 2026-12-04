@@ -46,16 +46,13 @@ position = Vector2(195, 77)
 [node name="Stands" type="Node2D" parent="."]
 
 [node name="Left" parent="Stands" instance=ExtResource("5")]
-position = Vector2(88, 108)
+position = Vector2(112, 108)
 
 [node name="Center" parent="Stands" instance=ExtResource("5")]
-position = Vector2(136, 108)
+position = Vector2(160, 108)
 
 [node name="Right" parent="Stands" instance=ExtResource("5")]
-position = Vector2(184, 108)
-
-[node name="Legendary" parent="Stands" instance=ExtResource("5")]
-position = Vector2(232, 108)
+position = Vector2(208, 108)
 
 [node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
 
@@ -74,6 +71,15 @@ theme_override_colors/font_outline_color = Color(0.09, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="."]
+z_index = 1
+offset_left = 154.0
+offset_top = 9.0
+offset_right = 310.0
+offset_bottom = 23.0
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 2
 
 [node name="PlayerHUD" type="Node2D" parent="." node_paths=PackedStringArray("hero")]
 z_index = 2

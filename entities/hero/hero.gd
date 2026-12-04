@@ -141,6 +141,16 @@ func take_damage(amount: int) -> void:
 	queue_redraw()
 
 
+func heal(amount: int) -> bool:
+	if amount <= 0 or hp <= 0 or hp >= PLAYER_MAX_HP:
+		return false
+	hp = mini(hp + amount, PLAYER_MAX_HP)
+	GameState.player_health = hp
+	health_changed.emit(hp)
+	queue_redraw()
+	return true
+
+
 func place_at(spawn: Vector2) -> void:
 	position = spawn
 	velocity = Vector2.ZERO

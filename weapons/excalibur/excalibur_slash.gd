@@ -1,3 +1,4 @@
+class_name ExcaliburSlash
 extends Node2D
 
 const Combat := preload("res://weapons/excalibur/excalibur_combat.gd")
@@ -5,13 +6,28 @@ const DURATION := 0.2
 
 var radius: float
 var holy: bool
+var hostile := false
 var _elapsed := 0.0
+
+
+static func spawn(container: Node2D, pose: Transform2D, reach: float, holy_hit: bool, enemy_attack: bool = false) -> ExcaliburSlash:
+	var slash := ExcaliburSlash.new()
+	slash.radius = reach
+	slash.holy = holy_hit
+	slash.hostile = enemy_attack
+	container.add_child(slash)
+	slash.global_transform = pose
+	if not enemy_attack:
+		slash.clear_projectiles()
+	return slash
 
 
 func _ready() -> void:
 	z_index = 5
 	add_to_group("encounter")
-	add_to_group("player_attack")
+	set_physics_process(not hostile)
+	if not hostile:
+		add_to_group("player_attack")
 
 
 func _physics_process(_delta: float) -> void:
