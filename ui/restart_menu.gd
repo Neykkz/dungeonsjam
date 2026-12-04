@@ -11,6 +11,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if GameState.death_sequence_playing:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo or not event.ctrl_pressed:
 		return
 	if event.physical_keycode != KEY_R and event.keycode != KEY_R:

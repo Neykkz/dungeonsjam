@@ -9,6 +9,8 @@ signal player_deaths_changed(total_deaths: int)
 const MAX_HEALTH := 6
 const ROOM_COUNT := 9
 const SHOP_ROOM := ROOM_COUNT - 1
+const ANIMATED_DEATHS := 2
+const DEATH_SEQUENCE := preload("res://entities/hero/death_sequence.tscn")
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
@@ -37,6 +39,7 @@ var player_deaths := 0:
 			return
 		player_deaths = total
 		player_deaths_changed.emit(total)
+var death_sequence_playing := false
 var potions: Array[PotionData] = []
 var shop_abandoned := false
 var speed_multiplier := 1.0
@@ -173,10 +176,12 @@ func tick_potion_effects(delta: float) -> void:
 
 
 func respawn_after_death() -> void:
-	if player_health != 0:
+	if player_health != 0 or death_sequence_playing:
 		return
 
 	var death_count := player_deaths + 1
+	if death_count <= ANIMATED_DEATHS:
+		await _play_death_sequence()
 	var scene_index := mini(death_count, RESPAWN_SCENES.size()) - 1
 	var scene_path := RESPAWN_SCENES[scene_index]
 	var error := get_tree().change_scene_to_file(scene_path)
@@ -186,6 +191,19 @@ func respawn_after_death() -> void:
 	else:
 		push_error("Не удалось открыть %s после смерти: %s" % [scene_path, error_string(error)])
 	player_deaths = death_count
+
+
+func _play_death_sequence() -> void:
+	var tree := get_tree()
+	var was_paused := tree.paused
+	var sequence := DEATH_SEQUENCE.instantiate()
+	death_sequence_playing = true
+	tree.paused = true
+	add_child(sequence)
+	await sequence.finished
+	sequence.queue_free()
+	death_sequence_playing = false
+	tree.paused = was_paused
 
 
 func return_to_start() -> Error:
@@ -211,6 +229,8 @@ func consume_shop_landing() -> bool:
 
 
 func restart_run() -> Error:
+	if death_sequence_playing:
+		return ERR_BUSY
 	var error := return_to_start()
 	if error == OK:
 		reset_progress()

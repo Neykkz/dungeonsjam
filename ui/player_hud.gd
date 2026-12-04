@@ -22,8 +22,10 @@ func _ready() -> void:
 	EventBus.coins_changed.connect(_update_equipment.unbind(1))
 	GameState.weapon_changed.connect(_update_equipment.unbind(1))
 	GameState.potions_changed.connect(_update_potion)
+	GameState.player_deaths_changed.connect(_update_portrait)
 	_on_hero_health_changed(hero.hp)
 	_update_equipment()
+	_update_portrait(GameState.player_deaths)
 	_update_attack_charge()
 
 
@@ -35,6 +37,10 @@ func _process(_delta: float) -> void:
 func _on_hero_health_changed(hp: int) -> void:
 	_art.health = hp
 	_update_potion()
+
+
+func _update_portrait(total_deaths: int) -> void:
+	_art.red_eyes = mini(total_deaths, 2)
 
 
 func _update_equipment() -> void:

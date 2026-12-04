@@ -6,6 +6,7 @@ signal health_changed(current_hp: int)
 const Motion := preload("res://entities/actor_motion.gd")
 const STUN_STARS := preload("res://components/stun_stars.gd")
 const ShopGetUpPose := preload("res://entities/hero/shop_getup_pose.gd")
+const KnightEyes := preload("res://entities/hero/knight_eyes.gd")
 const SHOP_LANDING_ANGLE := -PI * 0.5
 const SHOP_STUN_DURATION := 1.15
 const SHOP_RISE_DURATION := 1.68
@@ -233,10 +234,13 @@ func _apply_shop_getup(progress: float) -> void:
 
 
 func _draw() -> void:
+	var ground := Vector2(0, 4) + position.round() - position
+	if hp == 0:
+		ShopGetUpPose.draw_pose(self, ground, 0.0, 1.0)
+		return
 	if _shop_getup_progress < 0.0:
 		_draw_normal_pose()
 		return
-	var ground := Vector2(0, 4) + position.round() - position
 	var settled := smoothstep(0.83, 1.0, _shop_getup_progress)
 	if is_instance_valid(weapon_holder) and settled < 0.98:
 		var grip := (ground + ShopGetUpPose.free_hand_position(_shop_getup_progress)).lerp(ground + Vector2(-2.7, -4.6), settled)
@@ -247,7 +251,7 @@ func _draw() -> void:
 
 
 func _draw_normal_pose(opacity: float = 1.0) -> void:
-	var draw_weapon := not Engine.is_editor_hint() and hp > 0 and is_instance_valid(weapon_holder)
+	var draw_weapon := not Engine.is_editor_hint() and is_instance_valid(weapon_holder)
 	var direction := weapon_holder.get_pose_direction(facing) if draw_weapon else facing
 	var side_view := absf(direction.x) > absf(direction.y)
 	var back_view := not side_view and direction.y < 0.0
@@ -255,9 +259,7 @@ func _draw_normal_pose(opacity: float = 1.0) -> void:
 	var mirror := -1.0 if side_view and direction.x < 0.0 else 1.0
 	var ground := Vector2(0, 4) + position.round() - position
 	var step := sin(hero_step_phase) * hero_walk_amount
-	var bob := -absf(step) * 0.5 if hp > 0 else 0.0
-	if hp == 0:
-		step = 0.0
+	var bob := -absf(step) * 0.5
 
 	draw_set_transform(ground, 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2(0, -1), 6.2, Color(0.09, 0.07, 0.13, 0.53 * opacity))
@@ -272,8 +274,6 @@ func _draw_normal_pose(opacity: float = 1.0) -> void:
 	if player_hurt_timer > 0.0:
 		tint = tint.lerp(Color("#f06a70"), player_hurt_timer / PLAYER_HURT_TIME)
 	tint = tint.lerp(ICE_TINT, _frost_tint_strength())
-	if hp == 0:
-		tint = Color("#756776")
 	tint.a *= opacity
 
 	draw_set_transform(ground + Vector2(0, bob), 0.0, Vector2(mirror, 1.0))
@@ -285,9 +285,14 @@ func _draw_normal_pose(opacity: float = 1.0) -> void:
 	var torso_source_height := 61.0
 	var torso_height := 5.6
 	var boots_top := head_height + torso_height - HERO_HEIGHT
-	draw_texture_rect_region(texture,
-		Rect2(-head_width * 0.5, -HERO_HEIGHT, head_width, head_height),
+	var helmet := Rect2(-head_width * 0.5, -HERO_HEIGHT, head_width, head_height)
+	draw_texture_rect_region(texture, helmet,
 		Rect2(HERO_REGION.position, Vector2(HERO_REGION.size.x, head_source_height)), tint)
+	if not Engine.is_editor_hint() and not back_view:
+		if side_view:
+			KnightEyes.draw_profile(self, helmet, GameState.player_deaths, mirror, opacity)
+		else:
+			KnightEyes.draw_front(self, helmet, GameState.player_deaths, opacity)
 	draw_texture_rect_region(texture,
 		Rect2(-width * 0.5, head_height - HERO_HEIGHT, width, torso_height),
 		Rect2(HERO_REGION.position + Vector2(0, head_source_height), Vector2(HERO_REGION.size.x, torso_source_height)), tint)

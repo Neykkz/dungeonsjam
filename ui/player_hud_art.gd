@@ -2,14 +2,26 @@
 extends Control
 
 const MAX_HEALTH := preload("res://autoload/game_state.gd").MAX_HEALTH
+const KnightEyes := preload("res://entities/hero/knight_eyes.gd")
 const PORTRAIT := preload("res://assets/hero/Hero0.png")
 const PORTRAIT_SOURCE := Rect2(89, 66, 76, 76)
 const PORTRAIT_CENTER := Vector2(27, 18)
 const PORTRAIT_RADIUS := 12.5
+const PORTRAIT_SCALE := Vector2.ONE * (PORTRAIT_RADIUS * 2.0) / PORTRAIT_SOURCE.size
+const PORTRAIT_HELMET := Rect2(
+	PORTRAIT_CENTER - Vector2.ONE * PORTRAIT_RADIUS
+		+ (KnightEyes.FRONT_HELMET_SOURCE.position - PORTRAIT_SOURCE.position) * PORTRAIT_SCALE,
+	KnightEyes.FRONT_HELMET_SOURCE.size * PORTRAIT_SCALE
+)
 
 var health := MAX_HEALTH:
 	set(value):
 		health = value
+		queue_redraw()
+
+var red_eyes := 0:
+	set(value):
+		red_eyes = value
 		queue_redraw()
 
 var _portrait_vertices := PackedVector2Array()
@@ -48,6 +60,7 @@ func _draw_portrait() -> void:
 	draw_circle(PORTRAIT_CENTER, PORTRAIT_RADIUS, Color("#352940"), true, -1.0, true)
 
 	draw_polygon(_portrait_vertices, PackedColorArray([Color.WHITE]), _portrait_uvs, PORTRAIT)
+	KnightEyes.draw_front(self, PORTRAIT_HELMET, red_eyes, 1.0)
 	draw_arc(PORTRAIT_CENTER, 14.0, PI * 1.05, PI * 1.75, 20, Color("#ffe4ad"), 0.75, true)
 
 

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SIDE_TEXTURE := preload("res://assets/hero/Hero0side.png")
+const KnightEyes := preload("res://entities/hero/knight_eyes.gd")
 const HELMET_REGION := Rect2(94, 63, 53, 60)
 const TORSO_REGION := Rect2(100, 122, 47, 40)
 const INK := Color("#201518")
@@ -29,16 +30,20 @@ const STANDING := [
 ]
 
 
-static func draw_pose(canvas: CanvasItem, ground: Vector2, progress: float, opacity: float) -> void:
+static func draw_pose(
+	canvas: CanvasItem, ground: Vector2, progress: float, opacity: float,
+	include_shadow := true, red_eye_opacity := 0.0
+) -> void:
 	var joints := _sample_joints(progress)
 	var hip := ground + joints[Joint.HIP]
 	var shoulder := ground + joints[Joint.SHOULDER]
 	var up := hip.direction_to(shoulder)
 	var angle := up.angle() + PI * 0.5
 
-	canvas.draw_set_transform(ground - Vector2(0, 1), 0.0, Vector2(1.0, 0.38))
-	canvas.draw_circle(Vector2.ZERO, 9.2, Color(0.09, 0.07, 0.13, 0.53 * opacity))
-	canvas.draw_set_transform(Vector2.ZERO)
+	if include_shadow:
+		canvas.draw_set_transform(ground - Vector2(0, 1), 0.0, Vector2(1.0, 0.38))
+		canvas.draw_circle(Vector2.ZERO, 9.2, Color(0.09, 0.07, 0.13, 0.53 * opacity))
+		canvas.draw_set_transform(Vector2.ZERO)
 
 	_draw_leg(canvas, hip, ground + joints[Joint.BACK_KNEE], ground + joints[Joint.BACK_BOOT], ARMOR.darkened(0.26), opacity)
 	_draw_leg(canvas, hip, ground + joints[Joint.FRONT_KNEE], ground + joints[Joint.FRONT_BOOT], ARMOR, opacity)
@@ -46,8 +51,6 @@ static func draw_pose(canvas: CanvasItem, ground: Vector2, progress: float, opac
 	var torso := shoulder.lerp(hip, 0.46)
 	canvas.draw_set_transform(torso, angle, Vector2(-1, 1))
 	canvas.draw_texture_rect_region(SIDE_TEXTURE, Rect2(-3.6, -3.7, 7.2, 7.4), TORSO_REGION, Color(1, 1, 1, opacity))
-	canvas.draw_set_transform(shoulder + up * 3.4, angle * 0.82, Vector2(-1, 1))
-	canvas.draw_texture_rect_region(SIDE_TEXTURE, Rect2(-4.3, -4.1, 8.6, 8.2), HELMET_REGION, Color(1, 1, 1, opacity))
 	canvas.draw_set_transform(Vector2.ZERO)
 
 	var elbow := ground + joints[Joint.ELBOW]
@@ -56,6 +59,13 @@ static func draw_pose(canvas: CanvasItem, ground: Vector2, progress: float, opac
 	_draw_joint(canvas, elbow, hand, 2.5, ARMOR, opacity)
 	canvas.draw_rect(Rect2(hand - Vector2(1.5, 1.25), Vector2(3.5, 2.25)), Color(INK, opacity))
 	canvas.draw_rect(Rect2(hand - Vector2(1.1, 1.0), Vector2(2.6, 1.15)), Color(BOOT.lightened(0.28), opacity))
+
+	canvas.draw_set_transform(shoulder + up * 3.4, angle * 0.82, Vector2(-1, 1))
+	var helmet := Rect2(-4.3, -4.1, 8.6, 8.2)
+	canvas.draw_texture_rect_region(SIDE_TEXTURE, helmet, HELMET_REGION, Color(1, 1, 1, opacity))
+	if red_eye_opacity > 0.0:
+		KnightEyes.draw_eye(canvas, helmet.position + helmet.size * Vector2(0.81, 0.69), red_eye_opacity)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func head_position(progress: float) -> Vector2:

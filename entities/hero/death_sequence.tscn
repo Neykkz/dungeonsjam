@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/hero/death_sequence.gd" id="1_sequence"]
+
+[sub_resource type="Shader" id="Shader_Soul"]
+code = "shader_type canvas_item;
+render_mode unshaded;
+
+void fragment() {
+	COLOR = vec4(vec3(1.0), COLOR.a);
+}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Soul"]
+shader = SubResource("Shader_Soul")
+
+[node name="DeathSequence" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_sequence")
+
+[node name="Black" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Stage" type="Node2D" parent="."]
+
+[node name="Knight" type="Node2D" parent="Stage"]
+
+[node name="Soul" type="CanvasGroup" parent="Stage"]
+self_modulate = Color(1, 1, 1, 0)
+
+[node name="Figure" type="Node2D" parent="Stage/Soul"]
+material = SubResource("ShaderMaterial_Soul")
+
+[node name="Hand" type="Node2D" parent="Stage"]
