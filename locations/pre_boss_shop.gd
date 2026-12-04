@@ -21,6 +21,7 @@ func _ready() -> void:
 	hero.movement_bounds = DungeonRoom.FLOOR.grow(-4.0)
 	_fit_wall_colliders()
 	room.cleared = true
+	room.floor_seed = randi()
 	room.set_exit_direction(Vector2i.UP, DungeonRoom.ExitKind.BOSS_GATE)
 	_stock_shop()
 	$Status.text = "Комната %d/%d · Магазин" % [GameState.SHOP_ROOM, GameState.ROOM_COUNT]

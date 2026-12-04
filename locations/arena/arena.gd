@@ -21,6 +21,7 @@ const LAST_COMBAT_ROOM := preload("res://autoload/game_state.gd").SHOP_ROOM - 1
 const KNIGHT_ROOM := 6
 const COMBAT_LAYOUTS: Array[Furnishings.Layout] = [
 	Furnishings.Layout.STORAGE, Furnishings.Layout.RUINS, Furnishings.Layout.CHAPEL,
+	Furnishings.Layout.ARMORY, Furnishings.Layout.CRYPT,
 ]
 const CLEAR_REWARD := 5
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
@@ -42,6 +43,7 @@ const RIGHT_SPAWNS := [Vector2(209, 72), Vector2(189, 91), Vector2(189, 112), Ve
 @onready var room_entities: Node2D = $RoomEntities
 
 var random := RandomNumberGenerator.new()
+var _remaining_layouts := COMBAT_LAYOUTS.duplicate()
 var depth := 1
 var living_enemies := 0
 var boss: Slime
@@ -206,8 +208,8 @@ func enter_room() -> void:
 		spawn_enemies(right)
 		if depth >= 3:
 			spawn_reinforcements(right)
-		layout = COMBAT_LAYOUTS[(depth - 2) % COMBAT_LAYOUTS.size()]
-	_furnish_room(layout, right)
+		layout = _remaining_layouts.pop_at(random.randi_range(0, _remaining_layouts.size() - 1))
+	_furnish_room(layout, random.randf() < 0.5)
 	update_status()
 
 

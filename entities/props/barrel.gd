@@ -63,6 +63,6 @@ func _drop_loot(loot_scene: PackedScene) -> void:
 func _draw() -> void:
 	if not broken:
 		var size := Vector2(11, 12 if opened else 13)
-		draw_texture_rect(OPEN if opened else CLOSED, Rect2(-size * 0.5, size), false, Color("#baadbd"))
+		draw_texture_rect(OPEN if opened else CLOSED, Rect2(-size * 0.5, size), false, Color("#ad9faf"))
 		return
 	draw_texture_rect_region(WRECK, Rect2(-8, -5, 16, 11), WRECK_REGION, Color("#8f829e"))

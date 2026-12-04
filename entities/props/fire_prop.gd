@@ -26,10 +26,10 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var phase := position.x * 0.13
 	if wall_torch:
-		draw_glow(Vector2.ZERO, 20.0, 0.25)
+		draw_glow(Vector2(0, -2), 24.0, 0.31)
 		draw_flickering_flame(TORCHES, Rect2(-3, -6, 6, 12), TORCH, TORCH_FLAME_HEIGHT, phase)
 	else:
-		draw_glow(Vector2.ZERO, 21.0, 0.21)
+		draw_glow(Vector2(0, -2), 25.0, 0.27)
 		draw_flickering_flame(BRAZIERS, Rect2(-6, -6, 12, 16), BRAZIER, BRAZIER_FLAME_HEIGHT, phase, Color("#e0c9be"))
 
 
@@ -52,4 +52,4 @@ func draw_flickering_flame(texture: Texture2D, bounds: Rect2, region: Rect2, fla
 	var flicker := 0.75 * sin(flame_time * 13.0 + phase) + 0.35 * sin(flame_time * 21.0 + phase)
 	var flame_src := Rect2(region.position, Vector2(region.size.x, flame_height))
 	var flame_dst := Rect2(bounds.position - Vector2(0, flicker), Vector2(bounds.size.x, height + flicker))
-	draw_texture_rect_region(texture, flame_dst, flame_src, tint)
+	draw_texture_rect_region(texture, flame_dst, flame_src, tint.lerp(Color("#fff3d2"), 0.42))

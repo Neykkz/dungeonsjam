@@ -18,6 +18,10 @@ const DOORS := preload("res://assets/location/doors_directional.png")
 const GATES := preload("res://assets/location/doors.png")
 const GATE_GLOW := preload("res://assets/location/boss_gate_glow.tres")
 const COLUMNS := preload("res://assets/location/columns.png")
+const DECOR_ATLAS := preload("res://assets/location/shop_furniture_atlas.png")
+const WEB_REGION := Rect2(875, 710, 144, 115)
+const WEB_SIZE := Vector2(18, 14)
+const FLOOR_TINT := Color("#b5afc5")
 const Furnishings := preload("res://locations/room_furnishings.gd")
 
 const FLOOR_WIDTH := 228.8
@@ -55,7 +59,7 @@ const UPPER_WALL_REGION := Rect2(0, 0, 254, 240)
 const LEFT_WALL_REGION := Rect2(17, 0, 154, 240)
 const WALL_CORNER_REGION := Rect2(44, 35, 164, 168)
 const WALL_CORNER_SIZE := Vector2(18, 18)
-const WALL_TINT := Color(0.75, 0.75, 0.75)
+const WALL_TINT := Color("#aca7b8")
 const HORIZONTAL_WALL_DEPTH := 18.0
 const SIDE_WALL_DEPTH := 15.0
 const GATE_CLOSED := Rect2(653, 13, 195, 222)
@@ -128,7 +132,7 @@ func draw_floor() -> void:
 			var tile_size := Vector2(TILE_SIZE, TILE_SIZE).min(FLOOR.end - tile_position)
 			var tile := Rect2(tile_position, tile_size)
 			var region := Rect2(Vector2.ZERO, texture.get_size() * tile_size / TILE_SIZE)
-			draw_texture_rect_region(texture, tile, region, Color("#d3ccec"))
+			draw_texture_rect_region(texture, tile, region, FLOOR_TINT)
 
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP, FLOOR_WIDTH, 7), Color("#15112066"))
 	draw_rect(Rect2(FLOOR_LEFT, FLOOR_TOP + 7, FLOOR_WIDTH, 4), Color("#15112029"))
@@ -245,6 +249,19 @@ func draw_wall_corner(texture: Texture2D, center: Vector2, texture_scale: Vector
 	)
 
 
+func draw_corner_webs() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = floor_seed ^ 0x5973a3
+	var corners := [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]
+	var count := random.randi_range(2, 3)
+	for index in range(count):
+		var flip: Vector2 = corners.pop_at(random.randi_range(0, corners.size() - 1))
+		var corner := FLOOR.get_center() - flip * FLOOR.size * 0.5
+		draw_set_transform(corner + flip * Vector2(1.0, 0.5), 0.0, flip)
+		draw_texture_rect_region(DECOR_ATLAS, Rect2(Vector2.ZERO, WEB_SIZE), WEB_REGION, Color("#ada3bc"))
+	draw_set_transform(Vector2.ZERO)
+
+
 func draw_exit() -> void:
 	if exit_direction == Vector2i.ZERO:
 		return
@@ -276,6 +293,7 @@ func _draw() -> void:
 		draw_textured_walls()
 	else:
 		draw_walls()
+	draw_corner_webs()
 	draw_exit()
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)

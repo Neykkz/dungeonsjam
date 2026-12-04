@@ -65,8 +65,6 @@ func _fire_web(player: CharacterBody2D) -> void:
 		var collider: Object = hit["collider"]
 		if collider == player and player.has_method("take_damage"):
 			player.call("take_damage", web_damage)
-		elif collider is BreakableBarrel:
-			collider.take_damage(web_damage)
 	_anchor_thread(endpoint, origin)
 
 
