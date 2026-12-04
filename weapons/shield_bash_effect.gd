@@ -33,6 +33,7 @@ func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:
 	_pending_targets.clear()
 	_visited.clear()
 
+	_reflect_projectiles()
 	splash.set_source(self)
 	splash.radius = radius
 	splash.knockback_force = knockback_force
@@ -51,6 +52,28 @@ func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:
 		chain.chain_radius = chain_radius
 		chain.start_chain(_direction, knockback_force, base_damage, _visited, 0)
 	queue_redraw()
+
+
+func _physics_process(_delta: float) -> void:
+	if not _is_finished:
+		_reflect_projectiles()
+
+
+func _reflect_projectiles() -> void:
+	var scale_factor := _world_scale()
+	var radius_squared := pow(radius * scale_factor, 2)
+	var origin := global_position - _direction * 12.0 * scale_factor
+	for node in get_tree().get_nodes_in_group("enemy_projectile"):
+		var projectile := node as Node2D
+		if projectile == null or projectile.is_queued_for_deletion():
+			continue
+		if projectile.global_position.distance_squared_to(global_position) > radius_squared:
+			continue
+		if (projectile.global_position - origin).dot(_direction) < 0.0:
+			continue
+		var reflection := ReflectableProjectileComponent.find_on(projectile)
+		if reflection != null:
+			reflection.reflect(_direction)
 
 
 func _process(delta: float) -> void:

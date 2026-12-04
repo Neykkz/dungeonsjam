@@ -104,18 +104,22 @@ func _on_death() -> void:
 	queue_free()
 
 
-func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint() or hp == 0:
-		return
-	var hero = get_tree().get_first_node_in_group("dungeon_hero")
-	if hero == null or hero.hp == 0:
-		return
+func update_hit_reaction(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if knockback_velocity != Vector2.ZERO:
 		var motion := knockback_velocity * delta
 		var moved := Motion.move(self, motion, movement_bounds)
 		knockback_blocked = moved < motion.length() * 0.15
 		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or hp == 0:
+		return
+	var hero = get_tree().get_first_node_in_group("dungeon_hero")
+	if hero == null or hero.hp == 0:
+		return
+	update_hit_reaction(delta)
 	if ai_paused:
 		queue_redraw()
 		return

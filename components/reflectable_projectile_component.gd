@@ -8,7 +8,7 @@ extends Node
 
 signal reflected(direction: Vector2, target: Node2D)
 
-@export var enemy_group: StringName = &"dungeon_slime"
+@export var enemy_group: StringName = &"enemies"
 @export var enemy_projectile_group: StringName = &"enemy_projectile"
 @export var player_attack_group: StringName = &"player_attack"
 @export var reflected_collision_layer: int = 0
@@ -93,7 +93,7 @@ func _find_nearest_enemy(host: Node2D) -> Node2D:
 		if enemy == null or not enemy.visible:
 			continue
 		var health := _find_health(enemy)
-		if health != null and health.is_dead:
+		if health != null and (health.is_dead or health.invulnerable):
 			continue
 		var distance := host.global_position.distance_squared_to(enemy.global_position)
 		if distance < best_distance:

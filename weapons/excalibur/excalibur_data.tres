@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/Weapons/StoneEskalibur.png" id="2"]
+[ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://weapons/excalibur/excalibur_wave.tscn" id="4"]
+
+[sub_resource type="AtlasTexture" id="Sword"]
+atlas = ExtResource("2")
+region = Rect2(96, 112, 63, 107)
+
+[resource]
+script = ExtResource("1")
+id = &"excalibur"
+display_name = "Экскалибур"
+description = "Легендарный меч. Каждый третий взмах выпускает священную волну."
+is_legendary = true
+damage = 1.5
+cooldown = 0.42
+texture = SubResource("Sword")
+texture_scale = Vector2(0.23, 0.23)
+weapon_scene = ExtResource("3")
+projectile_scene = ExtResource("4")

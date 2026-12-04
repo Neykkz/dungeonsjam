@@ -36,6 +36,13 @@ func set_attack_held(held: bool) -> void:
 		_fire_charged()
 
 
+func cancel_attack() -> void:
+	_charging = false
+	_charge_time = 0.0
+	_update_visual()
+	queue_redraw()
+
+
 func get_charge_ratio() -> float:
 	return clampf(_charge_time / maxf(max_charge_time, 0.001), 0.0, 1.0)
 

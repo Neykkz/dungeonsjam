@@ -4,12 +4,15 @@ extends Node
 
 signal weapon_changed(weapon_id: StringName)
 
+const MAX_HEALTH := 6
 const WOODEN_SWORD: StringName = &"wooden_sword"
 
 ## Разблокированные оружия: id -> true.
 var unlocked_weapons: Dictionary = {}
 ## Текущее оружие в руках.
 var equipped_weapon_id: StringName = &""
+var coins: int = 0
+var player_health: int = MAX_HEALTH
 
 
 func unlock_weapon(weapon_id: StringName) -> void:
@@ -31,7 +34,25 @@ func is_weapon_unlocked(weapon_id: StringName) -> bool:
 	return unlocked_weapons.has(weapon_id)
 
 
+func add_coins(amount: int) -> void:
+	if amount <= 0:
+		return
+	coins += amount
+	EventBus.coins_changed.emit(coins)
+
+
+func try_spend_coins(amount: int) -> bool:
+	if amount < 0 or amount > coins:
+		return false
+	coins -= amount
+	EventBus.coins_changed.emit(coins)
+	return true
+
+
 func reset_progress() -> void:
+	coins = 0
+	player_health = MAX_HEALTH
+	EventBus.coins_changed.emit(coins)
 	unlocked_weapons.clear()
 	equipped_weapon_id = &""
 	weapon_changed.emit(equipped_weapon_id)

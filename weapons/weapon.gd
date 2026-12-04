@@ -66,6 +66,10 @@ func get_launch_direction() -> Vector2:
 
 
 ## Вызывается WeaponHolder при отпускании кнопки атаки. Нужно оружию с зарядом.
+func cancel_attack() -> void:
+	pass
+
+
 func set_attack_held(_held: bool) -> void:
 	pass
 

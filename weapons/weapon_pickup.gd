@@ -1,6 +1,8 @@
 class_name WeaponPickup
 extends Node2D
 
+const GOLD := Color("#ffd36c")
+
 ## Универсальная обёртка над любым WeaponData. Оружие больше не подбирается
 ## автоматически: игрок должен войти в зону и нажать interact (E).
 ## Если в руках уже было оружие, оно выбрасывается на землю.
@@ -12,9 +14,18 @@ signal collected(weapon: WeaponData)
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var pickup_area: Area2D = $PickupArea
 @onready var prompt: Label = $Prompt
+@onready var rarity: Label = $Rarity
 
 var _player_in_range: Node2D
 var _can_pickup: bool = true
+
+
+static func spawn_drop(context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2) -> WeaponPickup:
+	var pickup := SpawnUtils.spawn(context, scene, origin) as WeaponPickup
+	if pickup != null:
+		pickup.setup(data)
+		pickup.start_drop(direction)
+	return pickup
 
 
 func _ready() -> void:
@@ -65,11 +76,23 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh_visual() -> void:
 	if sprite == null:
 		return
+	var legendary := weapon_data != null and weapon_data.is_legendary
+	rarity.visible = legendary
+	sprite.self_modulate = GOLD.lightened(0.35) if legendary else Color.WHITE
+	queue_redraw()
 	if weapon_data == null:
 		sprite.texture = null
 		return
 	sprite.texture = weapon_data.texture
 	sprite.scale = weapon_data.texture_scale
+
+
+func _draw() -> void:
+	if weapon_data != null and weapon_data.is_legendary:
+		draw_rect(Rect2(-10, 1, 20, 4), Color("#be7a2d66"))
+		draw_rect(Rect2(-7, 2, 14, 2), Color("#ffd36cbf"))
+		draw_rect(Rect2(-11, -6, 2, 2), GOLD)
+		draw_rect(Rect2(9, -10, 2, 2), GOLD)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -116,8 +139,4 @@ func _drop_weapon(previous_data: WeaponData) -> void:
 	var pickup_scene := load("res://weapons/weapon_pickup.tscn") as PackedScene
 	if pickup_scene == null:
 		return
-	var dropped := SpawnUtils.spawn(self, pickup_scene, global_position) as WeaponPickup
-	if dropped == null:
-		return
-	dropped.setup(previous_data)
-	dropped.start_drop(Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0)))
+	spawn_drop(self, pickup_scene, previous_data, global_position, Vector2.DOWN)

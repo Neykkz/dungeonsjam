@@ -24,6 +24,11 @@ func attack(direction: Vector2 = Vector2.ZERO) -> bool:
 	return _current_weapon.attack()
 
 
+func cancel_attack() -> void:
+	if _current_weapon != null:
+		_current_weapon.cancel_attack()
+
+
 func release_attack() -> void:
 	if _current_weapon != null:
 		_current_weapon.set_attack_held(false)

@@ -12,8 +12,13 @@ const ATTACK_SWING_END := ATTACK_WINDUP + 0.16
 const ATTACK_IMPACT_TIME := (ATTACK_WINDUP + ATTACK_SWING_END) / 2.0
 const ATTACK_DURATION := ATTACK_SWING_END + 0.16
 const ATTACK_COOLDOWN := ATTACK_DURATION + 0.10
-const PLAYER_MAX_HP := 6
+const PLAYER_MAX_HP := preload("res://game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
+const FROST_DURATION := 5.0
+const FREEZE_DURATION := 2.0
+const FROST_SPEED_FACTOR := 0.65
+const ICE_TINT := Color("#549cff")
+const SHIELD_ID: StringName = &"shield"
 const HERO_FRONT := preload("res://assets/hero/Hero0.png")
 const HERO_BACK := preload("res://assets/hero/Hero0back.png")
 const HERO_SIDE := preload("res://assets/hero/Hero0side.png")
@@ -34,10 +39,14 @@ var attack_hit_pending := false
 var facing := Vector2.RIGHT
 var hero_step_phase := 0.0
 var hero_walk_amount := 0.0
+var _frost_hits := 0
+var _frost_left := 0.0
+var _freeze_left := 0.0
 
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		hp = GameState.player_health
 		GameState.weapon_changed.connect(_on_weapon_changed)
 		_on_weapon_changed(GameState.equipped_weapon_id)
 
@@ -54,7 +63,7 @@ func uses_sword() -> bool:
 
 
 func get_attack_charge() -> float:
-	if hp == 0:
+	if Engine.is_editor_hint() or hp == 0:
 		return 0.0
 	if uses_sword():
 		return 1.0 - clampf(attack_cooldown / ATTACK_COOLDOWN, 0.0, 1.0)
@@ -65,11 +74,23 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or hp == 0:
 		return
 	player_hurt_timer = maxf(0.0, player_hurt_timer - delta)
+	if _freeze_left > 0.0:
+		_freeze_left = maxf(0.0, _freeze_left - delta)
+		if is_zero_approx(_freeze_left):
+			_freeze_left = 0.0
+			_frost_hits = 0
+		queue_redraw()
+		return
+
+	_frost_left = maxf(0.0, _frost_left - delta)
+	if _frost_left <= 0.0:
+		_frost_hits = 0
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if direction != Vector2.ZERO:
 		facing = direction.normalized()
 		weapon_holder.set_aim(facing)
-	var distance := Motion.move(self, direction * SPEED * delta, movement_bounds)
+	var speed := SPEED * FROST_SPEED_FACTOR if _frost_hits > 0 else SPEED
+	var distance := Motion.move(self, direction * speed * delta, movement_bounds)
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
 	hero_walk_amount = move_toward(hero_walk_amount, 1.0 if distance > 0.01 else 0.0, delta * 12.0)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
@@ -86,9 +107,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if hp == 0:
 		if event.pressed and event.physical_keycode == KEY_R:
 			GameState.reset_progress()
-			get_tree().reload_current_scene()
+			get_tree().change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 		return
-	if event.physical_keycode != KEY_SPACE:
+	if _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
 		return
 	if not event.pressed:
 		weapon_holder.release_attack()
@@ -102,10 +123,39 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		attack_hit_pending = true
 
 
+func receive_frost_hit(damage: int) -> void:
+	if hp <= 0:
+		return
+	var has_shield := weapon_holder.get_weapon_id() == SHIELD_ID
+	if not has_shield:
+		take_damage(damage)
+	if hp <= 0 or _freeze_left > 0.0:
+		return
+
+	_frost_hits += 1
+	_frost_left = FROST_DURATION
+	var freeze_threshold := 3 if has_shield else 2
+	if _frost_hits >= freeze_threshold:
+		_freeze_left = FREEZE_DURATION
+		_frost_left = 0.0
+		attack_hit_pending = false
+		attack_timer = 0.0
+		hero_walk_amount = 0.0
+		weapon_holder.cancel_attack()
+	queue_redraw()
+
+
+func _frost_tint_strength() -> float:
+	if _freeze_left > 0.0:
+		return 1.0
+	return 0.34 * _frost_hits
+
+
 func take_damage(amount: int) -> void:
 	if amount <= 0 or player_hurt_timer > 0.0 or hp == 0:
 		return
 	hp = maxi(0, hp - amount)
+	GameState.player_health = hp
 	player_hurt_timer = PLAYER_HURT_TIME
 	if hp == 0:
 		weapon_holder.hide()
@@ -157,6 +207,7 @@ func _draw() -> void:
 	var tint := Color.WHITE
 	if player_hurt_timer > 0.0:
 		tint = tint.lerp(Color("#f06a70"), player_hurt_timer / PLAYER_HURT_TIME)
+	tint = tint.lerp(ICE_TINT, _frost_tint_strength())
 	if hp == 0:
 		tint = Color("#756776")
 
@@ -211,5 +262,3 @@ func draw_sword(grip: Vector2, direction: Vector2) -> void:
 	draw_set_transform(grip, base_angle + angle)
 	draw_texture_rect(SWORD, Rect2(Vector2(-0.67, -0.77) * size, Vector2.ONE * size), false)
 	draw_set_transform(Vector2.ZERO)
-
-

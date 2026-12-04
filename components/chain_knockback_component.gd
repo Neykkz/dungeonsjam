@@ -8,7 +8,7 @@ extends Node
 
 signal chain_hit(target: Node2D, damage: float)
 
-@export var enemy_group: StringName = &"dungeon_slime"
+@export var enemy_group: StringName = &"enemies"
 @export var chain_radius: float = 20.0
 @export var active_time: float = 0.6
 @export var min_speed: float = 12.0

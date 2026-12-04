@@ -4,12 +4,16 @@ const Hero := preload("res://entities/hero.gd")
 const DungeonRoom := preload("res://dungeon_room.gd")
 const Slime := preload("res://entities/slime.gd")
 const SLIME_SCENE := preload("res://entities/slime.tscn")
+const MAGE_SCENE := preload("res://entities/fire_mage.tscn")
+const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
 	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
 )
 const ROOM_COUNT := 5
+const CLEAR_REWARD := 5
+const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const HEALTH_FRAME := preload("res://assets/ui/dungeon-health-frame.png")
 const LEFT_SPAWNS := [Vector2(111, 72), Vector2(131, 91), Vector2(131, 112), Vector2(111, 128)]
@@ -17,6 +21,9 @@ const RIGHT_SPAWNS := [Vector2(209, 72), Vector2(189, 91), Vector2(189, 112), Ve
 
 
 
+@export var boss_only := false
+
+@onready var wave_director: WaveDirector = $WaveDirector
 @onready var status: Label = $Status
 @onready var dungeon_room: DungeonRoom = $DungeonRoom
 @onready var hero: Hero = $Hero
@@ -38,6 +45,17 @@ func _ready() -> void:
 	hero.movement_bounds = WALK_BOUNDS
 	hero.health_changed.connect(_on_hero_health_changed)
 	GameState.weapon_changed.connect(_on_weapon_changed)
+	if boss_only:
+		depth = ROOM_COUNT
+		$Guide.queue_free()
+		$RoomEntities/StarterChest.queue_free()
+		hero.place_at(Vector2(160, 133))
+		dungeon_room.boss_entrance_direction = Vector2i.DOWN
+		configure_exit()
+		dungeon_room.generate_furnishings(random, true, true)
+		spawn_boss(Vector2i.UP)
+		update_status()
+		return
 	active_chest = $RoomEntities/StarterChest
 	active_chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	dungeon_room.floor_seed = random.randi()
@@ -46,7 +64,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if hero.hp == 0 or living_enemies > 0:
+	if boss_only or hero.hp == 0 or living_enemies > 0:
 		return
 	if depth == 1 and not hero.weapon_holder.has_weapon():
 		return
@@ -56,16 +74,18 @@ func _physics_process(_delta: float) -> void:
 		enter_room()
 
 
-func register_slime(slime: Slime) -> void:
-	slime.movement_bounds = WALK_BOUNDS
-	slime.defeated.connect(_on_slime_defeated.bind(slime))
+func register_enemy(enemy: Slime) -> void:
+	enemy.movement_bounds = WALK_BOUNDS
+	enemy.defeated.connect(_on_enemy_defeated.bind(enemy))
 	living_enemies += 1
 
 
-func _on_slime_defeated(slime: Slime) -> void:
+func _on_enemy_defeated(enemy: Node2D) -> void:
 	living_enemies -= 1
 	if living_enemies == 0:
-		spawn_chest.call_deferred(slime.position, depth)
+		if depth > 1 and not boss_only:
+			GameState.add_coins(CLEAR_REWARD)
+		spawn_chest.call_deferred(to_local(enemy.global_position), depth)
 	update_status()
 
 
@@ -126,6 +146,11 @@ func configure_exit() -> void:
 
 
 func enter_room() -> void:
+	if depth == ROOM_COUNT - 1:
+		var error := get_tree().change_scene_to_file(SHOP_SCENE_PATH)
+		if error != OK:
+			status.text = "Could not enter the merchant room"
+		return
 	if depth == 1:
 		$Guide.queue_free()
 	active_chest = null
@@ -137,16 +162,12 @@ func enter_room() -> void:
 	visited_rooms.append(room_position)
 	depth += 1
 	hero.place_at(WALK_BOUNDS.get_center() - Vector2(direction) * Vector2(60.2, 21))
-	var boss_room := depth == ROOM_COUNT
-	if boss_room:
-		dungeon_room.boss_entrance_direction = -direction
 	configure_exit()
 	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
-	dungeon_room.generate_furnishings(random, right, boss_room)
-	if boss_room:
-		spawn_boss(direction)
-	else:
-		spawn_slimes(right)
+	dungeon_room.generate_furnishings(random, right, false)
+	spawn_enemies(right)
+	if depth >= 3:
+		spawn_reinforcements(right)
 	update_status()
 
 
@@ -156,31 +177,44 @@ func spawn_boss(direction: Vector2i) -> void:
 	boss.is_boss = true
 	boss.position = WALK_BOUNDS.get_center() + Vector2(direction) * Vector2(32, 17)
 	boss.health_changed.connect(queue_redraw)
-	register_slime(boss)
+	register_enemy(boss)
 	enemies.add_child(boss)
 
 
-func spawn_slimes(right: bool) -> void:
+func spawn_enemies(right: bool) -> void:
 	var near_side: Array = (RIGHT_SPAWNS if right else LEFT_SPAWNS).duplicate()
 	var far_side: Array = (LEFT_SPAWNS if right else RIGHT_SPAWNS).duplicate()
 	var count := 2 if depth == 2 else random.randi_range(2, mini(depth, 4))
 	for index in range(count):
 		var points := near_side if index % 2 == 0 else far_side
 		var spawn_index := random.randi_range(0, points.size() - 1)
-		var slime := SLIME_SCENE.instantiate() as Slime
-		slime.position = points.pop_at(spawn_index)
-		register_slime(slime)
-		enemies.add_child(slime)
+		var scene := MAGE_SCENE if index == 0 else SLIME_SCENE
+		var enemy := scene.instantiate() as Slime
+		enemy.position = points.pop_at(spawn_index)
+		register_enemy(enemy)
+		enemies.add_child(enemy)
+
+
+func spawn_reinforcements(right: bool) -> void:
+	var spider := SPIDER_SCENE.instantiate() as Spider
+	enemies.add_child(spider)
+	spider.health.died.connect(_on_enemy_defeated.bind(spider), CONNECT_ONE_SHOT)
+	living_enemies += 1
+	var point := Vector2(195 if right else 125, 96)
+	for enemy in wave_director.spawn_wave(enemies, [to_global(point)], 25):
+		var health := enemy.get_node("HealthComponent") as HealthComponent
+		health.died.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
+		living_enemies += 1
 
 
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0
 	dungeon_room.queue_redraw()
-	var instruction := "Space: attack   Slimes left: %d" % living_enemies
+	var instruction := "Space: attack   Enemies: %d" % living_enemies
 	if living_enemies == 0:
 		instruction = "Dungeon cleared" if depth == ROOM_COUNT else "Cleared   Enter the open door"
 		if depth == ROOM_COUNT - 1:
-			instruction = "Cleared   Enter the boss gate"
+			instruction = "Cleared   Enter the merchant room"
 	if depth == 1:
 		instruction = "Take the archway" if hero.weapon_holder.has_weapon() else "E: Open chest and take weapon"
 	elif depth == ROOM_COUNT and living_enemies > 0:

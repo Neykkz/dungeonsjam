@@ -9,6 +9,7 @@ extends Node
 signal stun_started(duration: float)
 signal stun_finished
 
+@export var suspend_knockback: bool = true
 @export var default_duration: float = 2.0
 @export var pain_texture: Texture2D
 @export var pain_animation: StringName = &"pain"
@@ -45,7 +46,7 @@ func _ready() -> void:
 
 
 func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
-	if _health != null and _health.is_dead:
+	if _health != null and (_health.is_dead or _health.invulnerable):
 		return false
 	var applied_duration := default_duration if duration < 0.0 else maxf(duration, 0.0)
 	if applied_duration <= 0.0:
@@ -64,6 +65,10 @@ func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
 	set_process(true)
 	stun_started.emit(applied_duration)
 	return true
+
+
+func clear_pain() -> void:
+	_finish()
 
 
 func is_stunned() -> bool:
@@ -151,6 +156,8 @@ func _pause_ai() -> void:
 		_used_ai_method = true
 	if _has_property(parent, "velocity"):
 		parent.set("velocity", Vector2.ZERO)
+	if not suspend_knockback:
+		return
 	_knockback = KnockbackComponent.find_on(parent)
 	if _knockback != null:
 		_knockback_enabled = _knockback.enabled

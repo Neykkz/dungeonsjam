@@ -5,6 +5,7 @@ const Hero := preload("res://entities/hero.gd")
 const PORTRAIT_SOURCE := Rect2(89, 66, 76, 76)
 const PORTRAIT_CENTER := Vector2(27, 18)
 const PORTRAIT_RADIUS := 12.5
+const COIN_ICON := preload("res://assets/items/coin.png")
 const CHARGE_TRACK := Rect2(46, 23, 73, 6)
 
 @export var hero: Hero
@@ -20,6 +21,28 @@ var charge_frame := PackedVector2Array([
 ])
 var displayed_hp := -1
 var displayed_charge := -1.0
+var displayed_coins := 0
+var displayed_weapon := ""
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	EventBus.coins_changed.connect(_on_coins_changed)
+	GameState.weapon_changed.connect(_on_weapon_changed)
+	_on_coins_changed(GameState.coins)
+	_on_weapon_changed(GameState.equipped_weapon_id)
+
+
+func _on_coins_changed(total: int) -> void:
+	displayed_coins = total
+	queue_redraw()
+
+
+func _on_weapon_changed(weapon_id: StringName) -> void:
+	var weapon := hero.weapon_holder.get_weapon_data(weapon_id)
+	displayed_weapon = weapon.display_name if weapon != null else "—"
+	queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -37,6 +60,12 @@ func _draw() -> void:
 	for index in range(Hero.PLAYER_MAX_HP):
 		draw_heart(Vector2(49 + index * 13, 12), index < displayed_hp)
 	draw_charge()
+	if not Engine.is_editor_hint():
+		draw_texture_rect(COIN_ICON, Rect2(13, 36, 7, 7), false)
+		var font := ThemeDB.fallback_font
+		var text := "%d   |   %s" % [displayed_coins, displayed_weapon]
+		draw_string_outline(font, Vector2(24, 43), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color("#17111d"))
+		draw_string(font, Vector2(24, 43), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffe3a8"))
 
 
 func draw_portrait() -> void:

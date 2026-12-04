@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="9"]
 [ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="10"]
 
+[ext_resource type="Script" path="res://systems/wave_director.gd" id="11_waves"]
+[ext_resource type="Script" path="res://systems/enemy_spawn_config.gd" id="12_config"]
+[ext_resource type="Resource" path="res://entities/red_mage/red_mage_spawn.tres" id="13_mage"]
+
 [node name="Arena" type="Node2D" unique_id=575213715]
 scale = Vector2(3, 3)
 script = ExtResource("1")
@@ -42,6 +46,10 @@ position = Vector2(139, 46.2)
 position = Vector2(181, 46.2)
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1061912583]
+
+[node name="WaveDirector" type="Node" parent="."]
+script = ExtResource("11_waves")
+spawn_pool = Array[ExtResource("12_config")]([ExtResource("13_mage")])
 
 [node name="RoomEntities" type="Node2D" parent="." groups=["world_entities"]]
 

@@ -7,6 +7,7 @@ signal mimic_spawned(mimic: Node)
 ## WeaponPickup из пула выпавшей редкости. Никакого другого лута нет.
 
 const WEAPON_PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
+const EXCALIBUR := preload("res://weapons/excalibur/excalibur_data.tres")
 const MIMIC_SCENE := preload("res://enemies/mimic.tscn")
 
 @export_group("Weapon Rarity Pools")
@@ -14,6 +15,7 @@ const MIMIC_SCENE := preload("res://enemies/mimic.tscn")
 @export var common_weapons: Array[WeaponData] = []
 ## Бросок 8–14.
 @export var rare_weapons: Array[WeaponData] = []
+@export_range(0.0, 1.0, 0.01) var rare_excalibur_chance := 0.02
 ## Бросок 15–19.
 @export var epic_weapons: Array[WeaponData] = []
 ## Бросок 20.
@@ -61,12 +63,22 @@ func open_chest() -> void:
 			queue_free()
 		return
 
+	if roll_result == 20:
+		_flash_gold()
 	var weapon_data := _pick_weapon(roll_result)
 	if weapon_data != null:
 		_spawn_weapon(weapon_data)
 
 
+func _flash_gold() -> void:
+	chest_sprite.self_modulate = Color(2.0, 1.65, 0.45, 1)
+	var flash := chest_sprite.create_tween()
+	flash.tween_property(chest_sprite, "self_modulate", Color.WHITE, 0.55)
+
+
 func _pick_weapon(roll: int) -> WeaponData:
+	if roll == 20 or (roll >= 8 and roll <= 14 and randf() < rare_excalibur_chance):
+		return EXCALIBUR
 	var selected := common_weapons
 	if roll >= 20:
 		selected = legendary_weapons
@@ -84,16 +96,8 @@ func _pick_weapon(roll: int) -> WeaponData:
 
 
 func _spawn_weapon(weapon_data: WeaponData) -> void:
-	var pickup := SpawnUtils.spawn(
-		self,
-		WEAPON_PICKUP_SCENE,
-		spawn_point.global_position
-	) as WeaponPickup
-	if pickup == null:
-		return
-	pickup.setup(weapon_data)
 	var drop_direction := Vector2(randf_range(-1.0, 1.0), randf_range(0.2, 1.0)).normalized()
-	pickup.start_drop(drop_direction)
+	WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction)
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -5,6 +5,7 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+@export var is_legendary: bool = false
 @export_multiline var description: String = ""
 @export var damage: float = 50.0
 @export var cooldown: float = 0.5

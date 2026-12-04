@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EnemySpawnConfig" format=3]
+
+[ext_resource type="Script" path="res://systems/enemy_spawn_config.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_scene = ExtResource("2")
+cost = 25
+role = &"ranged"

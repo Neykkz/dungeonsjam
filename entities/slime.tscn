@@ -4,10 +4,13 @@
 [ext_resource type="Script" path="res://components/health_component.gd" id="2"]
 [ext_resource type="Script" path="res://components/hurtbox_component.gd" id="3"]
 
+[ext_resource type="Script" path="res://components/coin_drop_component.gd" id="4_coins"]
+[ext_resource type="PackedScene" path="res://items/coin.tscn" id="5_coin"]
+
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(8, 8)
 
-[node name="Slime" type="CharacterBody2D" groups=["dungeon_damageable", "dungeon_slime"]]
+[node name="Slime" type="CharacterBody2D" groups=["dungeon_damageable", "dungeon_slime", "enemies"]]
 collision_layer = 0
 collision_mask = 2
 motion_mode = 1
@@ -28,3 +31,8 @@ hurtbox_layer = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
 shape = SubResource("Body")
+
+
+[node name="CoinDropComponent" type="Node" parent="."]
+script = ExtResource("4_coins")
+coin_scene = ExtResource("5_coin")

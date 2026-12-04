@@ -10,6 +10,7 @@ signal died
 @export var health_component: HealthComponent
 @export var knockback_component: KnockbackComponent
 @export var auto_find_components: bool = true
+@export var damage_multiplier: float = 1.0
 @export var invulnerability_time: float = 0.0
 ## Слой, который видят HitboxComponent.
 @export_flags_2d_physics var hurtbox_layer: int = 2
@@ -37,12 +38,15 @@ func receive_hit(
 	source: Node = null,
 	knockback_direction: Vector2 = Vector2.ZERO,
 	knockback_force: float = 0.0,
-	_hit_position: Vector2 = Vector2.ZERO
+	_hit_position: Vector2 = Vector2.ZERO,
+	use_damage_multiplier: bool = true
 ) -> bool:
 	if not _active or _invulnerability_left > 0.0 or amount <= 0.0:
 		return false
 
 	if health_component != null:
+		if use_damage_multiplier:
+			amount *= damage_multiplier
 		var before := health_component.health
 		health_component.take_damage(amount, source)
 		if is_equal_approx(before, health_component.health):
