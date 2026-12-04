@@ -6,6 +6,7 @@ const Slime := preload("res://entities/slime/slime.gd")
 const SLIME_SCENE := preload("res://entities/slime/slime.tscn")
 const MAGE_SCENE := preload("res://entities/fire_mage/fire_mage.tscn")
 const SPIDER_SCENE := preload("res://entities/spider/spider.tscn")
+const THREAD_SPIDER_SCENE := preload("res://entities/thread_spider/thread_spider.tscn")
 const CHEST_SCENE := preload("res://interactables/chest.tscn")
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
@@ -200,15 +201,21 @@ func spawn_enemies(right: bool) -> void:
 
 
 func spawn_reinforcements(right: bool) -> void:
-	var spider := SPIDER_SCENE.instantiate() as Spider
-	enemies.add_child(spider)
-	spider.health.died.connect(_on_enemy_defeated.bind(spider), CONNECT_ONE_SHOT)
-	living_enemies += 1
+	_spawn_spider(SPIDER_SCENE)
+	if depth == ROOM_COUNT - 1:
+		_spawn_spider(THREAD_SPIDER_SCENE)
 	var point := Vector2(195 if right else 125, 96)
 	for enemy in wave_director.spawn_wave(enemies, [to_global(point)], 25):
 		var health := enemy.get_node("HealthComponent") as HealthComponent
 		health.died.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 		living_enemies += 1
+
+
+func _spawn_spider(scene: PackedScene) -> void:
+	var spider := scene.instantiate() as Spider
+	enemies.add_child(spider)
+	spider.health.died.connect(_on_enemy_defeated.bind(spider), CONNECT_ONE_SHOT)
+	living_enemies += 1
 
 
 func update_status() -> void:

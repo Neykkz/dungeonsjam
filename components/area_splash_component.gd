@@ -7,6 +7,7 @@ extends Node2D
 signal target_hit(target: Node2D, damage: float)
 
 @export var radius: float = 26.0
+@export_range(0.0, 180.0) var half_angle_degrees := 180.0
 @export var damage: float = 50.0
 @export var knockback_force: float = 220.0
 @export var collision_mask: int = 2
@@ -27,7 +28,7 @@ func set_source(node: Node) -> void:
 	source = node
 
 
-func explode(origin: Vector2 = global_position, override_damage: float = -1.0) -> int:
+func explode(origin: Vector2 = global_position, override_damage: float = -1.0, forward: Vector2 = Vector2.ZERO) -> int:
 	var space := get_world_2d().direct_space_state
 	if space == null:
 		return 0
@@ -44,6 +45,7 @@ func explode(origin: Vector2 = global_position, override_damage: float = -1.0) -
 	var hit_targets: Array[Node2D] = []
 	var hit_count := 0
 	var applied_damage := damage if override_damage < 0.0 else override_damage
+	var min_alignment := cos(deg_to_rad(half_angle_degrees))
 
 	for result in results:
 		var collider := result.get("collider") as Node
@@ -59,8 +61,10 @@ func explode(origin: Vector2 = global_position, override_damage: float = -1.0) -
 			target = collider as Node2D
 		if target == null or target in hit_targets:
 			continue
+		var direction := origin.direction_to(target.global_position)
+		if not forward.is_zero_approx() and not direction.is_zero_approx() and direction.dot(forward) < min_alignment:
+			continue
 		hit_targets.append(target)
-		var direction := (target.global_position - origin).normalized()
 		if direction == Vector2.ZERO:
 			direction = Vector2.RIGHT
 		if hurtbox != null:

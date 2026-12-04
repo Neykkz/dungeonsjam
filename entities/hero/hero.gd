@@ -10,6 +10,7 @@ const PLAYER_HURT_TIME := 0.65
 const FROST_DURATION := 5.0
 const FREEZE_DURATION := 2.0
 const FROST_SPEED_FACTOR := 0.65
+const WEB_SPEED_FACTOR := 0.15
 const ICE_TINT := Color("#549cff")
 const SHIELD_ID: StringName = &"shield"
 const HERO_FRONT := preload("res://assets/hero/Hero0.png")
@@ -30,6 +31,7 @@ var hero_walk_amount := 0.0
 var _frost_hits := 0
 var _frost_left := 0.0
 var _freeze_left := 0.0
+var _web_slow_left := 0.0
 
 
 func _ready() -> void:
@@ -54,7 +56,9 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or hp == 0:
 		return
 	player_hurt_timer = maxf(0.0, player_hurt_timer - delta)
+	_web_slow_left = maxf(0.0, _web_slow_left - delta)
 	if _freeze_left > 0.0:
+		velocity = Vector2.ZERO
 		_freeze_left = maxf(0.0, _freeze_left - delta)
 		if is_zero_approx(_freeze_left):
 			_freeze_left = 0.0
@@ -69,8 +73,12 @@ func _physics_process(delta: float) -> void:
 	if direction != Vector2.ZERO:
 		facing = direction.normalized()
 		weapon_holder.set_aim(facing)
-	var speed := SPEED * FROST_SPEED_FACTOR if _frost_hits > 0 else SPEED
-	var distance := Motion.move(self, direction * speed * delta, movement_bounds)
+	var speed_factor := FROST_SPEED_FACTOR if _frost_hits > 0 else 1.0
+	if _web_slow_left > 0.0:
+		speed_factor = minf(speed_factor, WEB_SPEED_FACTOR)
+	var previous_position := global_position
+	var distance := Motion.move(self, direction * SPEED * speed_factor * delta, movement_bounds)
+	velocity = (global_position - previous_position) / delta
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
 	hero_walk_amount = move_toward(hero_walk_amount, 1.0 if distance > 0.01 else 0.0, delta * 12.0)
 	queue_redraw()
@@ -90,6 +98,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		weapon_holder.release_attack()
 		return
 	weapon_holder.attack(facing)
+
+
+func apply_web_slow(duration: float) -> void:
+	if hp > 0:
+		_web_slow_left = maxf(_web_slow_left, duration)
 
 
 func receive_frost_hit(damage: int) -> void:
@@ -134,6 +147,8 @@ func take_damage(amount: int) -> void:
 
 func place_at(spawn: Vector2) -> void:
 	position = spawn
+	velocity = Vector2.ZERO
+	_web_slow_left = 0.0
 	weapon_holder.cancel_attack()
 	hero_step_phase = 0.0
 	hero_walk_amount = 0.0

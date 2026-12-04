@@ -141,6 +141,11 @@ func _choose_landing(player: Node2D) -> void:
 	query.shape = $CollisionShape2D.shape
 	query.collision_mask = wall_mask | ENEMY_LAYER | SOLID_DECOR_LAYER
 	var player_position := player.global_position
+	var occupied_landings: Array[Vector2] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Spider and enemy != self and enemy.visible and enemy.is_airborne():
+			occupied_landings.append(enemy.global_position)
+	var clearance := 18.0 * _world_scale()
 	var columns := ceili(bounds.size.x / LANDING_GRID_STEP)
 	var rows := ceili(bounds.size.y / LANDING_GRID_STEP)
 	var candidates: Array[Vector2] = []
@@ -154,6 +159,8 @@ func _choose_landing(player: Node2D) -> void:
 		return a.distance_squared_to(player_position) > b.distance_squared_to(player_position)
 	)
 	for point in candidates:
+		if occupied_landings.any(func(other: Vector2) -> bool: return point.distance_to(other) < clearance):
+			continue
 		query.transform = Transform2D(0.0, global_scale, 0.0, point)
 		if not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
 			continue
