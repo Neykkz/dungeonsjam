@@ -1,6 +1,7 @@
 extends Area2D
 
 @onready var floating: Node2D = $Float
+@onready var _hover_y := floating.position.y
 @onready var message: PanelContainer = $Float/Message
 @onready var prompt: Label = $Float/Prompt
 
@@ -36,11 +37,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_phase = fposmod(_phase + delta * 2.3, TAU)
-	floating.position.y = sin(_phase) * 2.6
+	floating.position.y = _hover_y + sin(_phase) * 2.2
 	queue_redraw()
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.24))
+	draw_circle(Vector2.ZERO, 10.0, Color("#21132265"), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO)
 	var center := floating.position
 	var pulse := 0.5 + 0.5 * sin(_phase)
 	for layer in range(4):

@@ -127,7 +127,7 @@ func _on_enemy_defeated(enemy: Node2D) -> void:
 				_spawn_knight_reward.call_deferred(to_local(enemy.global_position))
 			else:
 				spawn_chest.call_deferred(to_local(enemy.global_position), depth)
-			if depth == QUEEN_ROOM:
+			if depth == QUEEN_ROOM and not GameState.has_completed_queen_audience(_queen_audience_id()):
 				_queen_audience_pending = hero.hp > 0
 				_spawn_queen.call_deferred()
 	update_status()
@@ -159,6 +159,10 @@ func spawn_chest(defeated_at: Vector2, room_depth: int) -> void:
 	active_chest = chest
 
 
+func _queen_audience_id() -> StringName:
+	return StringName(scene_file_path) if not scene_file_path.is_empty() else name
+
+
 func _spawn_queen() -> void:
 	if depth != QUEEN_ROOM or not is_inside_tree() or room_entities.has_node("Queen"):
 		return
@@ -168,6 +172,7 @@ func _spawn_queen() -> void:
 		var side := -1.0 if active_chest.position.x >= queen.position.x else 1.0
 		queen.position.x += side * 44.0
 	queen.hero = hero
+	queen.offering_location_id = _queen_audience_id()
 	queen.modulate.a = 0.0
 	room_entities.add_child(queen)
 	queen.create_tween().tween_property(queen, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -248,7 +253,8 @@ func enter_room() -> void:
 	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
 	var layout := Furnishings.Layout.DUEL
 	if depth == KNIGHT_ROOM:
-		spawn_knight(direction)
+		if not GameState.is_weapon_unlocked(&"excalibur"):
+			spawn_knight(direction)
 	else:
 		spawn_enemies(right)
 		if depth >= 3:

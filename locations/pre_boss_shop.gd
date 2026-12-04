@@ -19,6 +19,7 @@ const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR
 @onready var merchant: Merchant = $Merchant
 @onready var stands: Node2D = $Stands
 @onready var reaction: Label = $Hero/Reaction
+@onready var _left_aisle_x: float = ($Stands/Potion.position.x + $Stands/Weapon.position.x) * 0.5
 
 var _ejecting := false
 
@@ -117,7 +118,8 @@ func _empty_shop() -> void:
 	for slot: ShopWeaponSlot in stands.get_children():
 		slot.setup(null, 0)
 	var note := ABANDONED_NOTE.instantiate() as Node2D
-	note.position = Vector2(DungeonRoom.CENTER_X, 86.0)
+	var table := $Stands/Weapon/Table as Sprite2D
+	note.position = to_local(table.global_position) + Vector2(0, -7)
 	add_child(note)
 
 
@@ -135,9 +137,8 @@ func _eject_customer() -> void:
 	merchant.warn_customer()
 
 	var destination := merchant.position + Vector2(-33, 7)
-	var aisle_x: float = ($Stands/Potion.position.x + $Stands/Weapon.position.x) * 0.5
 	var approach := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	approach.tween_property(hero, "position:x", aisle_x, 0.18)
+	approach.tween_property(hero, "position:x", _left_aisle_x, 0.18)
 	approach.tween_property(hero, "position:y", destination.y, 0.40)
 	approach.tween_property(hero, "position:x", destination.x, 0.18)
 	approach.tween_interval(1.35)
