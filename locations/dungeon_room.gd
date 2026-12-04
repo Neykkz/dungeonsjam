@@ -21,8 +21,8 @@ const COLUMNS := preload("res://assets/location/columns.png")
 const BARREL_SCENE := preload("res://entities/props/barrel.tscn")
 const BRAZIER_SCENE := preload("res://entities/props/brazier.tscn")
 
-const FLOOR_WIDTH := 201.6
-const FLOOR_HEIGHT := 89.6
+const FLOOR_WIDTH := 228.8
+const FLOOR_HEIGHT := 97.6
 const CENTER_X := 160.0
 const CENTER_Y := 99.0
 const FLOOR_LEFT := CENTER_X - FLOOR_WIDTH / 2.0
