@@ -13,8 +13,10 @@ signal hit_count_changed(count: int)
 @export var knockback_force: float = 140.0
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
+@onready var hit_shape: CollisionShape2D = $HitboxComponent/CollisionShape2D
 
 var trail_in_hand := false
+var reach_multiplier := 1.0
 var hit_targets: Array[Node2D] = []
 var _elapsed: float = 0.0
 var _is_finished: bool = false
@@ -29,11 +31,15 @@ func _ready() -> void:
 	hitbox.target_hit.connect(_on_target_hit)
 
 
-func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:
+func launch(origin: Vector2, direction: Vector2, base_damage: float, reach_scale := 1.0) -> void:
 	global_position = origin + direction * 8.0 * _world_scale()
 	if direction != Vector2.ZERO:
 		rotation = direction.angle()
 	hitbox.damage = base_damage
+	reach_multiplier = reach_scale
+	var shape := hit_shape.shape as RectangleShape2D
+	shape.size = Vector2(length * reach_multiplier, width)
+	hit_shape.position.x = shape.size.x * 0.5
 	hitbox.knockback_force = knockback_force
 	hitbox.reset_hits()
 	hit_targets.clear()
@@ -71,6 +77,7 @@ func _draw() -> void:
 
 
 func draw_trail(canvas: CanvasItem, reach: float) -> void:
+	reach *= reach_multiplier
 	var progress := get_progress()
 	var strike := smoothstep(0.0, 0.37, progress)
 	var alpha := 1.0 - smoothstep(0.15, 0.80, progress)

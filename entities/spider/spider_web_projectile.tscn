@@ -12,5 +12,3 @@ lifetime = 4.0
 
 [node name="ReflectableProjectileComponent" type="Node" parent="."]
 script = ExtResource("3")
-enemy_group = &"enemies"
-search_radius = 1200.0

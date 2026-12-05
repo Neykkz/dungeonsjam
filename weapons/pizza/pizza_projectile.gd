@@ -3,7 +3,7 @@ extends Area2D
 
 signal finished
 
-@export var speed: float = 300.0
+@export var speed: float = 225.0
 @export var lifetime: float = 2.5
 @export var spin_speed: float = 9.0
 @export var wall_radius: float = 8.0

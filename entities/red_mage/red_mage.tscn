@@ -104,10 +104,7 @@ max_speed = 210.0
 
 [node name="PainStunComponent" type="Node" parent="."]
 script = ExtResource("9")
-default_duration = 0.55
-shake_strength = 0.035
-suspend_knockback = false
-pain_animation = &"pain"
+immune_to_stun = true
 
 [node name="SeparationComponent" type="Node" parent="."]
 script = ExtResource("10")

@@ -42,6 +42,9 @@ filter_clip = true
 [sub_resource type="RectangleShape2D" id="Footprint_Stool"]
 size = Vector2(10.5, 7)
 
+[sub_resource type="RectangleShape2D" id="Footprint_Sacks"]
+size = Vector2(13, 7)
+
 [node name="Decor" type="Node2D"]
 texture_filter = 1
 script = ExtResource("3_decor")
@@ -71,9 +74,17 @@ texture = SubResource("Atlas_Banner")
 position = Vector2(242, 71)
 loot_container = NodePath("..")
 
-[node name="StockSack" type="Sprite2D" parent="."]
-self_modulate = Color(0.72, 0.69, 0.75, 1)
+[node name="StockSack" type="StaticBody2D" parent="."]
 position = Vector2(259, 82)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StockSack"]
+position = Vector2(0, 2)
+shape = SubResource("Footprint_Sacks")
+
+[node name="Sprite" type="Sprite2D" parent="StockSack"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
 scale = Vector2(0.096774, 0.096774)
 texture = SubResource("Atlas_Sacks")
 
@@ -110,9 +121,17 @@ position = Vector2(0, -5)
 scale = Vector2(0.088710, 0.088710)
 texture = SubResource("Atlas_Stool")
 
-[node name="Stool2" type="Sprite2D" parent="."]
-self_modulate = Color(0.72, 0.69, 0.75, 1)
+[node name="Stool2" type="StaticBody2D" parent="."]
 position = Vector2(235, 126)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Stool2"]
+position = Vector2(0, 2)
+shape = SubResource("Footprint_Stool")
+
+[node name="Sprite" type="Sprite2D" parent="Stool2"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
 scale = Vector2(0.088710, 0.088710)
 texture = SubResource("Atlas_Stool")
 

@@ -13,7 +13,7 @@ static func fill(
 ) -> void:
 	var regular: Array[WeaponData] = []
 	for item in weapons:
-		if item != null and item.id not in [GameState.equipped_weapon_id, &"excalibur"]:
+		if item != null and not item.story_only and item.id != GameState.equipped_weapon_id:
 			regular.append(item)
 	regular.shuffle()
 

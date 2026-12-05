@@ -20,6 +20,11 @@ func cancel_attack() -> void:
 	_swing = null
 
 
+func retarget_attack(direction: Vector2) -> void:
+	if is_instance_valid(_swing) and not _swing.is_queued_for_deletion():
+		_swing.retarget(direction)
+
+
 func _exit_tree() -> void:
 	cancel_attack()
 

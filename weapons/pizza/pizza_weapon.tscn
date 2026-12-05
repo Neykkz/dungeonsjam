@@ -6,6 +6,7 @@
 [node name="PizzaWeapon" type="Node2D"]
 script = ExtResource("1")
 hand_distance = 8.0
+cooldown_after_attack_finishes = true
 attack_spawn_offset = 12.0
 
 [node name="Sprite2D" type="Sprite2D" parent="."]

@@ -7,6 +7,7 @@ extends Node2D
 signal finished
 
 const DEFAULT_BLAST_RADIUS := 24.0
+const SELF_DAMAGE := 1
 
 @export var fuse_time: float = 1.5
 @export var flight_time: float = 0.35
@@ -111,6 +112,10 @@ func _explode() -> void:
 	splash.radius = radius
 	splash.knockback_force = knockback_force
 	splash.explode(global_position, _damage)
+	var hero := get_tree().get_first_node_in_group("player") as Node2D
+	var blast_radius := radius * _world_scale()
+	if hero != null and global_position.distance_squared_to(hero.global_position) <= blast_radius * blast_radius:
+		hero.take_damage(SELF_DAMAGE)
 	shake.shake(4.0, 0.25)
 	queue_redraw()
 

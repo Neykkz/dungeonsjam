@@ -62,7 +62,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	door_hint.visible = nearby_door() != Vector2i.ZERO
-	door_hint.text = "Победите всех врагов" if _doors_locked() else "E — перейти"
+	if not door_hint.visible:
+		return
+	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
+	if encounter != null and encounter.waiting_for_starter_chest:
+		door_hint.text = "Откройте сундук"
+	else:
+		door_hint.text = "Победите всех врагов" if _doors_locked() else "E — перейти"
 
 
 func _unhandled_input(event: InputEvent) -> void:

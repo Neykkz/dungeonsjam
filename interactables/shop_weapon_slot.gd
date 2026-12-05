@@ -4,7 +4,9 @@ extends Area2D
 const PICKUP_SCENE := preload("res://weapons/weapon_pickup.tscn")
 const TABLE_COLLISION_MARGIN := Vector2(2.0, 2.0)
 
-@export var weapon_data: WeaponData
+@export var weapon_data: WeaponData:
+	set(value):
+		weapon_data = null if value != null and value.story_only else value
 @export var potion_data: PotionData
 @export_range(0, 999) var price: int = 5
 

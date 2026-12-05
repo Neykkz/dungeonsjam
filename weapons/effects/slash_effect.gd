@@ -116,11 +116,9 @@ func _try_reflect(node: Node, seen: Array[Node]) -> void:
 
 
 func _reflect_plain_projectile(node: Node2D) -> void:
-	var direction := _nearest_enemy_direction(node.global_position)
-	if direction == Vector2.ZERO:
-		direction = -_current_direction(node)
-	if direction == Vector2.ZERO:
-		direction = Vector2.RIGHT
+	var direction := -_current_direction(node)
+	if direction.is_zero_approx():
+		return
 
 	if node is Area2D:
 		var area := node as Area2D
@@ -132,6 +130,7 @@ func _reflect_plain_projectile(node: Node2D) -> void:
 		hitbox.target_mask = 4
 		hitbox.collision_mask = 4
 		hitbox.collision_layer = 0
+		hitbox.damage *= ReflectableProjectileComponent.DAMAGE_MULTIPLIER
 		hitbox.set_source(node)
 
 	for property_name in ["velocity", "direction", "_direction"]:
@@ -147,32 +146,13 @@ func _reflect_plain_projectile(node: Node2D) -> void:
 			node.set(property_name, direction * speed)
 		else:
 			node.set(property_name, direction)
-	node.rotation = direction.angle()
+	node.global_rotation = direction.angle()
 	if node.has_method("on_reflected"):
 		node.call("on_reflected", direction)
 	node.set_meta(&"reflected", true)
 	node.remove_from_group("enemy_projectile")
 	node.add_to_group("player_attack")
 	_spawn_reflection_spark(node.global_position)
-
-
-func _nearest_enemy_direction(origin: Vector2) -> Vector2:
-	var best: Node2D = null
-	var best_distance := INF
-	for node in get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Node2D
-		if enemy == null or not enemy.visible:
-			continue
-		var health := _find_health(enemy)
-		if health != null and (health.is_dead or health.invulnerable):
-			continue
-		var distance := origin.distance_squared_to(enemy.global_position)
-		if distance < best_distance:
-			best_distance = distance
-			best = enemy
-	if best == null:
-		return Vector2.ZERO
-	return (best.global_position - origin).normalized()
 
 
 func _current_direction(node: Node2D) -> Vector2:
@@ -197,18 +177,6 @@ func _collect_hitboxes(root: Node, result: Array[HitboxComponent]) -> void:
 		if child is HitboxComponent:
 			result.append(child as HitboxComponent)
 		_collect_hitboxes(child, result)
-
-
-func _find_health(root: Node) -> HealthComponent:
-	if root is HealthComponent:
-		return root as HealthComponent
-	var direct := root.get_node_or_null("HealthComponent")
-	if direct is HealthComponent:
-		return direct as HealthComponent
-	for child in root.get_children():
-		if child is HealthComponent:
-			return child as HealthComponent
-	return null
 
 
 func _has_property(object: Object, property_name: String) -> bool:

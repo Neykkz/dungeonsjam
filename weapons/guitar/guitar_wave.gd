@@ -6,7 +6,6 @@ signal finished
 @export var speed: float = 250.0
 @export var lifetime: float = 1.1
 @export var knockback_force: float = 90.0
-@export var layer_falloff: float = 0.7
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var pierce: LayerPierceComponent = $LayerPierceComponent
@@ -14,6 +13,7 @@ signal finished
 var _direction: Vector2 = Vector2.RIGHT
 var _elapsed: float = 0.0
 var _is_finished: bool = false
+var _pending_hits: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -21,7 +21,6 @@ func _ready() -> void:
 	hitbox.auto_apply_damage = false
 	hitbox.set_source(self)
 	hitbox.target_hit.connect(_on_target_hit)
-	pierce.falloff = layer_falloff
 	pierce.pierce_finished.connect(_finish)
 
 
@@ -34,6 +33,7 @@ func launch(_origin: Vector2, direction: Vector2, base_damage: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_apply_pending_hits()
 	if _is_finished:
 		return
 	_elapsed += delta
@@ -45,8 +45,27 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_target_hit(hurtbox: Node, target: Node2D, _damage: float) -> void:
-	if _is_finished:
-		return
+	if not _is_finished and is_instance_valid(target):
+		_pending_hits.append({
+			"distance_along_wave": target.global_position.dot(_direction),
+			"hurtbox": hurtbox,
+			"target": target,
+		})
+
+
+func _apply_pending_hits() -> void:
+	_pending_hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.distance_along_wave < b.distance_along_wave
+	)
+	for hit in _pending_hits:
+		if _is_finished:
+			break
+		if is_instance_valid(hit.target) and not hit.target.is_queued_for_deletion():
+			_apply_hit(hit.hurtbox if is_instance_valid(hit.hurtbox) else null, hit.target)
+	_pending_hits.clear()
+
+
+func _apply_hit(hurtbox: Node, target: Node2D) -> void:
 	var current_damage := pierce.register_hit(target)
 	if current_damage <= 0.0:
 		return

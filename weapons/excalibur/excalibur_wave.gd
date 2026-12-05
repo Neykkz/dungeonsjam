@@ -42,6 +42,7 @@ func launch(origin: Vector2, direction: Vector2, damage: float, holy: bool, host
 func on_reflected(aim: Vector2) -> void:
 	_direction = aim
 	_hostile = false
+	_damage *= ReflectableProjectileComponent.DAMAGE_MULTIPLIER
 	remove_from_group("hostile_projectile")
 
 

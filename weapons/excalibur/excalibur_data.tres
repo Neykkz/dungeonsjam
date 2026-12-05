@@ -14,6 +14,7 @@ script = ExtResource("1")
 id = &"excalibur"
 display_name = "Экскалибур"
 is_legendary = true
+story_only = true
 description = "Легендарный меч. Каждый третий взмах выпускает священную волну."
 damage = 1.5
 cooldown = 0.42

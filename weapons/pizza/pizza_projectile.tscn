@@ -33,5 +33,5 @@ shape = SubResource("CircleShape2D_pizza")
 [node name="RicochetComponent" type="Node" parent="."]
 script = ExtResource("4")
 min_bounces = 2
-max_bounces = 3
+max_bounces = 2
 search_radius = 140.0

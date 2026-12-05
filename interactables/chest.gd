@@ -2,6 +2,7 @@ class_name Chest
 extends Area2D
 
 signal mimic_spawned(mimic: Node)
+signal loot_revealed
 
 ## Тонкий контейнер: открывается, запускает DiceRoller и спавнит один
 ## WeaponPickup из пула выпавшей редкости. Никакого другого лута нет.
@@ -74,6 +75,7 @@ func open_chest() -> void:
 	var weapon_data := _pick_weapon(roll_result)
 	if weapon_data != null:
 		_spawn_weapon(weapon_data)
+		loot_revealed.emit()
 
 
 func _flash_gold() -> void:
@@ -91,12 +93,18 @@ func _pick_weapon(roll: int) -> WeaponData:
 	elif roll >= 8:
 		selected = rare_weapons
 
-	if not selected.is_empty():
-		return selected.pick_random()
-	for fallback in [legendary_weapons, epic_weapons, rare_weapons, common_weapons]:
-		if not fallback.is_empty():
-			return fallback.pick_random()
+	var available := selected.filter(_can_drop_weapon)
+	if not available.is_empty():
+		return available.pick_random()
+	for fallback: Array[WeaponData] in [legendary_weapons, epic_weapons, rare_weapons, common_weapons]:
+		available = fallback.filter(_can_drop_weapon)
+		if not available.is_empty():
+			return available.pick_random()
 	return null
+
+
+func _can_drop_weapon(weapon: WeaponData) -> bool:
+	return weapon != null and not weapon.story_only
 
 
 func _spawn_weapon(weapon_data: WeaponData) -> void:

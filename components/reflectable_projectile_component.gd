@@ -1,19 +1,16 @@
 class_name ReflectableProjectileComponent
 extends Node
 
-## Переиспользуемый компонент для вражеских снарядов.
-## Сковородка вызывает reflect(): снаряд разворачивается к ближайшему врагу,
-## меняет слои/маски с игрока на врагов и становится игровой атакой.
-## Если врагов нет, снаряд летит строго обратно.
+const DAMAGE_MULTIPLIER := 0.5
+
+## Разворачивает вражеский снаряд и переключает его на цели игрока.
 
 signal reflected(direction: Vector2, target: Node2D)
 
-@export var enemy_group: StringName = &"enemies"
 @export var enemy_projectile_group: StringName = &"enemy_projectile"
 @export var player_attack_group: StringName = &"player_attack"
 @export var reflected_collision_layer: int = 0
 @export var reflected_collision_mask: int = 4
-@export var search_radius: float = 360.0
 @export var rotate_to_direction: bool = true
 
 var is_reflected: bool = false
@@ -25,24 +22,16 @@ func _ready() -> void:
 		parent.add_to_group(enemy_projectile_group)
 
 
-func reflect(fallback_direction: Vector2 = Vector2.ZERO) -> bool:
+func reflect() -> bool:
 	if is_reflected:
 		return false
 	var host := get_parent() as Node2D
 	if host == null:
 		return false
 
-	var target := _find_nearest_enemy(host)
-	var current_direction := _get_current_direction(host)
-	var direction := Vector2.ZERO
-	if target != null:
-		direction = (target.global_position - host.global_position).normalized()
-	elif current_direction != Vector2.ZERO:
-		direction = -current_direction
-	elif fallback_direction != Vector2.ZERO:
-		direction = fallback_direction.normalized()
-	if direction == Vector2.ZERO:
-		direction = Vector2.RIGHT
+	var direction := -_get_current_direction(host)
+	if direction.is_zero_approx():
+		return false
 
 	is_reflected = true
 	if host is Area2D:
@@ -55,13 +44,14 @@ func reflect(fallback_direction: Vector2 = Vector2.ZERO) -> bool:
 		hitbox.target_mask = reflected_collision_mask
 		hitbox.collision_mask = reflected_collision_mask
 		hitbox.collision_layer = reflected_collision_layer
+		hitbox.damage *= DAMAGE_MULTIPLIER
 		hitbox.set_source(host)
 
 	_apply_direction(host, direction)
 	host.remove_from_group(enemy_projectile_group)
 	host.add_to_group(player_attack_group)
 	host.set_meta(&"reflected", true)
-	reflected.emit(direction, target)
+	reflected.emit(direction, null)
 	return true
 
 
@@ -80,26 +70,9 @@ func _apply_direction(host: Node2D, direction: Vector2) -> void:
 	if _has_property(host, "_direction"):
 		host.set("_direction", direction)
 	if rotate_to_direction:
-		host.rotation = direction.angle()
+		host.global_rotation = direction.angle()
 	if host.has_method("on_reflected"):
 		host.call("on_reflected", direction)
-
-
-func _find_nearest_enemy(host: Node2D) -> Node2D:
-	var best: Node2D = null
-	var best_distance := search_radius * search_radius
-	for node in get_tree().get_nodes_in_group(enemy_group):
-		var enemy := node as Node2D
-		if enemy == null or not enemy.visible:
-			continue
-		var health := _find_health(enemy)
-		if health != null and (health.is_dead or health.invulnerable):
-			continue
-		var distance := host.global_position.distance_squared_to(enemy.global_position)
-		if distance < best_distance:
-			best_distance = distance
-			best = enemy
-	return best
 
 
 func _get_current_direction(host: Node2D) -> Vector2:
@@ -118,18 +91,6 @@ func _collect_hitboxes(root: Node, result: Array[HitboxComponent]) -> void:
 		if child is HitboxComponent:
 			result.append(child as HitboxComponent)
 		_collect_hitboxes(child, result)
-
-
-func _find_health(root: Node) -> HealthComponent:
-	if root is HealthComponent:
-		return root as HealthComponent
-	var direct := root.get_node_or_null("HealthComponent")
-	if direct is HealthComponent:
-		return direct as HealthComponent
-	for child in root.get_children():
-		if child is HealthComponent:
-			return child as HealthComponent
-	return null
 
 
 func _has_property(object: Object, property_name: String) -> bool:

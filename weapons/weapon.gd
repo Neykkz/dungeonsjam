@@ -10,6 +10,7 @@ signal attack_finished
 @export var hand_distance: float = 8.0
 ## Насколько далеко от игрока появляется снаряд/эффект. 0 — по центру игрока.
 @export var attack_spawn_offset: float = 8.0
+@export var cooldown_after_attack_finishes := false
 
 var data: WeaponData
 var aim_direction: Vector2 = Vector2.RIGHT
@@ -101,12 +102,17 @@ func cancel_attack() -> void:
 	pass
 
 
+func retarget_attack(_direction: Vector2) -> void:
+	pass
+
+
 func set_attack_held(_held: bool) -> void:
 	pass
 
 
 func _track_active_attack(attack_node: Node) -> void:
-	_cooldown_left = maxf(0.01, _get_attack_cooldown())
+	if not cooldown_after_attack_finishes or not data.hide_hand_while_active:
+		_cooldown_left = maxf(0.01, _get_attack_cooldown())
 	if not data.hide_hand_while_active:
 		_update_visual()
 		return
@@ -126,6 +132,18 @@ func is_charging() -> bool:
 
 func get_charge_ratio() -> float:
 	return 0.0
+
+
+func get_attack_charge() -> float:
+	if is_attacking():
+		return 0.0
+	if is_charging():
+		return get_charge_ratio()
+	return 1.0 - clampf(_cooldown_left / maxf(_get_attack_cooldown(), 0.01), 0.0, 1.0)
+
+
+func update_runup(_direction: Vector2, _delta: float) -> void:
+	pass
 
 
 func is_attacking() -> bool:
@@ -173,6 +191,8 @@ func _on_attack_ended(attack_id: int) -> void:
 	if not is_instance_valid(_active_attack) or _active_attack.get_instance_id() != attack_id:
 		return
 	_active_attack = null
+	if cooldown_after_attack_finishes:
+		_cooldown_left = maxf(0.01, _get_attack_cooldown())
 	if _sprite != null:
 		_sprite.visible = true
 	_update_visual()

@@ -120,7 +120,7 @@ func _reward_for_roll(roll: float) -> String:
 		var weapons: Array[WeaponData] = []
 		if is_instance_valid(hero):
 			for weapon in hero.weapon_holder.weapons:
-				if weapon != null and weapon.id not in [GameState.equipped_weapon_id, &"excalibur"]:
+				if weapon != null and not weapon.story_only and weapon.id != GameState.equipped_weapon_id:
 					weapons.append(weapon)
 		if not weapons.is_empty():
 			var gift: WeaponData = weapons.pick_random()

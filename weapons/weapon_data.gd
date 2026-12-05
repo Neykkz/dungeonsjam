@@ -8,6 +8,7 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var id: StringName = &""
 @export var display_name: String = ""
 @export var is_legendary: bool = false
+@export var story_only := false
 @export var rarity: Rarity = Rarity.COMMON
 @export_multiline var description: String = ""
 @export var damage: float = 50.0

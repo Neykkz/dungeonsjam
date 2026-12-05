@@ -32,6 +32,11 @@ func cancel_attack() -> void:
 		_current_weapon.cancel_attack()
 
 
+func retarget_attack(direction: Vector2) -> void:
+	if _current_weapon != null:
+		_current_weapon.retarget_attack(direction)
+
+
 func release_attack() -> void:
 	if _current_weapon != null:
 		_current_weapon.set_attack_held(false)
@@ -61,11 +66,12 @@ func get_weapon_name() -> String:
 
 
 func get_attack_charge() -> float:
-	if _current_weapon == null or _current_weapon.is_attacking():
-		return 0.0
-	if _current_weapon.is_charging():
-		return _current_weapon.get_charge_ratio()
-	return 1.0 - clampf(_current_weapon.get_cooldown_left() / maxf(_current_data.cooldown, 0.01), 0.0, 1.0)
+	return _current_weapon.get_attack_charge() if _current_weapon != null else 0.0
+
+
+func update_runup(direction: Vector2, delta: float) -> void:
+	if _current_weapon != null:
+		_current_weapon.update_runup(direction, delta)
 
 
 func get_pose_direction(facing: Vector2) -> Vector2:

@@ -22,7 +22,6 @@ const RETREAT_DISTANCE := 100.0
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var hurtbox: HurtboxComponent = $HurtboxComponent
 @onready var knockback: KnockbackComponent = $KnockbackComponent
-@onready var pain: PainStunComponent = $PainStunComponent
 @onready var separation: SeparationComponent = $SeparationComponent
 @onready var pack: PackCoordinationComponent = $PackCoordinationComponent
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -36,6 +35,7 @@ var _cast_step := 0.0
 var _paused := false
 var _knockback_blocked := false
 var _bounds_source: Node
+var _hurt_flash: Tween
 
 
 func _ready() -> void:
@@ -74,8 +74,13 @@ func set_ai_paused(value: bool) -> void:
 
 
 func _on_damaged(_damage: float, health_left: float) -> void:
-	if health_left > 0.0:
-		pain.apply_pain()
+	if health_left <= 0.0:
+		return
+	if _hurt_flash != null:
+		_hurt_flash.kill()
+	sprite.self_modulate = Color("#ff8c8c")
+	_hurt_flash = create_tween()
+	_hurt_flash.tween_property(sprite, "self_modulate", Color.WHITE, 0.16)
 
 
 func _on_died() -> void:

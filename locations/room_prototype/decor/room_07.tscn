@@ -106,9 +106,17 @@ position = Vector2(0, -5)
 scale = Vector2(0.088710, 0.088710)
 texture = SubResource("Atlas_Stool")
 
-[node name="Stool2" type="Sprite2D" parent="."]
-self_modulate = Color(0.72, 0.69, 0.75, 1)
+[node name="Stool2" type="StaticBody2D" parent="."]
 position = Vector2(202, 125)
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Stool2"]
+position = Vector2(0, 2)
+shape = SubResource("Footprint_Stool")
+
+[node name="Sprite" type="Sprite2D" parent="Stool2"]
+self_modulate = Color(0.72, 0.69, 0.75, 1)
 scale = Vector2(0.088710, 0.088710)
 texture = SubResource("Atlas_Stool")
 

@@ -126,6 +126,9 @@ func _get_play_bounds() -> Rect2:
 	for node in get_tree().get_nodes_in_group(play_bounds_group):
 		if node.has_method("get_play_bounds"):
 			return node.get_play_bounds()
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("get_play_bounds"):
+		return scene.get_play_bounds()
 	var viewport := get_viewport()
 	if viewport == null:
 		return Rect2()

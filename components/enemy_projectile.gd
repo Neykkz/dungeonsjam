@@ -78,10 +78,10 @@ func _physics_process(delta: float) -> void:
 func _resolve_hit(collider: Object, reflected: bool) -> bool:
 	if collider is BreakableBarrel:
 		if reflected:
-			collider.take_damage(damage)
+			collider.take_damage(damage * ReflectableProjectileComponent.DAMAGE_MULTIPLIER)
 	elif reflected and collider is HurtboxComponent:
 		var amount := float(damage) if reflected_damage < 0.0 else reflected_damage
-		return collider.receive_hit(amount, self, direction, reflected_knockback, global_position)
+		return collider.receive_hit(amount * ReflectableProjectileComponent.DAMAGE_MULTIPLIER, self, direction, reflected_knockback, global_position)
 	elif not reflected and collider is Node2D and collider.is_in_group("player"):
 		_hit_player(collider)
 	return true

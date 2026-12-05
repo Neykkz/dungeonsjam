@@ -3,17 +3,25 @@ extends Node2D
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const EnemySpawnPoint := preload("res://locations/room_prototype/enemy_spawn_point.gd")
 const Slime := preload("res://entities/slime/slime.gd")
+const STARTER_CHEST_SCENE := preload("res://interactables/chest.tscn")
 
 @export var lock_doors := true
+@export var require_starter_chest := false
+@export var completion_reward: PackedScene
+@export var skip_if_weapon_unlocked: StringName
 
 @onready var _room := get_parent() as DungeonRoom
 
 var _started := false
 var _enemies_left := 0
+var waiting_for_starter_chest := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
+	waiting_for_starter_chest = require_starter_chest
+	if require_starter_chest:
+		_connect_starter_chest($StarterChest)
 
 
 func activate(movement_bounds: Rect2) -> void:
@@ -23,6 +31,9 @@ func activate(movement_bounds: Rect2) -> void:
 		return
 
 	_started = true
+	if skip_if_weapon_unlocked != &"" and GameState.is_weapon_unlocked(skip_if_weapon_unlocked):
+		_update_doors()
+		return
 	for child in get_children():
 		var point := child as EnemySpawnPoint
 		if point != null and point.enemy_scene != null:
@@ -47,18 +58,50 @@ func _spawn_enemy(point: EnemySpawnPoint, movement_bounds: Rect2) -> void:
 		return
 
 	enemy.position = point.position
-	if enemy is Slime:
+	if enemy is Slime or enemy is ExcaliburKnight:
 		enemy.movement_bounds = movement_bounds
 	_enemies_left += 1
-	health.died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
+	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
 	add_child(enemy)
 
 
-func _on_enemy_died() -> void:
+func _on_enemy_died(enemy: Node2D) -> void:
 	_enemies_left -= 1
+	_update_doors()
+	if _enemies_left == 0 and completion_reward != null:
+		_spawn_completion_reward.call_deferred(enemy.position)
+
+
+func _spawn_completion_reward(position_in_room: Vector2) -> void:
+	var reward := completion_reward.instantiate() as Node2D
+	reward.position = position_in_room
+	add_child(reward)
+
+
+func _connect_starter_chest(chest: Chest) -> void:
+	chest.mimic_spawned.connect(_on_starter_mimic_spawned.bind(chest.position))
+	chest.loot_revealed.connect(_on_starter_loot_revealed, CONNECT_ONE_SHOT)
+
+
+func _on_starter_loot_revealed() -> void:
+	waiting_for_starter_chest = false
 	_update_doors()
 
 
+func _on_starter_mimic_spawned(mimic: Node, chest_position: Vector2) -> void:
+	mimic.tree_exited.connect(_replace_starter_chest.bind(chest_position), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+
+
+func _replace_starter_chest(chest_position: Vector2) -> void:
+	if not is_inside_tree() or GameState.player_health <= 0 or not waiting_for_starter_chest:
+		return
+	var chest := STARTER_CHEST_SCENE.instantiate() as Chest
+	chest.position = chest_position
+	chest.keep_loot_in_room = true
+	_connect_starter_chest(chest)
+	add_child(chest)
+
+
 func _update_doors() -> void:
-	_room.cleared = _enemies_left == 0
+	_room.cleared = _enemies_left == 0 and not waiting_for_starter_chest
 	_room.queue_redraw()

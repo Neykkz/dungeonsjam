@@ -12,6 +12,7 @@ signal stun_started(duration: float)
 signal stun_finished
 
 @export var suspend_knockback: bool = true
+@export var immune_to_stun := false
 @export var default_duration: float = 2.0
 @export var pain_texture: Texture2D
 @export var pain_animation: StringName = &"pain"
@@ -49,6 +50,8 @@ func _ready() -> void:
 
 
 func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
+	if immune_to_stun:
+		return false
 	if _health != null and (_health.is_dead or _health.invulnerable):
 		return false
 	var applied_duration := default_duration if duration < 0.0 else maxf(duration, 0.0)

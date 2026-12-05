@@ -10,6 +10,12 @@ const SHOP_LANDING_ANGLE := -PI * 0.5
 const SHOP_STUN_DURATION := 1.15
 const SHOP_RISE_DURATION := 1.68
 const SPEED := 80.0
+const MOVEMENT_KEY_DIRECTIONS := {
+	&"ui_left": Vector2.LEFT,
+	&"ui_right": Vector2.RIGHT,
+	&"ui_up": Vector2.UP,
+	&"ui_down": Vector2.DOWN,
+}
 const PLAYER_MAX_HP := preload("res://autoload/game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
 const FROST_DURATION := 5.0
@@ -30,6 +36,7 @@ const HERO_HEIGHT := 16.5
 
 var hp := PLAYER_MAX_HP
 var player_hurt_timer := 0.0
+var _last_damage_physics_frame := -1
 var facing := Vector2.RIGHT
 var hero_step_phase := 0.0
 var hero_walk_amount := 0.0
@@ -66,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	_web_slow_left = maxf(0.0, _web_slow_left - delta)
 	if _freeze_left > 0.0:
 		velocity = Vector2.ZERO
+		weapon_holder.update_runup(Vector2.ZERO, delta)
 		_freeze_left = maxf(0.0, _freeze_left - delta)
 		if is_zero_approx(_freeze_left):
 			_freeze_left = 0.0
@@ -85,6 +93,7 @@ func _physics_process(delta: float) -> void:
 		speed_factor = minf(speed_factor, WEB_SPEED_FACTOR)
 	var previous_position := global_position
 	var distance := Motion.move(self, direction * SPEED * speed_factor * GameState.speed_multiplier * delta, movement_bounds)
+	weapon_holder.update_runup(direction if distance > 0.01 else Vector2.ZERO, delta)
 	velocity = (global_position - previous_position) / delta
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
 	hero_walk_amount = move_toward(hero_walk_amount, 1.0 if distance > 0.01 else 0.0, delta * 12.0)
@@ -102,7 +111,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			health_changed.emit(hp)
 			get_viewport().set_input_as_handled()
 		return
-	if _freeze_left > 0.0 or event.physical_keycode != KEY_SPACE:
+	if _freeze_left > 0.0:
+		return
+	for action: StringName in MOVEMENT_KEY_DIRECTIONS:
+		if event.is_action_pressed(action):
+			weapon_holder.retarget_attack(MOVEMENT_KEY_DIRECTIONS[action])
+			return
+	if event.physical_keycode != KEY_SPACE:
 		return
 	if not event.pressed:
 		weapon_holder.release_attack()
@@ -144,8 +159,10 @@ func _frost_tint_strength() -> float:
 func take_damage(amount: int, bypass_invulnerability := false) -> void:
 	if amount <= 0 or hp == 0:
 		return
-	if player_hurt_timer > 0.0 and not bypass_invulnerability:
+	var physics_frame := Engine.get_physics_frames()
+	if player_hurt_timer > 0.0 and physics_frame != _last_damage_physics_frame and not bypass_invulnerability:
 		return
+	_last_damage_physics_frame = physics_frame
 	hp = maxi(0, hp - amount)
 	GameAudio.play_cue(&"hero_hurt")
 	GameState.player_health = hp

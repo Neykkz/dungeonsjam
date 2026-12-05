@@ -73,7 +73,7 @@ func _reflect_projectiles() -> void:
 			continue
 		var reflection := ReflectableProjectileComponent.find_on(projectile)
 		if reflection != null:
-			reflection.reflect(_direction)
+			reflection.reflect()
 
 
 func _process(delta: float) -> void:

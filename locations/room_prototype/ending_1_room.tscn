@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
 [ext_resource type="Script" uid="uid://ct2ujctgekibo" path="res://locations/room_prototype/enemy_spawn_point.gd" id="4_point"]
 [ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://entities/excalibur_knight/excalibur_knight.tscn" id="knight"]
+[ext_resource type="PackedScene" path="res://interactables/excalibur_stone.tscn" id="excalibur_reward"]
 [ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire_mage"]
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red_mage"]
@@ -14,7 +16,6 @@
 
 [node name="Ending1Room" unique_id=1034253661 instance=ExtResource("1_map")]
 reset_coins_on_enter = true
-starting_weapon = &"excalibur"
 
 [node name="Room04" parent="Rooms" index="3" unique_id=902689683]
 open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
@@ -28,7 +29,7 @@ position = Vector2(-0.33333334, -28.666687)
 [node name="Encounter" type="Node2D" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="3" unique_id=304372944]
 z_as_relative = false
 script = ExtResource("3_encounter")
-lock_doors = false
+require_starter_chest = true
 
 [node name="StarterChest" parent="Rooms/Room01/Encounter" index="0" unique_id=460077967 instance=ExtResource("chest")]
 position = Vector2(160, 91)
@@ -188,6 +189,17 @@ enemy_scene = ExtResource("red_mage")
 position = Vector2(231, 88)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3"]
+z_as_relative = false
+script = ExtResource("3_encounter")
+completion_reward = ExtResource("excalibur_reward")
+skip_if_weapon_unlocked = &"excalibur"
+
+[node name="ExcaliburKnight" type="Marker2D" parent="Rooms/Room08/Encounter"]
+position = Vector2(160, 110)
+script = ExtResource("4_point")
+enemy_scene = ExtResource("knight")
 
 [node name="Sales" parent="Rooms/Shop" parent_id_path=PackedInt32Array(2145868170) index="4" unique_id=1325301931 node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
 hero = NodePath("../../../Hero")

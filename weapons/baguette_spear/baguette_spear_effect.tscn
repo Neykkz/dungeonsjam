@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://components/hitbox_component.gd" id="2_hitbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spear"]
+resource_local_to_scene = true
 size = Vector2(38, 7)
 
 [node name="BaguetteSpearEffect" type="Node2D"]
