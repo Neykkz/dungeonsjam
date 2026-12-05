@@ -1,7 +1,6 @@
 extends PanelContainer
 
 const WEAPON_RANGE := 64.0
-const ENEMY_RANGE := 104.0
 const WEAPON_EFFECTS := {
 	&"wooden_sword": "Взмах перед собой.",
 	&"pizza": "Рикошеты от стен и врагов.",
@@ -14,17 +13,6 @@ const WEAPON_EFFECTS := {
 	&"dynamite": "Взрыв по площади.",
 	&"baguette_spear": "Усиливает выпад с разбега.",
 	&"excalibur": "Взмах и волна. Каждая третья волна священная.",
-}
-const ENEMIES := {
-	"slime": ["Слизень", "1", "Кусает вблизи.", "Перед укусом замирает, затем делает короткий выпад."],
-	"ghost": ["Призрак", "1", "Налетает сквозь препятствия.", "Уязвим после атаки. Используйте паузу, пока он восстанавливается."],
-	"fire_mage": ["Огненный маг", "2", "Бросает огненный шар.", "Долго заряжает бросок. Огненный шар можно отбить щитом."],
-	"red_mage": ["Ледяной маг", "1", "Бросает замедляющие сосульки.", "Повторное попадание замораживает. Между атаками можно сблизиться."],
-	"spider": ["Паук", "1", "Кусает и стреляет паутиной.", "Уязвим на полу. Паутина замедляет героя."],
-	"thread_spider": ["Паук-ткач", "1", "Натягивает нить и делает рывок.", "Отойдите с линии нити, когда паук готовится к рывку."],
-	"excalibur_knight": ["Рыцарь Экскалибура", "1", "Атакует выпадами и волной.", "Готовится перед выпадом. Уходите в сторону от линии атаки."],
-	"eye_boss": ["Глаз", "2", "Бьёт, делает рывки и призывает глаза.", "Удар и рывок наносят 2 урона. Призванные глаза атакуют отдельно."],
-	"skull_boss": ["Череп", "2", "Бьёт по площади и выпускает снаряды.", "В начале боя неуязвим. Покидайте область удара и уклоняйтесь от залпов."],
 }
 
 @onready var _title: Label = $Text/Title
@@ -40,14 +28,12 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(hero) or hero.get("hp") <= 0 or not hero.is_physics_processing():
 		hide()
 		return
-	var target := _nearest(&"weapon_pickup", WEAPON_RANGE)
-	if target == null:
-		target = _nearest(&"enemies", ENEMY_RANGE)
+	var target := _nearest_weapon()
 	if target == null:
 		hide()
 		return
 	var detailed := Input.is_physical_key_pressed(KEY_ALT)
-	var info := _weapon_info(target.weapon_data, detailed) if target is WeaponPickup else _enemy_info(target, detailed)
+	var info := _weapon_info(target.weapon_data, detailed)
 	if target != _target or detailed != _detailed or _text != info[1]:
 		_target = target
 		_detailed = detailed
@@ -67,23 +53,16 @@ func _process(_delta: float) -> void:
 	).round()
 
 
-func _nearest(group: StringName, distance_limit: float) -> Node2D:
-	var closest: Node2D
-	var distance_squared := distance_limit * distance_limit
-	for node in get_tree().get_nodes_in_group(group):
-		var candidate := node as Node2D
-		if candidate == null or not candidate.is_visible_in_tree() or candidate.is_queued_for_deletion():
+func _nearest_weapon() -> WeaponPickup:
+	var closest: WeaponPickup
+	var distance_squared := WEAPON_RANGE * WEAPON_RANGE
+	for node in get_tree().get_nodes_in_group(&"weapon_pickup"):
+		var candidate := node as WeaponPickup
+		if candidate == null or not candidate.is_visible_in_tree() or candidate.is_queued_for_deletion() or not candidate.can_inspect():
 			continue
 		var distance := hero.global_position.distance_squared_to(candidate.global_position)
 		if distance > distance_squared:
 			continue
-		if candidate is WeaponPickup:
-			if not candidate.can_inspect():
-				continue
-		else:
-			var health := candidate.get_node_or_null("HealthComponent") as HealthComponent
-			if health == null or health.is_dead or not ENEMIES.has(candidate.scene_file_path.get_file().get_basename()):
-				continue
 		closest = candidate
 		distance_squared = distance
 	return closest
@@ -105,19 +84,6 @@ func _weapon_info(data: WeaponData, detailed: bool) -> Array[String]:
 	if detailed:
 		return [data.display_name, "%s\n%s\nПерезарядка: %s с." % [summary, extra, _number(data.cooldown)]]
 	return [data.display_name, "%s\nAlt — подробнее" % summary]
-
-
-func _enemy_info(target: Node2D, detailed: bool) -> Array[String]:
-	var entry: Array = ENEMIES[target.scene_file_path.get_file().get_basename()]
-	if target.get("is_boss") == true and entry[0] == "Слизень":
-		entry = ["Король слизней", "2", "Бьёт по площади.", "Перед ударом долго замахивается. Отойдите от него до удара."]
-	var summary := "Урон: %s · %s" % [entry[1], entry[2]]
-	if detailed:
-		var health := target.get_node("HealthComponent") as HealthComponent
-		return [entry[0], "%s\n%s\nЗдоровье: %s / %s" % [
-			summary, entry[3], _number(health.health), _number(health.max_health),
-		]]
-	return [entry[0], "%s\nAlt — подробнее" % summary]
 
 
 func _number(value: float) -> String:
