@@ -16,7 +16,7 @@ script = ExtResource("1")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
-scale = Vector2(0.6, 0.6)
+scale = Vector2(0.075, 0.075)
 texture = ExtResource("2")
 
 [node name="HitboxComponent" type="Area2D" parent="."]

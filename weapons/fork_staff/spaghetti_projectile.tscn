@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://weapons/fork_staff/spaghetti_projectile.gd" id="1_projectile"]
 [ext_resource type="Script" path="res://components/hitbox_component.gd" id="2_hitbox"]
+[ext_resource type="Texture2D" path="res://assets/items/fork_staff_projectile.png" id="3_texture"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_spaghetti"]
 radius = 5.0
@@ -11,6 +12,11 @@ collision_layer = 0
 collision_mask = 0
 z_index = 2
 script = ExtResource("1_projectile")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.063, 0.063)
+texture = ExtResource("3_texture")
 
 [node name="HitboxComponent" type="Area2D" parent="."]
 collision_layer = 0

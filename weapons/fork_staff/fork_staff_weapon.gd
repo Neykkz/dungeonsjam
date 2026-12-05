@@ -8,6 +8,13 @@ extends Weapon
 @export var projectile_count: int = 3
 
 
+func _update_visual() -> void:
+	super._update_visual()
+	if _sprite != null:
+		# The handle points down-left in the source texture.
+		_sprite.rotation += 1.08
+
+
 func _perform_attack() -> Node:
 	if data.projectile_scene == null:
 		return null

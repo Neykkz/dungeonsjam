@@ -16,6 +16,18 @@ const ChargeGauge := preload("res://weapons/effects/charge_gauge.gd")
 @export var min_pierce: int = 1
 @export var max_pierce: int = 5
 
+const BOW_ART_ANGLE := 0.62
+
+@onready var bow: Sprite2D = $Bow
+
+var _bow_time := 0.0
+
+
+func _process(delta: float) -> void:
+	_bow_time = _bow_time + delta if is_charging() else 0.0
+	super._process(delta)
+
+
 func _perform_charged_attack(ratio: float) -> Node:
 	var damage := get_attack_damage(lerpf(min_damage, max_damage, ratio))
 	var speed := lerpf(min_speed, max_speed, ratio)
@@ -33,19 +45,28 @@ func _perform_charged_attack(ratio: float) -> Node:
 
 
 func _update_visual() -> void:
-	if is_charging():
-		_update_charge_visual()
-		return
 	super._update_visual()
-
-
-func _update_charge_visual() -> void:
-	if _sprite == null:
+	if _sprite == null or bow == null:
 		return
-	var offset := data.hand_offset if data != null else Vector2.ZERO
-	var pull := get_charge_ratio() * 5.0
-	_sprite.position = aim_direction * (hand_distance - pull) + offset
-	_sprite.rotation = aim_direction.angle()
+	var releasing := is_attacking() and _recoil_left > 0.0
+	bow.visible = is_charging() or releasing
+	_sprite.visible = not is_attacking() or releasing
+	var direction := _recoil_direction if releasing else aim_direction
+	var side := direction.orthogonal()
+	var angle := direction.angle()
+	var facing_left := direction.x < 0.0
+	_sprite.flip_v = facing_left
+	_sprite.rotation = angle + BOW_ART_ANGLE * (-1.0 if facing_left else 1.0)
+	if not bow.visible:
+		return
+	var stroke := sin(_bow_time * TAU * 2.0) * 4.0
+	var bow_angle := PI * 0.5
+	if releasing:
+		var progress := 1.0 - _recoil_left / RECOIL_DURATION
+		stroke = lerpf(-5.0, 7.0, smoothstep(0.0, 0.65, progress))
+		bow_angle = lerpf(PI * 0.62, PI * 0.25, progress)
+	bow.position = _sprite.position + direction * 1.5 + side * stroke
+	bow.rotation = angle + bow_angle + BOW_ART_ANGLE
 
 
 func _draw() -> void:

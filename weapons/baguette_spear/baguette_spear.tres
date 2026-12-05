@@ -14,6 +14,6 @@ description = "Беги прямо, чтобы зарядить выпад. Пр
 damage = 0.9
 cooldown = 0.55
 texture = ExtResource("4")
-texture_scale = Vector2(0.55, 0.55)
+texture_scale = Vector2(0.05, 0.05)
 weapon_scene = ExtResource("2")
 projectile_scene = ExtResource("3")
