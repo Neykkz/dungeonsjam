@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://oilrdg6cwm7m"]
+[gd_scene format=3 uid="uid://db2q3n54m6ya6"]
 
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
@@ -8,10 +8,10 @@
 [ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire_mage"]
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red_mage"]
+[ext_resource type="PackedScene" path="res://entities/skull_boss/skull_boss.tscn" id="skull_boss"]
 [ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="slime"]
 [ext_resource type="PackedScene" path="res://entities/spider/spider.tscn" id="spider"]
 [ext_resource type="PackedScene" path="res://entities/thread_spider/thread_spider.tscn" id="thread_spider"]
-[ext_resource type="PackedScene" path="res://entities/skull_boss/skull_boss.tscn" id="skull_boss"]
 
 [node name="Ending1Room" unique_id=1034253661 instance=ExtResource("1_map")]
 shop_entrances = Dictionary[Vector2i, Vector2i]({
@@ -22,9 +22,6 @@ shop_is_passage = true
 excluded_rooms = Array[StringName]([&"Room05"])
 reset_coins_on_enter = true
 
-[node name="Room04" parent="Rooms" index="3" unique_id=902689683]
-open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
-
 [node name="Room05" parent="Rooms" index="4" unique_id=1291790132]
 visible = false
 
@@ -33,12 +30,6 @@ position = Vector2(640, 0)
 
 [node name="Shop" parent="Rooms" index="8" unique_id=2145868170]
 position = Vector2(1280, 0)
-
-[node name="CollisionShape2D" parent="Rooms/Room01/Decor/Shelf" index="0"]
-position = Vector2(0, -22)
-
-[node name="Sprite" parent="Rooms/Room01/Decor/Shelf" index="1"]
-position = Vector2(-0.33333334, -28.666687)
 
 [node name="Encounter" type="Node2D" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="3" unique_id=304372944]
 z_as_relative = false
@@ -111,6 +102,9 @@ enemy_scene = ExtResource("spider")
 position = Vector2(174, 136)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
+
+[node name="Room04" parent="Rooms" parent_id_path=PackedInt32Array(952343462) index="3" unique_id=902689683]
+open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
 
 [node name="Decor" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="2"]
 visible = false
@@ -187,12 +181,12 @@ position = Vector2(231, 88)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3"]
+[node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3" unique_id=949457989]
 z_as_relative = false
 script = ExtResource("3_encounter")
 finishes_run = true
 
-[node name="SkullBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
+[node name="SkullBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter" index="0" unique_id=1760963448]
 position = Vector2(160, 75)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("skull_boss")

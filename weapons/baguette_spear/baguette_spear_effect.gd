@@ -7,6 +7,9 @@ extends Node2D
 signal finished
 signal hit_count_changed(count: int)
 
+const RANGE_MULTIPLIER := 2.0
+const FORWARD_OFFSET := 8.0
+
 @export var length: float = 38.0
 @export var width: float = 7.0
 @export var duration: float = 0.22
@@ -32,13 +35,14 @@ func _ready() -> void:
 
 
 func launch(origin: Vector2, direction: Vector2, base_damage: float, reach_scale := 1.0) -> void:
-	global_position = origin + direction * 8.0 * _world_scale()
+	global_position = origin + direction * FORWARD_OFFSET * _world_scale()
 	if direction != Vector2.ZERO:
 		rotation = direction.angle()
 	hitbox.damage = base_damage
-	reach_multiplier = reach_scale
+	reach_multiplier = reach_scale * RANGE_MULTIPLIER
 	var shape := hit_shape.shape as RectangleShape2D
-	shape.size = Vector2(length * reach_multiplier, width)
+	var reach := (FORWARD_OFFSET + length * reach_scale) * RANGE_MULTIPLIER
+	shape.size = Vector2(reach - FORWARD_OFFSET, width)
 	hit_shape.position.x = shape.size.x * 0.5
 	hitbox.knockback_force = knockback_force
 	hitbox.reset_hits()

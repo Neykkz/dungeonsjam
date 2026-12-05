@@ -107,7 +107,7 @@ func _on_death() -> void:
 func update_hit_reaction(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if knockback_velocity != Vector2.ZERO:
-		var motion := knockback_velocity * delta
+		var motion := knockback_velocity * KnockbackComponent.TRAVEL_MULTIPLIER * delta
 		var moved := Motion.move(self, motion, movement_bounds)
 		knockback_blocked = moved < motion.length() * 0.15
 		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)

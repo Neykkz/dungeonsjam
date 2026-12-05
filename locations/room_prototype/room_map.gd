@@ -20,6 +20,7 @@ const WALK_BOUNDS := Rect2(
 @export var excluded_rooms: Array[StringName] = []
 @export var reset_coins_on_enter := false
 @export var starting_weapon: StringName
+@export var merchant_ejection: MerchantEjection
 
 @onready var rooms: Node2D = $Rooms
 @onready var shop: DungeonRoom = $Rooms/Shop
@@ -90,6 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _doors_locked():
 		return
+	if merchant_ejection != null and merchant_ejection.intercept_exit():
+		return
 
 	if current_room == shop:
 		show_room(_shop_exits.get(direction, current_cell))
@@ -102,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		show_room(current_cell + direction)
 	var entrance: Rect2 = DungeonRoom.EXIT_TRIGGERS[-direction]
-	hero.place_at(entrance.get_center() + Vector2(direction) * 10.0)
+	hero.place_at(entrance.get_center() + Vector2(direction) * 10.0, true)
 
 
 func _doors_locked() -> bool:
@@ -132,6 +135,10 @@ func show_room(cell: Vector2i) -> void:
 
 
 func return_to_start() -> void:
+	for room in rooms_by_cell.values():
+		var encounter := room.get_node_or_null("Encounter") as RoomEncounter
+		if encounter != null:
+			encounter.reset_enemies()
 	show_room(start_cell)
 
 

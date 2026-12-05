@@ -33,10 +33,10 @@ func _start_idle() -> void:
 	_idle.tween_property(sprite, "position:y", -10.0, 0.8)
 
 
-func warn_customer() -> void:
+func warn_customer(message := "Монет не хватает даже на самый дешёвый товар.") -> void:
 	_swinging = true
 	speech_timer.stop()
-	speech.text = "Монет не хватает даже на самый дешёвый товар."
+	speech.text = message
 	dialogue.show()
 
 
@@ -48,7 +48,7 @@ func hide_warning() -> void:
 	dialogue.modulate.a = 1.0
 
 
-func swing_at_customer() -> void:
+func swing_at_customer(impact_message := "ФУ НИЩЕТА") -> void:
 	_idle.kill()
 	arm.position = Vector2(3, -7)
 	arm.rotation_degrees = 8.0
@@ -77,14 +77,16 @@ func swing_at_customer() -> void:
 	await strike.finished
 
 	GameAudio.play_cue(&"hero_hurt")
-	impact_text.position = Vector2(-128, -47)
-	impact_text.modulate.a = 1.0
-	impact_text.scale = Vector2.ONE * 0.42
-	impact_text.show()
 	var recover := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	recover.tween_property(impact_text, "scale", Vector2.ONE * 0.5, 0.15)
-	recover.tween_property(impact_text, "position:y", -55.0, 1.09)
-	recover.tween_property(impact_text, "modulate:a", 0.0, 0.24).set_delay(0.85)
+	if not impact_message.is_empty():
+		impact_text.position = Vector2(-128, -47)
+		impact_text.modulate.a = 1.0
+		impact_text.scale = Vector2.ONE * 0.42
+		impact_text.text = impact_message
+		impact_text.show()
+		recover.tween_property(impact_text, "scale", Vector2.ONE * 0.5, 0.15)
+		recover.tween_property(impact_text, "position:y", -55.0, 1.09)
+		recover.tween_property(impact_text, "modulate:a", 0.0, 0.24).set_delay(0.85)
 	recover.tween_property(arm, "rotation_degrees", 24.0, 0.33)
 	recover.tween_property(palm, "modulate:a", 0.0, 0.22).set_delay(0.10)
 	recover.tween_property(sprite, "rotation_degrees", 0.0, 0.35)

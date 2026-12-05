@@ -17,23 +17,20 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-func preview_barrier(bounds: Rect2, hero_position: Vector2, spider_position: Vector2, distance: float) -> void:
-	var toward_spider := spider_position - hero_position
-	var axis := 0 if absf(toward_spider.x) >= absf(toward_spider.y) else 1
-	var side := -1.0 if toward_spider[axis] < 0.0 else 1.0
-	var edge_margin := distance * 0.4
-	var low := bounds.position[axis] + edge_margin
-	var high := bounds.end[axis] - edge_margin
-	var coordinate := hero_position[axis] + side * distance
-	if coordinate < low or coordinate > high:
-		coordinate = hero_position[axis] - side * distance
-	coordinate = clampf(coordinate, low, high)
-	var start := bounds.position
-	var finish := bounds.end
-	start[axis] = coordinate
-	finish[axis] = coordinate
-	_line_start = to_local(start)
-	_line_end = to_local(finish)
+func preview_barrier(bounds: Rect2, spider_position: Vector2) -> void:
+	var center := bounds.get_center()
+	var direction := center.direction_to(spider_position)
+	if direction.is_zero_approx():
+		direction = Vector2.RIGHT
+	var half_size := bounds.size * 0.5
+	var reach := INF
+	if not is_zero_approx(direction.x):
+		reach = half_size.x / absf(direction.x)
+	if not is_zero_approx(direction.y):
+		reach = minf(reach, half_size.y / absf(direction.y))
+	var offset := direction * reach
+	_line_start = to_local(center - offset)
+	_line_end = to_local(center + offset)
 	_is_barrier = true
 	queue_redraw()
 

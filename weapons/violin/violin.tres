@@ -1,21 +1,20 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://du8roa4sj7eh4"]
 
-[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://vwe10fdmdufo" path="res://weapons/weapon_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://weapons/violin/violin_weapon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://weapons/violin/violin_projectile.tscn" id="3"]
-[ext_resource type="Texture2D" path="res://assets/items/violin.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://k1jgd13nbxpn" path="res://assets/items/violin.png" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = &"violin"
-rarity = 2
 display_name = "Скрипка"
-description = "Натяжение смычка до 2 секунд: урон, скорость и пробитие растут."
+rarity = 2
+description = "Удерживай пробел для заряда до 2 секунд. Можно двигаться и целиться с полным зарядом. Отпусти пробел, чтобы выстрелить."
 damage = 1.2
 cooldown = 0.7
 texture = ExtResource("4")
 texture_scale = Vector2(0.55, 0.55)
-hand_offset = Vector2(0, 0)
 weapon_scene = ExtResource("2")
 projectile_scene = ExtResource("3")
 hide_hand_while_active = true

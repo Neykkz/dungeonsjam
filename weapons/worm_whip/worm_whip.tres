@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://di8334ke85q66"]
 
-[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://vwe10fdmdufo" path="res://weapons/weapon_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://weapons/worm_whip/worm_whip_weapon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://weapons/worm_whip/worm_whip_effect.tscn" id="3"]
-[ext_resource type="Texture2D" path="res://assets/items/worm_whip.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://skgmm5hf0spf" path="res://assets/items/worm_whip.png" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -14,7 +14,5 @@ damage = 0.45
 cooldown = 0.65
 texture = ExtResource("4")
 texture_scale = Vector2(0.55, 0.55)
-hand_offset = Vector2(0, 0)
 weapon_scene = ExtResource("2")
 projectile_scene = ExtResource("3")
-hide_hand_while_active = false

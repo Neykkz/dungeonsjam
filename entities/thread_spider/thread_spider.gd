@@ -5,7 +5,6 @@ const WINDUP_TIME := 0.65
 const BASE_HERO_ATTACK_CHANCE := 30
 const HERO_ATTACK_CHANCE_STEP := 10
 const WEB_LIFETIME := 1.9
-const BARRIER_DISTANCE := 23.0
 
 const THREAD_SCENE := preload("res://entities/thread_spider/web_thread.tscn")
 
@@ -44,7 +43,7 @@ func _physics_process(delta: float) -> void:
 		_move_along_thread(delta)
 		return
 	if not knockback.velocity.is_zero_approx():
-		_knockback_blocked = move_and_collide(knockback.velocity * _world_scale() * delta) != null
+		_knockback_blocked = move_and_collide(knockback.get_motion_velocity() * _world_scale() * delta) != null
 		knockback.velocity = knockback.velocity.move_toward(Vector2.ZERO, knockback.damping * delta)
 		_clamp_to_floor()
 	if _paused:
@@ -92,7 +91,7 @@ func _start_telegraph(player: CharacterBody2D) -> void:
 		_strike_endpoint = hit.get("position", endpoint)
 		_web_thread.preview_strike(_strike_endpoint)
 	else:
-		_web_thread.preview_barrier(bounds, player.global_position, origin, BARRIER_DISTANCE * _world_scale())
+		_web_thread.preview_barrier(bounds, origin)
 
 
 func _fire_web(player: CharacterBody2D) -> void:

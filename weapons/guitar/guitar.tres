@@ -1,21 +1,19 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cwdjuach0ul2y"]
 
-[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://vwe10fdmdufo" path="res://weapons/weapon_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://weapons/guitar/guitar_weapon.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://weapons/guitar/guitar_wave.tscn" id="3"]
-[ext_resource type="Texture2D" path="res://assets/items/guitar.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://bue1wkrkd8lst" path="res://assets/items/guitar.png" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = &"guitar"
-rarity = 2
 display_name = "Гитара"
+rarity = 2
 description = "Звуковая волна поражает две цели: первая получает полный урон, вторая — половину."
 damage = 1.0
 cooldown = 1.04
 texture = ExtResource("4")
 texture_scale = Vector2(0.55, 0.55)
-hand_offset = Vector2(0, 0)
 weapon_scene = ExtResource("2")
 projectile_scene = ExtResource("3")
-hide_hand_while_active = false

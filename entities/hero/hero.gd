@@ -187,11 +187,12 @@ func heal(amount: int) -> bool:
 	return true
 
 
-func place_at(spawn: Vector2) -> void:
+func place_at(spawn: Vector2, preserve_violin_charge := false) -> void:
 	position = spawn
 	velocity = Vector2.ZERO
 	_web_slow_left = 0.0
-	weapon_holder.cancel_attack()
+	if not preserve_violin_charge or weapon_holder.get_weapon_id() != &"violin":
+		weapon_holder.cancel_attack()
 	hero_step_phase = 0.0
 	hero_walk_amount = 0.0
 	queue_redraw()

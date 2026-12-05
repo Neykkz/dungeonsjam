@@ -12,6 +12,7 @@ const PROMISE := "За подношение я могу подарить зел�
 @export_range(0, 100) var offering_cost := 5
 ## Можно задать отдельный ключ для разных комнат, созданных из одной сцены.
 @export var offering_location_id: StringName
+@export var mandatory_audience := false
 
 @onready var audience: CanvasLayer = $Audience
 @onready var audience_text: Label = $Audience/Overlay/Panel/Margin/Content/Text
@@ -28,6 +29,19 @@ var _restore_keyboard := false
 func _ready() -> void:
 	accept_button.pressed.connect(_answer.bind(true))
 	decline_button.pressed.connect(_answer.bind(false))
+	if mandatory_audience:
+		visibility_changed.connect(_start_when_visible)
+		_start_when_visible()
+
+
+func _start_when_visible() -> void:
+	if is_visible_in_tree():
+		_start_mandatory_audience.call_deferred()
+
+
+func _start_mandatory_audience() -> void:
+	if is_visible_in_tree():
+		start_audience()
 
 
 func _process(delta: float) -> void:
@@ -78,7 +92,7 @@ func start_audience() -> void:
 	audience_text.text = "Сделаешь подношение за %d монет?" % offering_cost
 	_awaiting_choice = true
 	choices.show()
-	decline_button.grab_focus()
+	accept_button.grab_focus()
 
 
 func _answer(accepted: bool) -> void:

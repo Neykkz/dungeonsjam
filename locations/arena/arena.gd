@@ -248,7 +248,7 @@ func enter_room() -> void:
 	room_position += direction
 	visited_rooms.append(room_position)
 	depth += 1
-	hero.place_at(WALK_BOUNDS.get_center() - Vector2(direction) * Vector2(60.2, 21))
+	hero.place_at(WALK_BOUNDS.get_center() - Vector2(direction) * Vector2(60.2, 21), true)
 	configure_exit()
 	var right := direction.x > 0 if direction.x != 0 else random.randi_range(0, 1) == 1
 	var layout := Furnishings.Layout.DUEL

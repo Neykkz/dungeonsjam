@@ -2,10 +2,11 @@ class_name CoinDropComponent
 extends Node
 
 ## Переиспользуемый дроп монет: слушает HealthComponent.died и создаёт
-## ровно одну монету в текущей сцене. Не зависит от конкретного врага.
+## монеты в текущей комнате. Не зависит от конкретного врага.
 
 @export var coin_scene: PackedScene
 @export var health_component: HealthComponent
+@export_range(0, 20) var coin_count := 1
 ## Небольшой разброс, чтобы монета не появлялась ровно в центре трупа.
 @export var drop_direction: Vector2 = Vector2.ZERO
 
@@ -23,10 +24,11 @@ func _on_died() -> void:
 	var owner_node := get_parent() as Node2D
 	var spawn_position := owner_node.global_position if owner_node != null else Vector2.ZERO
 	var container := SpawnUtils.get_container(self)
-	var direction := drop_direction
-	if direction == Vector2.ZERO:
-		direction = Vector2(randf_range(-1.0, 1.0), randf_range(0.4, 1.0))
-	CoinDropComponent._spawn_coin.call_deferred(container, coin_scene, spawn_position, direction)
+	for index in coin_count:
+		var direction := drop_direction
+		if direction == Vector2.ZERO:
+			direction = Vector2(randf_range(-1.0, 1.0), randf_range(0.4, 1.0))
+		CoinDropComponent._spawn_coin.call_deferred(container, coin_scene, spawn_position, direction)
 
 
 static func _spawn_coin(container: Node, scene: PackedScene, spawn_position: Vector2, direction: Vector2) -> void:

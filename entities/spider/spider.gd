@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not knockback.velocity.is_zero_approx():
-		_knockback_blocked = move_and_collide(knockback.velocity * _world_scale() * delta) != null
+		_knockback_blocked = move_and_collide(knockback.get_motion_velocity() * _world_scale() * delta) != null
 		var bounds := _get_play_bounds().grow(-9.0 * _world_scale())
 		if bounds.has_area():
 			global_position = global_position.clamp(bounds.position, bounds.end)

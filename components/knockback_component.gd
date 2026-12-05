@@ -1,6 +1,8 @@
 class_name KnockbackComponent
 extends Node
 
+const TRAVEL_MULTIPLIER := 0.5
+
 ## Импульс отбрасывания для любой 2D-сущности. Плавно затухает.
 
 @export var strength_multiplier: float = 1.0
@@ -23,6 +25,10 @@ func reset() -> void:
 	velocity = Vector2.ZERO
 
 
+func get_motion_velocity() -> Vector2:
+	return velocity * TRAVEL_MULTIPLIER
+
+
 func _physics_process(delta: float) -> void:
 	if velocity == Vector2.ZERO:
 		return
@@ -30,7 +36,7 @@ func _physics_process(delta: float) -> void:
 	if actor == null:
 		velocity = Vector2.ZERO
 		return
-	actor.position += velocity * delta
+	actor.position += get_motion_velocity() * delta
 	velocity = velocity.move_toward(Vector2.ZERO, damping * delta)
 
 

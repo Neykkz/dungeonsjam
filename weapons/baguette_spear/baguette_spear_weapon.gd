@@ -1,6 +1,7 @@
 extends "res://weapons/hand_melee_weapon.gd"
 
 const RUNUP_DURATION := 0.75
+const RUNUP_SPEED_MULTIPLIER := 1.1
 const RUNUP_BONUS := 1.5
 const SAME_DIRECTION := 0.99
 const ChargeGauge := preload("res://weapons/effects/charge_gauge.gd")
@@ -16,7 +17,7 @@ func update_runup(direction: Vector2, delta: float) -> void:
 	if direction.dot(_runup_direction) < SAME_DIRECTION:
 		_runup_time = 0.0
 	_runup_direction = direction
-	_runup_time = minf(_runup_time + delta, RUNUP_DURATION)
+	_runup_time = minf(_runup_time + delta * RUNUP_SPEED_MULTIPLIER, RUNUP_DURATION)
 	queue_redraw()
 
 

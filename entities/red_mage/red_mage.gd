@@ -78,9 +78,10 @@ func _on_damaged(_damage: float, health_left: float) -> void:
 		return
 	if _hurt_flash != null:
 		_hurt_flash.kill()
-	sprite.self_modulate = Color("#ff8c8c")
+	var material := sprite.material as ShaderMaterial
+	material.set_shader_parameter(&"hit_flash", 1.0)
 	_hurt_flash = create_tween()
-	_hurt_flash.tween_property(sprite, "self_modulate", Color.WHITE, 0.16)
+	_hurt_flash.tween_property(material, "shader_parameter/hit_flash", 0.0, 0.26)
 
 
 func _on_died() -> void:
@@ -98,7 +99,7 @@ func _physics_process(delta: float) -> void:
 		desired = _update_combat(delta, player)
 	_walk_velocity = _walk_velocity.move_toward(desired, acceleration * delta)
 	var world_scale := absf(global_scale.x)
-	var motion_velocity := _walk_velocity + knockback.velocity * world_scale
+	var motion_velocity := _walk_velocity + knockback.get_motion_velocity() * world_scale
 	var bounds := _get_play_bounds().grow(-BODY_RADIUS * world_scale)
 	if bounds.has_area():
 		var destination := global_position + motion_velocity * delta

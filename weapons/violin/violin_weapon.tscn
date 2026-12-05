@@ -9,7 +9,6 @@ script = ExtResource("1_violin")
 hand_distance = 8.0
 attack_spawn_offset = 10.0
 max_charge_time = 2.0
-auto_release_at_full = true
 min_damage = 0.5
 max_damage = 2.0
 min_speed = 260.0

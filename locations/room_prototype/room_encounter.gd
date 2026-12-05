@@ -6,6 +6,7 @@ const Slime := preload("res://entities/slime/slime.gd")
 const STARTER_CHEST_SCENE := preload("res://interactables/chest.tscn")
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const Hero := preload("res://entities/hero/hero.gd")
+const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
 @export var lock_doors := true
 @export var require_starter_chest := false
@@ -50,7 +51,15 @@ func deactivate() -> void:
 	remove_from_group(SpawnUtils.WORLD_GROUP)
 	process_mode = Node.PROCESS_MODE_DISABLED
 	for child in get_children():
-		if child.is_in_group(&"encounter") or child.is_in_group(&"enemy_projectile"):
+		if child.is_in_group(&"encounter") or child.is_in_group(&"enemy_projectile") or child.is_in_group(&"player_attack"):
+			child.queue_free()
+
+
+func reset_enemies() -> void:
+	_started = false
+	_enemies_left = 0
+	for child in get_children():
+		if child.is_in_group(SPAWNED_ENEMY_GROUP) or child is Coin:
 			child.queue_free()
 
 
@@ -65,6 +74,10 @@ func _spawn_enemy(point: EnemySpawnPoint, movement_bounds: Rect2) -> void:
 	enemy.position = point.position
 	if enemy is Slime or enemy is ExcaliburKnight:
 		enemy.movement_bounds = movement_bounds
+	var coin_drop := enemy.get_node_or_null("CoinDropComponent") as CoinDropComponent
+	if coin_drop != null and point.coin_count >= 0:
+		coin_drop.coin_count = point.coin_count
+	enemy.add_to_group(SPAWNED_ENEMY_GROUP)
 	_enemies_left += 1
 	health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
 	add_child(enemy)

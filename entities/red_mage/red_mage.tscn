@@ -31,6 +31,7 @@ atlas = ExtResource("4")
 region = Rect2(87, 64, 86, 99)
 
 [sub_resource type="ShaderMaterial" id="RedRobe"]
+resource_local_to_scene = true
 shader = ExtResource("5")
 
 [sub_resource type="SpriteFrames" id="Frames"]
