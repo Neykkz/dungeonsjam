@@ -5,12 +5,14 @@ const EnemySpawnPoint := preload("res://locations/room_prototype/enemy_spawn_poi
 const Slime := preload("res://entities/slime/slime.gd")
 const STARTER_CHEST_SCENE := preload("res://interactables/chest.tscn")
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
+const ScreenFade := preload("res://ui/screen_fade.gd")
 const Hero := preload("res://entities/hero/hero.gd")
 const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
 @export var lock_doors := true
 @export var require_starter_chest := false
 @export var required_pickup: WeaponPickup
+@export var required_audience: Queen
 @export var completion_reward: PackedScene
 @export var skip_if_weapon_unlocked: StringName
 @export var finishes_run := false
@@ -24,6 +26,9 @@ var _waiting_for_reward := false
 var _waiting_for_pickup := false
 var has_chests := false
 var waiting_for_weapon := false
+var waiting_for_audience: bool:
+	get:
+		return required_audience != null and required_audience.has_pending_audience()
 
 
 func has_live_enemies() -> bool:
@@ -35,6 +40,8 @@ func _ready() -> void:
 	if required_pickup != null:
 		_waiting_for_pickup = true
 		required_pickup.collected.connect(_on_required_pickup_collected, CONNECT_ONE_SHOT)
+	if required_audience != null:
+		required_audience.audience_finished.connect(_update_doors, CONNECT_ONE_SHOT)
 	for child in get_children():
 		if child is Chest:
 			_register_chest(child)
@@ -138,15 +145,21 @@ func _on_required_pickup_collected(_weapon: WeaponData) -> void:
 
 
 func _show_victory() -> void:
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	if not is_inside_tree() or not is_visible_in_tree():
 		return
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
 	if is_instance_valid(hero) and hero.hp > 0:
+		var tree := get_tree()
+		tree.paused = true
 		GameAudio.play_cue(&"victory")
-		if victory_comic != null and get_tree().change_scene_to_packed(victory_comic) == OK:
-			return
+		var curtain := await ScreenFade.to_black(tree.current_scene)
+		if victory_comic != null:
+			tree.paused = false
+			if tree.change_scene_to_packed(victory_comic) == OK:
+				return
 		add_child(VICTORY_SCENE.instantiate())
+		curtain.queue_free()
 
 
 func _register_chest(chest: Chest) -> void:
@@ -189,5 +202,5 @@ func _update_doors() -> void:
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
 	waiting_for_weapon = _waiting_for_pickup or _waiting_for_reward or (_enemies_left == 0 and has_chests and is_instance_valid(hero) \
 		and hero.weapon_holder.get_weapon_data(GameState.equipped_weapon_id) == null)
-	_room.cleared = _enemies_left == 0 and not waiting_for_weapon and not finishes_run
+	_room.cleared = _enemies_left == 0 and not waiting_for_weapon and not waiting_for_audience and not finishes_run
 	_room.queue_redraw()

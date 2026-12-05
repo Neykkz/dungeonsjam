@@ -1,6 +1,7 @@
 extends Node2D
 
 const Hero := preload("res://entities/hero/hero.gd")
+const ScreenFade := preload("res://ui/screen_fade.gd")
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Furnishings := preload("res://locations/room_furnishings.gd")
 const Slime := preload("res://entities/slime/slime.gd")
@@ -179,7 +180,6 @@ func _spawn_queen() -> void:
 	queen.create_tween().tween_property(queen, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
 	if _queen_audience_pending and queen.has_pending_audience() and hero.hp > 0:
 		queen.audience_finished.connect(_on_queen_audience_finished, CONNECT_ONE_SHOT)
-		queen.start_audience()
 	else:
 		_on_queen_audience_finished()
 
@@ -334,10 +334,13 @@ func _show_victory() -> void:
 		return
 	victory_pending = true
 	GameAudio.play_cue(&"victory")
-	await get_tree().create_timer(0.65).timeout
-	if not is_inside_tree():
+	await get_tree().create_timer(0.15, false).timeout
+	if not is_inside_tree() or hero.hp <= 0:
 		return
+	get_tree().paused = true
+	var curtain := await ScreenFade.to_black(self)
 	add_child(VICTORY_SCENE.instantiate())
+	curtain.queue_free()
 
 
 func get_music_context() -> StringName:

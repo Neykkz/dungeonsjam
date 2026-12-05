@@ -31,6 +31,12 @@ layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
+[node name="AdvanceHint" type="Label" parent="Overlay/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "E / Пробел / Enter — далее"
+horizontal_alignment = 1
+
 [node name="Yes" type="Button" parent="Overlay/Panel/Margin/Content/Choices"]
 custom_minimum_size = Vector2(120, 36)
 layout_mode = 2

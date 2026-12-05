@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
 [ext_resource type="Script" uid="uid://ct2ujctgekibo" path="res://locations/room_prototype/enemy_spawn_point.gd" id="4_point"]
 [ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://entities/npcs/queen.tscn" id="queen"]
 [ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire_mage"]
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red_mage"]
@@ -120,16 +121,19 @@ position = Vector2(174, 136)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Room04" parent="Rooms" parent_id_path=PackedInt32Array(952343462) index="3" unique_id=902689683]
-open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
-
 [node name="Decor" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="2"]
 visible = false
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="3"]
+[node name="Encounter" type="Node2D" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="3" node_paths=PackedStringArray("required_audience")]
 z_as_relative = false
 script = ExtResource("3_encounter")
-lock_doors = false
+required_audience = NodePath("Queen")
+
+[node name="Queen" parent="Rooms/Room04/Encounter" node_paths=PackedStringArray("hero") instance=ExtResource("queen")]
+position = Vector2(200, 89)
+hero = NodePath("../../../../Hero")
+offering_location_id = &"ending_1_audience"
+keep_gift_in_room = true
 
 [node name="Chest" parent="Rooms/Room04/Encounter" instance=ExtResource("chest")]
 position = Vector2(160, 96)
