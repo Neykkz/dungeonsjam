@@ -83,7 +83,7 @@ func _process(_delta: float) -> void:
 		return
 	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
 	if encounter != null and encounter.waiting_for_audience:
-		door_hint.text = "Поговорите с принцессой [E]"
+		door_hint.text = KeyBindings.format_hint("Поговорите с принцессой [E]")
 	elif encounter != null and encounter.waiting_for_weapon:
 		door_hint.text = "Возьмите оружие"
 	else:

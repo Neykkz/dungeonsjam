@@ -44,7 +44,7 @@ func _ready() -> void:
 	decline_button.pressed.connect(_answer.bind(false))
 	marker.visible = has_pending_audience()
 	if not marker.visible:
-		prompt.text = "[E] Сделать подношение"
+		KeyBindings.set_hint_text(prompt, "[E] Сделать подношение")
 
 
 func _process(delta: float) -> void:
@@ -159,7 +159,7 @@ func _finish_audience() -> void:
 	if _first_conversation:
 		GameState.complete_queen_audience(_offering_location())
 		marker.hide()
-		prompt.text = "[E] Сделать подношение"
+		KeyBindings.set_hint_text(prompt, "[E] Сделать подношение")
 		audience_finished.emit()
 
 

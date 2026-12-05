@@ -157,6 +157,13 @@ func format_hint(text: String) -> String:
 	return result
 
 
+## Задаёт текст с подсказкой клавиш и обновляет его при переназначении.
+func set_hint_text(label: Label, text: String) -> void:
+	label.set_meta(HINT_META, text)
+	label.add_to_group(&"key_hint_labels")
+	label.text = format_hint(text)
+
+
 func _reset_to_defaults() -> void:
 	_bindings.clear()
 	for action: StringName in ACTIONS:
