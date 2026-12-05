@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://entities/npcs/guide.tscn" id="true_guide"]
+[ext_resource type="Texture2D" path="res://assets/npc/true_guide_3.png" id="guide_portrait"]
+
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://ui/neutral_ending.tscn" id="neutral_ending"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
@@ -181,6 +184,13 @@ victory_comic = ExtResource("neutral_ending")
 position = Vector2(160, 95)
 script = ExtResource("spawn_point")
 enemy_scene = ExtResource("eye_boss")
+
+[node name="TrueGuide" parent="Rooms/Room01" node_paths=PackedStringArray("hero") instance=ExtResource("true_guide")]
+position = Vector2(119, 124)
+hero = NodePath("../../../Hero")
+idle_sway = 0.0
+portrait = ExtResource("guide_portrait")
+dialogue_lines = PackedStringArray("И вот ты снова здесь. Тебе стоит быть аккуратнее.", "Теперь я не думаю, что кто-то сможет тебе помешать.", "Знаешь, что это подземелье принцессы?", "Ты бы мог мне помочь остановить её.", "Однажды я тоже пожертвовал деньги королевству, а потом… встретил купца.", "Я не хочу об этом говорить.")
 
 [node name="RoomLabel" parent="." index="2"]
 mouse_filter = 2
