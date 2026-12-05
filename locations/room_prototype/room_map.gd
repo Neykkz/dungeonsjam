@@ -17,6 +17,7 @@ const WALK_BOUNDS := Rect2(
 }
 @export var shop_label := "Торговец"
 @export var shop_is_passage := false
+@export var rotate_side_doors := false
 @export var excluded_rooms: Array[StringName] = []
 @export var reset_coins_on_enter := false
 @export var starting_weapon: StringName
@@ -42,6 +43,7 @@ func _ready() -> void:
 		GameState.equip_weapon(starting_weapon)
 	add_to_group(&"play_bounds")
 	hero.movement_bounds = WALK_BOUNDS
+	shop.rotate_side_doors = rotate_side_doors
 	shop.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
 	shop.hide()
 	if shop_is_passage:
@@ -57,6 +59,7 @@ func _ready() -> void:
 		rooms_by_cell[Vector2i(room.position / ROOM_SIZE)] = room
 	for cell in rooms_by_cell:
 		var room := rooms_by_cell[cell]
+		room.rotate_side_doors = rotate_side_doors
 		var archways: Array[Vector2i] = []
 		for direction in DIRECTIONS:
 			if rooms_by_cell.has(cell + direction) or shop_entrances.get(cell) == direction:
