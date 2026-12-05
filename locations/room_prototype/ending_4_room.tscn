@@ -13,6 +13,11 @@
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_05.tscn" id="room_05"]
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decor/room_06.tscn" id="room_06"]
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decor/shop.tscn" id="shop"]
+[ext_resource type="Script" path="res://locations/room_prototype/room_encounter.gd" id="encounter"]
+[ext_resource type="Script" path="res://locations/room_prototype/enemy_spawn_point.gd" id="spawn_point"]
+[ext_resource type="PackedScene" path="res://entities/dragon_boss/dragon_boss.tscn" id="dragon"]
+[ext_resource type="PackedScene" path="res://weapons/weapon_pickup.tscn" id="pickup"]
+[ext_resource type="Resource" path="res://weapons/wooden_sword/wooden_sword.tres" id="sword"]
 
 [node name="Ending4Room" type="Node2D"]
 scale = Vector2(3, 3)
@@ -90,6 +95,10 @@ color = Color(0.76, 0.74, 0.80, 1)
 
 [node name="Decor" parent="Rooms/Room01" instance=ExtResource("room_01")]
 
+[node name="StarterSword" parent="Rooms/Room01" instance=ExtResource("pickup")]
+position = Vector2(166, 106)
+weapon_data = ExtResource("sword")
+
 [node name="Decor" parent="Rooms/Room02" instance=ExtResource("room_02")]
 
 [node name="Decor" parent="Rooms/Room03" instance=ExtResource("room_03")]
@@ -99,5 +108,15 @@ color = Color(0.76, 0.74, 0.80, 1)
 [node name="Decor" parent="Rooms/Room05" instance=ExtResource("room_05")]
 
 [node name="Decor" parent="Rooms/Room06" instance=ExtResource("room_06")]
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room06"]
+z_as_relative = false
+script = ExtResource("encounter")
+finishes_run = true
+
+[node name="DragonSpawn" type="Marker2D" parent="Rooms/Room06/Encounter"]
+position = Vector2(194, 98)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("dragon")
 
 [node name="Decor" parent="Rooms/Shop" instance=ExtResource("shop")]
