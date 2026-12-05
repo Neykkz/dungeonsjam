@@ -4,6 +4,7 @@ class_name MerchantEjection
 signal hero_ejected
 
 const MerchantSales := preload("res://interactables/merchant_sales.gd")
+const ABANDONED_NOTE := preload("res://interactables/abandoned_shop_note.tscn")
 const REACTION_FONT := preload("res://ui/pixel_effect_font.tres")
 const LAUNCH_X := -45.0
 const LAUNCH_RISE := 22.0
@@ -24,7 +25,7 @@ func _ready() -> void:
 func intercept_exit() -> bool:
 	if _ejecting:
 		return true
-	if not sales.is_visible_in_tree() or sales.has_purchase() or sales.can_afford_item():
+	if not is_instance_valid(merchant) or not sales.is_visible_in_tree() or sales.has_purchase() or sales.can_afford_item():
 		return false
 	_ejecting = true
 	_eject_hero.call_deferred()
@@ -39,10 +40,21 @@ func _input(event: InputEvent) -> void:
 func _eject_hero() -> void:
 	await _play_confrontation()
 	await _launch_hero()
+	_abandon_market()
 	hero_ejected.emit()
 	var landing_start := Vector2(LAUNCH_X, _arrival_position.y - LAUNCH_RISE)
 	await hero.play_shop_landing(landing_start, _arrival_position)
 	_ejecting = false
+
+
+func _abandon_market() -> void:
+	var note := ABANDONED_NOTE.instantiate() as Node2D
+	note.position = merchant.position + Vector2(0, 12)
+	merchant.get_parent().add_child(note)
+	merchant.hide()
+	merchant.queue_free()
+	for slot: ShopWeaponSlot in sales.stands.get_children():
+		slot.setup(null, 0)
 
 
 func _play_confrontation() -> void:
@@ -60,10 +72,8 @@ func _play_confrontation() -> void:
 	merchant.warn_customer("А, у тебя нет денег.")
 	await get_tree().create_timer(1.65).timeout
 	await _show_hero_reaction()
-	merchant.warn_customer("Фу, ты нищий!")
-	await get_tree().create_timer(1.55).timeout
 	await merchant.hide_warning()
-	await merchant.swing_at_customer("")
+	await merchant.swing_at_customer("ФУ, НИЩИЙ!", true)
 
 
 func _show_hero_reaction() -> void:

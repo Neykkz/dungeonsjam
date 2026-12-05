@@ -48,7 +48,7 @@ func hide_warning() -> void:
 	dialogue.modulate.a = 1.0
 
 
-func swing_at_customer(impact_message := "ФУ НИЩЕТА") -> void:
+func swing_at_customer(impact_message := "ФУ НИЩЕТА", show_during_windup := false) -> void:
 	_idle.kill()
 	arm.position = Vector2(3, -7)
 	arm.rotation_degrees = 8.0
@@ -57,6 +57,10 @@ func swing_at_customer(impact_message := "ФУ НИЩЕТА") -> void:
 	fist.modulate.a = 0.0
 	palm.modulate.a = 0.0
 	arm.show()
+	if show_during_windup and not impact_message.is_empty():
+		_show_impact_text(impact_message)
+		var text_pop := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		text_pop.tween_property(impact_text, "scale", Vector2.ONE * 0.5, 0.15)
 
 	var windup := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	windup.tween_property(arm, "position", Vector2(12, -15), 0.76)
@@ -78,12 +82,8 @@ func swing_at_customer(impact_message := "ФУ НИЩЕТА") -> void:
 
 	GameAudio.play_cue(&"hero_hurt")
 	var recover := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	if not impact_message.is_empty():
-		impact_text.position = Vector2(-128, -47)
-		impact_text.modulate.a = 1.0
-		impact_text.scale = Vector2.ONE * 0.42
-		impact_text.text = impact_message
-		impact_text.show()
+	if not show_during_windup and not impact_message.is_empty():
+		_show_impact_text(impact_message)
 		recover.tween_property(impact_text, "scale", Vector2.ONE * 0.5, 0.15)
 		recover.tween_property(impact_text, "position:y", -55.0, 1.09)
 		recover.tween_property(impact_text, "modulate:a", 0.0, 0.24).set_delay(0.85)
@@ -91,6 +91,14 @@ func swing_at_customer(impact_message := "ФУ НИЩЕТА") -> void:
 	recover.tween_property(palm, "modulate:a", 0.0, 0.22).set_delay(0.10)
 	recover.tween_property(sprite, "rotation_degrees", 0.0, 0.35)
 	recover.finished.connect(_finish_swing)
+
+
+func _show_impact_text(message: String) -> void:
+	impact_text.position = Vector2(-128, -47)
+	impact_text.modulate.a = 1.0
+	impact_text.scale = Vector2.ONE * 0.42
+	impact_text.text = message
+	impact_text.show()
 
 
 func _finish_swing() -> void:
