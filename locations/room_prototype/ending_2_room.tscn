@@ -74,11 +74,15 @@ require_starter_chest = true
 position = Vector2(160, 91)
 keep_loot_in_room = true
 
-[node name="Queen" parent="Rooms/Room03" index="3" node_paths=PackedStringArray("hero") instance=ExtResource("queen")]
+[node name="Encounter" type="Node2D" parent="Rooms/Room03" parent_id_path=PackedInt32Array(1893183805) index="3" node_paths=PackedStringArray("required_audience")]
+z_as_relative = false
+script = ExtResource("2_kt204")
+required_audience = NodePath("Queen")
+
+[node name="Queen" parent="Rooms/Room03/Encounter" node_paths=PackedStringArray("hero") instance=ExtResource("queen")]
 position = Vector2(160, 77)
-hero = NodePath("../../../Hero")
+hero = NodePath("../../../../Hero")
 offering_location_id = &"ending_2_audience"
-mandatory_audience = true
 keep_gift_in_room = true
 
 [node name="Market" type="Node2D" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="3"]

@@ -138,13 +138,10 @@ func has_queen_offering(location_id: StringName) -> bool:
 
 
 func try_make_queen_offering(location_id: StringName, amount: int) -> bool:
-	if has_queen_offering(location_id):
+	if amount < 0 or amount > coins:
 		return false
 	_queen_offerings[location_id] = amount
-	if try_spend_coins(amount):
-		return true
-	_queen_offerings.erase(location_id)
-	return false
+	return try_spend_coins(amount)
 
 
 func add_potion(potion: PotionData) -> void:

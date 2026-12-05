@@ -16,15 +16,19 @@ const ScreenFade := preload("res://ui/screen_fade.gd")
 @onready var _controls: Label = $Controls
 @onready var _navigation_hint := _controls.text
 var _frame := 0
-var _leaving := false
+var _transitioning := false
 
 
 func _ready() -> void:
 	_show_frame()
+	if not restart_after_comic:
+		_transitioning = true
+		await ScreenFade.from_black(self)
+		_transitioning = false
 
 
 func _input(event: InputEvent) -> void:
-	if _leaving:
+	if _transitioning:
 		get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -49,11 +53,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _leave_prologue() -> void:
-	_leaving = true
+	_transitioning = true
 	var curtain := await ScreenFade.to_black(self)
 	if GameState.return_to_start() != OK:
 		curtain.queue_free()
-		_leaving = false
+		_transitioning = false
 
 
 func _show_frame() -> void:

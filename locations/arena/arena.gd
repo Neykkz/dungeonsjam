@@ -180,7 +180,6 @@ func _spawn_queen() -> void:
 	queen.create_tween().tween_property(queen, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
 	if _queen_audience_pending and queen.has_pending_audience() and hero.hp > 0:
 		queen.audience_finished.connect(_on_queen_audience_finished, CONNECT_ONE_SHOT)
-		queen.start_audience()
 	else:
 		_on_queen_audience_finished()
 

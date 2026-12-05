@@ -3,28 +3,38 @@ extends "res://entities/npcs/guide.gd"
 
 signal audience_finished
 
-enum AudienceStep { CLOSED, GREETING, PROMISE, CHOICE, FAREWELL }
+enum AudienceStep { CLOSED, STORY, CHOICE, REPLY, FAREWELL, KNIGHT }
 
 const WEAPON_PICKUP := preload("res://weapons/weapon_pickup.tscn")
 const POTION_CHANCE := 0.08
 const WEAPON_CHANCE := 0.02
-const GREETING := "Храброе сердце! Я королева, и мою щедрость знают во всём королевстве."
-const PROMISE := "За подношение я могу подарить зелье, оружие… или просто свою королевскую благодарность."
+const STORY: Array[String] = [
+	"Здравствуй, путник! Ты тоже пришёл отдать долг Тавернищику?",
+	"Будь осторожен. Нельзя верить каждому в подземелье.",
+	"Со мной всегда мой верный рыцарь. Он чувствует опасность издалека.",
+	"Ты тоже хочешь выбраться отсюда? Я буду тебе очень благодарна, если ты расчистишь проход.",
+	"Ты можешь также помочь королевству. Я немного балуюсь зельевареньем. За небольшое пожертвование королевству я могу попробовать приготовить его тебе.",
+]
+const FAREWELL := 'Удачи! 0"W"0'
+const KNIGHT_LINE := "Бойся опасностей на пути…"
 
 @export_range(0, 100) var offering_cost := 5
 ## Можно задать отдельный ключ для разных комнат, созданных из одной сцены.
 @export var offering_location_id: StringName
-@export var mandatory_audience := false
 @export var keep_gift_in_room := false
 
 @onready var audience: CanvasLayer = $Audience
+@onready var marker: Sprite2D = $AudienceMarker
+@onready var speaker: Label = $Audience/Overlay/Panel/Margin/Content/Speaker
 @onready var audience_text: Label = $Audience/Overlay/Panel/Margin/Content/Text
 @onready var choices: HBoxContainer = $Audience/Overlay/Panel/Margin/Content/Choices
+@onready var advance_hint: Label = $Audience/Overlay/Panel/Margin/Content/AdvanceHint
 @onready var accept_button: Button = choices.get_node("Yes")
 @onready var decline_button: Button = choices.get_node("No")
 
 var _step := AudienceStep.CLOSED
-var _line_delay: Tween
+var _story_index := 0
+var _first_conversation := false
 var _restore_movement := false
 var _restore_keyboard := false
 
@@ -32,23 +42,13 @@ var _restore_keyboard := false
 func _ready() -> void:
 	accept_button.pressed.connect(_answer.bind(true))
 	decline_button.pressed.connect(_answer.bind(false))
-	if mandatory_audience:
-		visibility_changed.connect(_start_when_visible)
-		_start_when_visible()
-
-
-func _start_when_visible() -> void:
-	if is_visible_in_tree():
-		_start_mandatory_audience.call_deferred()
-
-
-func _start_mandatory_audience() -> void:
-	if is_visible_in_tree():
-		start_audience()
+	marker.visible = has_pending_audience()
+	if not marker.visible:
+		prompt.text = "[E] Сделать подношение"
 
 
 func _process(delta: float) -> void:
-	if _step != AudienceStep.CLOSED or not has_pending_audience():
+	if _step != AudienceStep.CLOSED:
 		prompt.hide()
 		return
 	super._process(delta)
@@ -57,24 +57,22 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _step == AudienceStep.CLOSED:
 		return
-	if event.is_action("interact"):
-		get_viewport().set_input_as_handled()
-		return
+	var interact := event.is_action("interact")
 	var cancel := event.is_action("ui_cancel")
-	if not cancel and not event.is_action("ui_accept"):
+	var accept := event.is_action("ui_accept")
+	if not (interact or cancel or accept):
 		return
-	if event.is_echo():
-		get_viewport().set_input_as_handled()
-	elif _step != AudienceStep.CHOICE and event.is_pressed():
-		get_viewport().set_input_as_handled()
-		_line_delay.kill()
+	if _step == AudienceStep.CHOICE and accept and not event.is_echo():
+		return
+	get_viewport().set_input_as_handled()
+	if _step != AudienceStep.CHOICE and not cancel and event.is_pressed() and not event.is_echo():
 		_advance_dialogue()
-	elif cancel:
-		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact") or not has_pending_audience() or not can_talk():
+	if not event.is_action_pressed("interact") or event.is_echo() or not can_talk():
+		return
+	if not hero.is_physics_processing() or not hero.is_processing_unhandled_key_input():
 		return
 	get_viewport().set_input_as_handled()
 	start_audience()
@@ -85,9 +83,11 @@ func has_pending_audience() -> bool:
 
 
 func start_audience() -> void:
-	if _step != AudienceStep.CLOSED or not has_pending_audience() or not is_instance_valid(hero) or hero.hp <= 0:
+	if _step != AudienceStep.CLOSED or not is_instance_valid(hero) or hero.hp <= 0:
 		return
-	_step = AudienceStep.GREETING
+	_first_conversation = has_pending_audience()
+	_story_index = 0
+	speaker.text = "Принцесса"
 	_restore_movement = hero.is_physics_processing()
 	_restore_keyboard = hero.is_processing_unhandled_key_input()
 	hero.set_physics_process(false)
@@ -99,53 +99,68 @@ func start_audience() -> void:
 	prompt.hide()
 	dialogue.hide()
 	audience.show()
-	_show_line(GREETING, 3.2)
+	if _first_conversation:
+		_step = AudienceStep.STORY
+		audience_text.text = STORY[_story_index]
+	else:
+		_show_choice()
 
 
-func _show_line(text: String, duration: float) -> void:
-	audience_text.text = text
-	_line_delay = create_tween()
-	_line_delay.tween_interval(duration)
-	_line_delay.tween_callback(_advance_dialogue)
+func _show_choice() -> void:
+	_step = AudienceStep.CHOICE
+	audience_text.text = "Сделаешь подношение за %d монет?" % offering_cost
+	choices.show()
+	advance_hint.hide()
+	accept_button.grab_focus()
 
 
 func _advance_dialogue() -> void:
 	match _step:
-		AudienceStep.GREETING:
-			_step = AudienceStep.PROMISE
-			_show_line(PROMISE, 3.7)
-		AudienceStep.PROMISE:
-			_step = AudienceStep.CHOICE
-			audience_text.text = "Сделаешь подношение за %d монет?" % offering_cost
-			choices.show()
-			accept_button.grab_focus()
+		AudienceStep.STORY:
+			_story_index += 1
+			if _story_index < STORY.size():
+				audience_text.text = STORY[_story_index]
+			else:
+				_show_choice()
+		AudienceStep.REPLY:
+			if _first_conversation:
+				_step = AudienceStep.FAREWELL
+				audience_text.text = FAREWELL
+			else:
+				_finish_audience()
 		AudienceStep.FAREWELL:
+			_step = AudienceStep.KNIGHT
+			speaker.text = "Рыцарь"
+			audience_text.text = KNIGHT_LINE
+		AudienceStep.KNIGHT:
 			_finish_audience()
 
 
 func _answer(accepted: bool) -> void:
 	if _step != AudienceStep.CHOICE:
 		return
-	_step = AudienceStep.FAREWELL
+	_step = AudienceStep.REPLY
 	choices.hide()
-	var reply: String
+	advance_hint.show()
 	if not accepted:
-		reply = "Как пожелаешь, рыцарь. Ступай с миром."
+		audience_text.text = "Как пожелаешь, рыцарь."
 	elif GameState.try_make_queen_offering(_offering_location(), offering_cost):
-		reply = _reward_for_roll(randf())
+		audience_text.text = _reward_for_roll(randf())
 	else:
-		reply = "У тебя не хватает монет. Ступай с миром, рыцарь."
-	_show_line(reply, 1.8)
+		audience_text.text = "У тебя не хватает монет."
 
 
 func _finish_audience() -> void:
-	GameState.complete_queen_audience(_offering_location())
 	audience.hide()
 	_step = AudienceStep.CLOSED
 	if is_instance_valid(hero):
 		hero.set_physics_process(_restore_movement)
 		hero.set_process_unhandled_key_input(_restore_keyboard)
-	audience_finished.emit()
+	if _first_conversation:
+		GameState.complete_queen_audience(_offering_location())
+		marker.hide()
+		prompt.text = "[E] Сделать подношение"
+		audience_finished.emit()
 
 
 func _offering_location() -> StringName:
