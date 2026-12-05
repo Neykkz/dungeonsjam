@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://components/screen_shake_component.gd" id="4"]
 
 [sub_resource type="RectangleShape2D" id="HurtZone"]
-size = Vector2(100, 62.5)
+size = Vector2(80, 60)
 
 [sub_resource type="Gradient" id="FlameFalloff"]
 offsets = PackedFloat32Array(0, 0.34, 1)
@@ -38,7 +38,7 @@ script = ExtResource("3")
 hurtbox_layer = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
-position = Vector2(0, -14)
+position = Vector2(0, -25)
 shape = SubResource("HurtZone")
 
 [node name="ScreenShakeComponent" type="Node" parent="."]

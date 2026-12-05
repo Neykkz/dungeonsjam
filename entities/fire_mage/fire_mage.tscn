@@ -10,7 +10,7 @@ size = Vector2(20, 27)
 script = ExtResource("2")
 
 [node name="CollisionShape2D" parent="HurtboxComponent" index="0"]
-position = Vector2(0, -10.5)
+position = Vector2(0, -13)
 shape = SubResource("MageHurtbox")
 
 [node name="HealthBar" parent="." index="4"]

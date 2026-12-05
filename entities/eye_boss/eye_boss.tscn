@@ -10,7 +10,7 @@
 radius = 11.0
 
 [sub_resource type="CircleShape2D" id="Zone"]
-radius = 18.0
+radius = 22.0
 
 [node name="EyeBoss" type="CharacterBody2D" groups=["attack_control_immune", "boss_hud", "dungeon_damageable", "enemies"]]
 collision_layer = 16
@@ -34,7 +34,7 @@ script = ExtResource("3")
 hurtbox_layer = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
-position = Vector2(0, -7)
+position = Vector2(0, -24)
 shape = SubResource("Zone")
 
 [node name="PainStunComponent" type="Node" parent="."]

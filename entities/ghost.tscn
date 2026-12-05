@@ -3,9 +3,16 @@
 [ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="1"]
 [ext_resource type="Script" path="res://entities/ghost.gd" id="2"]
 
+[sub_resource type="RectangleShape2D" id="GhostHurt"]
+size = Vector2(16, 25)
+
 [node name="Ghost" instance=ExtResource("1")]
 collision_mask = 0
 script = ExtResource("2")
+
+[node name="CollisionShape2D" parent="HurtboxComponent" index="0"]
+position = Vector2(0, -15)
+shape = SubResource("GhostHurt")
 
 [node name="HealthBar" parent="." index="4"]
 position = Vector2(0, -34)

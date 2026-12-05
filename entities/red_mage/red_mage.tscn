@@ -19,6 +19,9 @@
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 8.0
 
+[sub_resource type="RectangleShape2D" id="Hurt"]
+size = Vector2(18, 24)
+
 [sub_resource type="AtlasTexture" id="Charge"]
 atlas = ExtResource("2")
 region = Rect2(48, 65, 154, 155)
@@ -98,7 +101,8 @@ script = ExtResource("7")
 hurtbox_layer = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
-shape = SubResource("Body")
+position = Vector2(0, -10)
+shape = SubResource("Hurt")
 
 [node name="KnockbackComponent" type="Node" parent="."]
 script = ExtResource("8")
@@ -119,6 +123,8 @@ script = ExtResource("12")
 coin_scene = ExtResource("13")
 
 [node name="HitboxComponent" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("14")
 damage = 1.0
 target_mask = 0

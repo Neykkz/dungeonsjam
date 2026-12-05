@@ -62,6 +62,10 @@ func _ready() -> void:
 		return
 	health.set_max_health(max_hp)
 	if is_boss:
+		# The boss sprite is drawn 1.8x larger; keep the hurtbox on the art.
+		var hurt_shape := $HurtboxComponent/CollisionShape2D as Node2D
+		hurt_shape.scale = Vector2.ONE * 1.8
+		hurt_shape.position = Vector2(0, -5.5)
 		$HealthBar.queue_free()
 		set_meta(&"boss_title", "Король слизней")
 		add_to_group(&"boss_hud")

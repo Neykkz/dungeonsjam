@@ -24,6 +24,8 @@ var _limit_notified: bool = false
 func _ready() -> void:
 	monitoring = true
 	monitorable = false
+	# Hitboxes only look for targets; on layer 1 they would block enemy shots aimed at the hero.
+	collision_layer = 0
 	collision_mask = target_mask
 	if source == null:
 		source = get_parent()

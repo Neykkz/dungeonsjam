@@ -9,8 +9,8 @@
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 7.0
 
-[sub_resource type="CircleShape2D" id="HurtZone"]
-radius = 10.0
+[sub_resource type="RectangleShape2D" id="HurtZone"]
+size = Vector2(18, 24)
 
 [node name="ExcaliburKnight" type="CharacterBody2D" groups=["attack_control_immune", "boss_hud", "dungeon_damageable", "enemies"]]
 collision_layer = 16
@@ -36,7 +36,7 @@ script = ExtResource("3")
 hurtbox_layer = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
-position = Vector2(0, -5)
+position = Vector2(0, -12)
 shape = SubResource("HurtZone")
 
 [node name="PainStunComponent" type="Node" parent="."]

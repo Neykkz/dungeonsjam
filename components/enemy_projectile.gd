@@ -9,6 +9,8 @@ const WALL_LAYER := 2
 @export var damage := 1
 @export var reflected_damage := -1.0
 @export var reflected_knockback := 0.0
+## Radius of the projectile's ground footprint. 0 keeps a thin ray.
+@export var hit_radius := 3.0
 
 @onready var reflection := get_node_or_null("ReflectableProjectileComponent") as ReflectableProjectileComponent
 
@@ -17,6 +19,7 @@ var elapsed := 0.0
 var _wall_mask := WALL_LAYER
 var _remaining := 0.0
 var _bounds_provider: Node
+var _hit_shape: CircleShape2D
 
 
 func _ready() -> void:
@@ -64,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		if player != null:
 			ray.exclude = [player.get_rid()]
 
-	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
+	var hit := _sweep(ray) if hit_radius > 0.0 else get_world_2d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and _resolve_hit(hit.get("collider"), reflected):
 		queue_free()
 		return
@@ -75,6 +78,38 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	queue_redraw()
+
+
+## Sweeps a circle of hit_radius along the ray so the projectile hits with its
+## visible edge instead of a single centre point.
+func _sweep(ray: PhysicsRayQueryParameters2D) -> Dictionary:
+	if _hit_shape == null:
+		_hit_shape = CircleShape2D.new()
+	_hit_shape.radius = hit_radius * maxf(absf(global_scale.x), 0.001)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _hit_shape
+	query.transform = Transform2D(0.0, ray.from)
+	query.motion = ray.to - ray.from
+	query.collision_mask = ray.collision_mask
+	query.collide_with_areas = true
+	query.exclude = ray.exclude
+	var space := get_world_2d().direct_space_state
+	var fractions := space.cast_motion(query)
+	if fractions.is_empty() or fractions[1] >= 1.0:
+		return {}
+	query.transform = Transform2D(0.0, ray.from + query.motion * fractions[1])
+	query.motion = Vector2.ZERO
+	var best: Object = null
+	for result in space.intersect_shape(query, 8):
+		var collider: Object = result.get("collider")
+		if collider == null:
+			continue
+		# Prefer the actual target over a wall touched at the same moment.
+		if collider is HurtboxComponent or (collider is Node and (collider as Node).is_in_group("player")):
+			return {"collider": collider}
+		if best == null:
+			best = collider
+	return {} if best == null else {"collider": best}
 
 
 func _resolve_hit(collider: Object, reflected: bool) -> bool:

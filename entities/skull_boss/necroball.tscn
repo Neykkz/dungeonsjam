@@ -8,6 +8,7 @@ z_index = 1
 script = ExtResource("1")
 speed = 104.0
 lifetime = 1.8
+hit_radius = 5.0
 reflected_damage = 1.5
 
 [node name="ReflectableProjectileComponent" type="Node" parent="."]
