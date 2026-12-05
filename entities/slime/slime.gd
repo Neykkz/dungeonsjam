@@ -63,6 +63,8 @@ func _ready() -> void:
 	health.set_max_health(max_hp)
 	if is_boss:
 		$HealthBar.queue_free()
+		set_meta(&"boss_title", "Король слизней")
+		add_to_group(&"boss_hud")
 	health.damaged.connect(_on_damage)
 	health.died.connect(_on_death)
 

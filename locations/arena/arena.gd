@@ -29,7 +29,6 @@ const CLEAR_REWARD := 5
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
 const SHOP_SCENE_PATH := "res://locations/pre_boss_shop.tscn"
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-const HEALTH_FRAME := preload("res://assets/ui/dungeon-health-frame.png")
 const LEFT_SPAWNS := [Vector2(111, 72), Vector2(131, 91), Vector2(131, 112), Vector2(111, 128)]
 const RIGHT_SPAWNS := [Vector2(209, 72), Vector2(189, 91), Vector2(189, 112), Vector2(209, 128)]
 
@@ -91,7 +90,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _room_has_chest and not hero.weapon_holder.has_weapon():
 		return
-	if dungeon_room.get_exit_trigger().has_point(hero.position):
+	if dungeon_room.get_exit_trigger().grow(DungeonRoom.EXIT_TRIGGER_MARGIN).has_point(hero.position):
 		enter_room()
 
 
@@ -281,7 +280,6 @@ func spawn_knight(direction: Vector2i) -> void:
 	knight.movement_bounds = WALK_BOUNDS
 	knight_reward_pending = true
 	enemies.add_child(knight)
-	knight.health.health_changed.connect(queue_redraw.unbind(2))
 	knight.health.died.connect(_on_enemy_defeated.bind(knight), CONNECT_ONE_SHOT)
 	living_enemies += 1
 
@@ -291,7 +289,6 @@ func spawn_boss(direction: Vector2i) -> void:
 	boss.name = "SlimeKing"
 	boss.is_boss = true
 	boss.position = WALK_BOUNDS.get_center() + Vector2(direction) * Vector2(32, 17)
-	boss.health_changed.connect(queue_redraw)
 	register_enemy(boss)
 	enemies.add_child(boss)
 
@@ -364,23 +361,3 @@ func update_status() -> void:
 	elif depth == LAST_COMBAT_ROOM:
 		status_parts.append("К торговцу")
 	status.text = " · ".join(status_parts)
-	queue_redraw()
-
-
-func _draw() -> void:
-	if is_instance_valid(knight) and not knight.health.is_dead:
-		draw_health_bar(Rect2(100, 159, 120, 15), knight.health.health, int(knight.health.max_health), Color("#d29a43"))
-	if is_instance_valid(boss) and boss.hp > 0:
-		draw_health_bar(Rect2(100, 159, 120, 15), boss.hp, boss.max_hp, Color("#e24453"))
-
-
-func draw_health_bar(bounds: Rect2, hp: float, max_hp: int, color: Color) -> void:
-	var inner := Rect2(bounds.position + bounds.size * Vector2(0.125, 0.3), bounds.size * Vector2(0.75, 0.4))
-	draw_rect(inner.grow(0.2), Color("#211a28"))
-	var segment := inner.size.x / max_hp
-	for index in range(ceili(hp)):
-		var fill := minf(hp - index, 1.0)
-		var cell := Rect2(inner.position + Vector2(index * segment, 0), Vector2((segment - 0.45) * fill, inner.size.y))
-		draw_rect(cell, color)
-		draw_rect(Rect2(cell.position, Vector2(cell.size.x, 0.65)), color.lightened(0.25))
-	draw_texture_rect(HEALTH_FRAME, bounds, false)

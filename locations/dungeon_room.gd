@@ -49,6 +49,7 @@ const EXIT_TRIGGERS := {
 	Vector2i.DOWN: Rect2(CENTER_X - 12, FLOOR_BOTTOM - 14, 24, 14),
 	Vector2i.LEFT: Rect2(FLOOR_LEFT, CENTER_Y - 11, 14, 22),
 }
+const EXIT_TRIGGER_MARGIN := 4.0
 const EXIT_FRAMES := {
 	Vector2i.UP: [Rect2(245, 32, 208, 194), Rect2(457, 32, 196, 187), Rect2(659, 32, 195, 187)],
 	Vector2i.RIGHT: [Rect2(1153, 237, 140, 193), Rect2(1004, 239, 139, 191), Rect2(861, 242, 140, 192)],

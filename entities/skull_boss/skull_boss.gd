@@ -1,7 +1,8 @@
 class_name SkullBoss
 extends Node2D
 
-enum Phase { ENTRANCE, IDLE, WINDUP, BARRAGE, SLAM, RECOVERY, DEFEATED }
+enum Phase { ENTRANCE, IDLE, WINDUP, BARRAGE, SLAM, RECOVERY, DEFEATED, SUMMON, CHANNEL }
+enum Attack { SLAM, BARRAGE, SUMMON }
 
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
@@ -11,6 +12,11 @@ const RIGHT_EYE := preload("res://assets/enemies/skull_boss/skull_right_eye.png"
 const LEFT_HAND := preload("res://assets/enemies/skull_boss/skull_left_hand.png")
 const RIGHT_HAND := preload("res://assets/enemies/skull_boss/skull_right_hand.png")
 const NECROBALL := preload("res://entities/skull_boss/necroball.tscn")
+const GHOST := preload("res://entities/ghost.tscn")
+const Slime := preload("res://entities/slime/slime.gd")
+const ATTACK_CYCLE: Array[Attack] = [Attack.SLAM, Attack.SLAM, Attack.BARRAGE, Attack.SUMMON]
+const GHOST_SPAWNS: Array[Vector2] = [Vector2(82, 112), Vector2(124, 129), Vector2(198, 129), Vector2(238, 112)]
+const SUMMON_WINDUP := 0.85
 const BODY_RECT := Rect2(-53, -81, 106, 100)
 const HAND_SIZE := Vector2(65, 61)
 const BREACH_WIDTH := 150.0
@@ -24,19 +30,19 @@ const SLAM_WINDUP := 0.67
 const SLAM_IMPACT := 0.19
 const SLAM_DURATION := 0.52
 const SLAM_RADIUS := 22.0
-const HEALTH_BAR := Rect2(-55, 83, 110, 5)
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: HurtboxComponent = $HurtboxComponent
 @onready var shake: ScreenShakeComponent = $ScreenShakeComponent
 @onready var projectiles: Node2D = $Projectiles
+@onready var ghosts: Node2D = $Ghosts
 @onready var room := get_parent().get_parent() as DungeonRoom
 
 var phase := Phase.ENTRANCE
 var elapsed := 0.0
 var attack_side := 0
 var _attacks_started := 0
-var _winding_up_slam := false
+var _attack := Attack.SLAM
 var _balls_launched := 0
 var _slam_target := Vector2.ZERO
 var _hit_flash := 0.0
@@ -77,15 +83,15 @@ func _physics_process(delta: float) -> void:
 					attack_side = 1 if room.to_local(hero.global_position).x >= DungeonRoom.CENTER_X else -1
 				else:
 					attack_side = -attack_side
-				_winding_up_slam = _attacks_started % 4 >= 2
+				_attack = ATTACK_CYCLE[_attacks_started % ATTACK_CYCLE.size()]
 				_attacks_started += 1
-				_enter_phase(Phase.WINDUP)
+				_enter_phase(Phase.SUMMON if _attack == Attack.SUMMON else Phase.WINDUP)
 		Phase.WINDUP:
-			if _winding_up_slam and elapsed >= SLAM_WINDUP:
+			if _attack == Attack.SLAM and elapsed >= SLAM_WINDUP:
 				_slam_target = _get_slam_target(hero)
 				GameAudio.play_cue(&"swing")
 				_enter_phase(Phase.SLAM)
-			elif not _winding_up_slam and elapsed >= BARRAGE_WINDUP:
+			elif _attack == Attack.BARRAGE and elapsed >= BARRAGE_WINDUP:
 				GameAudio.play_cue(&"swing")
 				_balls_launched = 0
 				_enter_phase(Phase.BARRAGE)
@@ -99,6 +105,13 @@ func _physics_process(delta: float) -> void:
 			if previous < SLAM_IMPACT and elapsed >= SLAM_IMPACT:
 				_hit_with_hand(hero)
 			if elapsed >= SLAM_DURATION:
+				_enter_phase(Phase.RECOVERY)
+		Phase.SUMMON:
+			if elapsed >= SUMMON_WINDUP:
+				_summon_ghosts()
+				_enter_phase(Phase.CHANNEL)
+		Phase.CHANNEL:
+			if ghosts.get_child_count() == 0:
 				_enter_phase(Phase.RECOVERY)
 		Phase.RECOVERY:
 			if elapsed >= 0.70:
@@ -134,6 +147,20 @@ func _launch_ball(index: int) -> void:
 	ball.launch(room.global_transform.y)
 
 
+func _summon_ghosts() -> void:
+	GameAudio.play_cue(&"loot_land")
+	var floor := DungeonRoom.FLOOR.grow(-8.0)
+	var corner := ghosts.to_local(room.to_global(floor.position))
+	var bounds := Rect2(corner, ghosts.to_local(room.to_global(floor.end)) - corner)
+	for point in GHOST_SPAWNS:
+		var ghost := GHOST.instantiate() as Slime
+		ghost.position = ghosts.to_local(room.to_global(point))
+		ghost.movement_bounds = bounds
+		var coin_drop := ghost.get_node("CoinDropComponent") as CoinDropComponent
+		coin_drop.coin_count = 0
+		ghosts.add_child(ghost)
+
+
 func _get_slam_target(hero: Hero) -> Vector2:
 	var target := DungeonRoom.FLOOR.get_center()
 	if hero != null:
@@ -162,6 +189,8 @@ func _on_defeated() -> void:
 	hurtbox.set_active(false)
 	for ball in projectiles.get_children():
 		ball.queue_free()
+	for ghost in ghosts.get_children():
+		ghost.queue_free()
 	_enter_phase(Phase.DEFEATED)
 
 
@@ -183,11 +212,16 @@ func _draw() -> void:
 	var raising := 0.0
 	if phase == Phase.WINDUP or phase == Phase.BARRAGE or phase == Phase.SLAM:
 		head = RIGHT_EYE if attack_side > 0 else LEFT_EYE
-		var windup := SLAM_WINDUP if _winding_up_slam else BARRAGE_WINDUP
+		var windup := SLAM_WINDUP if _attack == Attack.SLAM else BARRAGE_WINDUP
 		raising = smoothstep(0.0, windup, elapsed) if phase == Phase.WINDUP else 1.0
-	elif phase == Phase.RECOVERY and not _winding_up_slam:
+	elif phase == Phase.RECOVERY and _attack == Attack.BARRAGE:
 		raising = 1.0 - smoothstep(0.0, 0.38, elapsed)
 
+	var casting := phase == Phase.SUMMON or phase == Phase.CHANNEL
+	if casting:
+		head = LEFT_EYE if sin(elapsed * 3.0) < 0.0 else RIGHT_EYE
+		if phase == Phase.SUMMON:
+			_draw_summon_markers()
 	var tint := Color.WHITE.lerp(Color("#ff8370"), _hit_flash / 0.14)
 	tint.a = opacity
 	var hand_tint := tint
@@ -200,12 +234,42 @@ func _draw() -> void:
 			var progress := smoothstep(0.0, SLAM_IMPACT, elapsed)
 			var recoil := smoothstep(SLAM_IMPACT + 0.08, SLAM_DURATION, elapsed)
 			center = center.lerp(_slam_target, progress).lerp(Vector2(side * 42.0, 9.0), recoil)
-		draw_texture_rect(LEFT_HAND if side < 0 else RIGHT_HAND, Rect2(center - HAND_SIZE * 0.5, HAND_SIZE), false, hand_tint)
+		var twist := 0.0
+		if casting:
+			var gesture := sin(elapsed * 5.5 + side * 1.1)
+			var strength := smoothstep(0.0, SUMMON_WINDUP, elapsed) if phase == Phase.SUMMON else 1.0
+			center += Vector2(side * (4.0 + gesture * 5.0), -17.0 + gesture * 8.0) * strength
+			twist = gesture * side * 0.17 * strength
+			_draw_casting_magic(center, side)
+		draw_set_transform(center, twist)
+		draw_texture_rect(LEFT_HAND if side < 0 else RIGHT_HAND, Rect2(-HAND_SIZE * 0.5, HAND_SIZE), false, hand_tint)
+		draw_set_transform(Vector2.ZERO)
 	draw_texture_rect(head, Rect2(BODY_RECT.position + Vector2(0, rise), BODY_RECT.size), false, tint)
-	if phase != Phase.ENTRANCE and phase != Phase.DEFEATED:
-		draw_rect(HEALTH_BAR.grow(1.0), Color("#170e19"))
-		draw_rect(HEALTH_BAR, Color("#4b2437"))
-		draw_rect(Rect2(HEALTH_BAR.position, Vector2(HEALTH_BAR.size.x * health.get_health_ratio(), HEALTH_BAR.size.y)), Color("#ef534d"))
+
+
+func _draw_summon_markers() -> void:
+	var strength := smoothstep(0.0, SUMMON_WINDUP, elapsed)
+	for point in GHOST_SPAWNS:
+		var center := to_local(room.to_global(point))
+		draw_set_transform(center, 0.0, Vector2(1.0, 0.46))
+		draw_circle(Vector2.ZERO, 8.0 + 7.0 * strength, Color(0.42, 0.94, 0.78, 0.2 * strength))
+		draw_arc(Vector2.ZERO, 10.0 + 5.0 * strength, 0.0, TAU, 24, Color(0.55, 1.0, 0.85, strength * 0.65), 1.0, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_casting_magic(hand: Vector2, side: int) -> void:
+	var glow := hand + Vector2(side * 7.0, 14.0)
+	var pulse := 0.5 + 0.5 * sin(elapsed * 8.0 + side)
+	draw_circle(glow, 8.0 + pulse * 3.0, Color(0.36, 0.95, 0.76, 0.17))
+	draw_arc(glow, 8.0, elapsed * 3.0, elapsed * 3.0 + PI, 16, Color(0.59, 1.0, 0.84, 0.45), 1.0, true)
+	if phase != Phase.CHANNEL:
+		return
+	for ghost: Node2D in ghosts.get_children():
+		var target := to_local(ghost.global_position) + Vector2(0, -13)
+		if target.x * side < 0.0:
+			continue
+		var bend := glow.lerp(target, 0.45) + Vector2(side * 12.0, -8.0 - pulse * 5.0)
+		draw_polyline(PackedVector2Array([glow, bend, target]), Color(0.45, 0.91, 0.77, 0.25 + pulse * 0.17), 0.85, true)
 
 
 func _draw_entrance() -> void:

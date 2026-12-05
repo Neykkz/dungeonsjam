@@ -2,7 +2,7 @@ class_name EyeBoss
 extends CharacterBody2D
 
 enum State { IDLE, WINDUP, ACTIVE, RECOVERY }
-enum Attack { FIST, CHARGE, SUMMON }
+enum Attack { FIST, CHARGE, SUMMON, THROW_HAND }
 
 const Hero := preload("res://entities/hero/hero.gd")
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
@@ -21,9 +21,13 @@ const DASH_DURATION := 0.49
 const RETREAT_DURATION := 0.32
 const DASH_HIT_RADIUS := 17.0
 const SUMMON_COUNT := 5
-const WINDUPS: Array[float] = [0.47, 0.74, 0.83]
+const MINION_COUNT := 3
+const THROW_DURATION := 0.92
+const THROW_RADIUS := 10.0
+const THROW_ARC := 21.0
+const THROW_ORIGIN := Vector2(23, -5)
+const WINDUPS: Array[float] = [0.47, 0.74, 0.83, 0.60]
 const RECOVERY_TIME := 0.86
-const HEALTH_BAR := Rect2(105, 158, 110, 5)
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var hurtbox: HurtboxComponent = $HurtboxComponent
@@ -39,15 +43,21 @@ var _last_attack := -1
 var _aim := Vector2.DOWN
 var _retreating := false
 var _punch_offset := Vector2.ZERO
-var _hand_side := 1.0
 var _body_facing := -1.0
 var _paused := false
 var _flash := 0.0
 var _hover := 0.0
+var _enraged := false
+var _has_thrown := false
+var _throw_offset := Vector2.ZERO
+var _throw_hit := false
 
 
 func _ready() -> void:
 	_random.randomize()
+	# Projectiles and minions keep their position when the boss moves.
+	eyes.top_level = true
+	eyes.global_transform = global_transform
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_defeated)
 
@@ -97,36 +107,43 @@ func _choose_attack(hero: Hero) -> void:
 	if attack == Attack.FIST:
 		_aim = offset.normalized() if not offset.is_zero_approx() else Vector2.DOWN
 		_punch_offset = _aim * clampf(offset.length(), 11.0, PUNCH_RANGE)
-		_hand_side = signf(offset.x) if absf(offset.x) > 4.0 else -_hand_side
+	elif attack == Attack.THROW_HAND:
+		var reach := (offset - THROW_ORIGIN).limit_length(108.0)
+		_throw_offset = reach if reach.length() > 10.0 else Vector2.LEFT * 32.0
+		_throw_hit = false
+		_has_thrown = true
 	if absf(offset.x) > 3.0:
 		_body_facing = signf(offset.x)
 	_enter(State.WINDUP)
 
 
 func _pick_attack(offset: Vector2) -> Attack:
+	if not _enraged:
+		if _last_attack < 0:
+			return Attack.SUMMON
+		if not _has_thrown:
+			return Attack.THROW_HAND
 	var distance := offset.length()
 	var close := distance <= PUNCH_RANGE
 	var in_charge_range := distance <= DASH_SPEED * (DASH_DURATION - 0.06) + DASH_HIT_RADIUS
 	var towards := offset.normalized()
 	var charge_end := (position + offset).clamp(movement_bounds.position, movement_bounds.end)
 	var run_up := (charge_end - position).dot(towards)
-	var weights: Array[float] = [8.0 if close else 0.0, 6.0, 2.0]
+	var weights := PackedFloat32Array([8.0 if close else 0.0, 6.0, 2.0, 0.0 if _enraged else 3.5])
 	if close:
 		weights[Attack.CHARGE] = 2.3
 		weights[Attack.SUMMON] = 1.1
 	elif not in_charge_range or run_up < 20.0:
 		weights[Attack.CHARGE] = 0.8
 		weights[Attack.SUMMON] = 6.0
-	if eyes.get_child_count() > 0:
+	var active_eyes := _active_eye_count()
+	if _enraged and active_eyes >= MINION_COUNT:
+		weights[Attack.SUMMON] = 0.0
+	elif active_eyes > 0:
 		weights[Attack.SUMMON] *= 0.25
 	if _last_attack >= 0:
 		weights[_last_attack] *= 0.65
-	var roll := _random.randf() * (weights[Attack.FIST] + weights[Attack.CHARGE] + weights[Attack.SUMMON])
-	if roll < weights[Attack.FIST]:
-		return Attack.FIST
-	if roll < weights[Attack.FIST] + weights[Attack.CHARGE]:
-		return Attack.CHARGE
-	return Attack.SUMMON
+	return _random.rand_weighted(weights) as Attack
 
 
 func _begin_attack(hero: Hero) -> void:
@@ -146,6 +163,8 @@ func _begin_attack(hero: Hero) -> void:
 			GameAudio.play_cue(&"swing")
 		Attack.SUMMON:
 			_summon(hero)
+			GameAudio.play_cue(&"swing")
+		Attack.THROW_HAND:
 			GameAudio.play_cue(&"swing")
 
 
@@ -179,6 +198,16 @@ func _update_attack(hero: Hero, previous: float, delta: float) -> void:
 		Attack.SUMMON:
 			if elapsed >= 0.40:
 				_enter(State.RECOVERY)
+		Attack.THROW_HAND:
+			var start := _throw_position(previous / THROW_DURATION)
+			var end := _throw_position(elapsed / THROW_DURATION)
+			var hero_position := to_local(hero.global_position)
+			var nearest := end if start.is_equal_approx(end) else Geometry2D.get_closest_point_to_segment(hero_position, start, end)
+			if not _throw_hit and nearest.distance_squared_to(hero_position) <= THROW_RADIUS * THROW_RADIUS:
+				_throw_hit = true
+				hero.take_damage(1)
+			if elapsed >= THROW_DURATION:
+				_enter(State.RECOVERY)
 
 
 func _charge(hero: Hero, delta: float) -> void:
@@ -204,14 +233,43 @@ func _charge(hero: Hero, delta: float) -> void:
 
 
 func _summon(hero: Hero) -> void:
-	var encounter := get_parent() as Node2D
-	for index in SUMMON_COUNT:
-		var angle := TAU * index / SUMMON_COUNT - PI / 2.0
-		var point := position + Vector2.from_angle(angle) * 27.0
+	var first_slot := _active_eye_count() if _enraged else 0
+	var count := maxi(0, MINION_COUNT - first_slot) if _enraged else SUMMON_COUNT
+	var bounds := _eye_bounds()
+	for index in count:
+		var slot := first_slot + index
+		var angle := TAU * slot / SUMMON_COUNT - PI / 2.0
 		var eye := EYE_SCENE.instantiate() as SummonedEye
 		eyes.add_child(eye)
-		eye.global_position = encounter.to_global(point.clamp(movement_bounds.position, movement_bounds.end))
-		eye.prepare(hero, 0.32 + index * 0.11)
+		var point := eyes.to_local(global_position) + Vector2.from_angle(angle) * 27.0
+		eye.position = point.clamp(bounds.position, bounds.end)
+		if _enraged:
+			eye.become_minion(hero, bounds, slot)
+		else:
+			eye.prepare(hero, 0.32 + index * 0.11)
+
+
+func _active_eye_count() -> int:
+	var count := 0
+	for eye in eyes.get_children():
+		if not eye.is_queued_for_deletion():
+			count += 1
+	return count
+
+
+func _eye_bounds() -> Rect2:
+	var encounter := get_parent() as Node2D
+	var corner := eyes.to_local(encounter.to_global(movement_bounds.position))
+	return Rect2(corner, eyes.to_local(encounter.to_global(movement_bounds.end)) - corner)
+
+
+func _throw_position(progress: float) -> Vector2:
+	progress = clampf(progress, 0.0, 1.0)
+	var along := _throw_offset * sin(PI * progress)
+	var arc := _throw_offset.normalized().orthogonal() * THROW_ARC * sin(TAU * progress)
+	var destination := position + THROW_ORIGIN + along + arc
+	var bounds := movement_bounds.grow(8.0).expand(position + THROW_ORIGIN)
+	return destination.clamp(bounds.position, bounds.end) - position
 
 
 func _enter(next: State) -> void:
@@ -219,8 +277,24 @@ func _enter(next: State) -> void:
 	elapsed = 0.0
 
 
-func _on_damaged(_amount: float, _remaining: float) -> void:
+func _on_damaged(_amount: float, remaining: float) -> void:
 	_flash = 0.14
+	if not _enraged and remaining > 0.0 and remaining <= health.max_health * 0.5:
+		_enraged = true
+		_raise_eye_minions.call_deferred()
+
+
+func _raise_eye_minions() -> void:
+	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
+	if health.is_dead or not is_instance_valid(hero) or hero.hp <= 0:
+		return
+	var bounds := _eye_bounds()
+	var slot := 0
+	for eye: SummonedEye in eyes.get_children():
+		if not eye.is_queued_for_deletion():
+			eye.become_minion(hero, bounds, slot)
+			slot += 1
+	_summon(hero)
 
 
 func _on_defeated() -> void:
@@ -244,24 +318,36 @@ func _draw() -> void:
 	draw_texture_rect_region(SPRITE, Rect2(Vector2(-26, -48), BODY_TOP.size * ART_SCALE), BODY_TOP, tint)
 	draw_texture_rect_region(SPRITE, Rect2(Vector2(-26, -48) + Vector2(37, 140) * ART_SCALE, BODY_BOTTOM.size * ART_SCALE), BODY_BOTTOM, tint)
 	draw_set_transform(Vector2.ZERO)
+	if attack == Attack.THROW_HAND and state == State.WINDUP:
+		var trajectory := PackedVector2Array()
+		for index in range(17):
+			trajectory.append(_throw_position(float(index) / 16.0))
+		draw_polyline(trajectory, Color(1.0, 0.49, 0.31, 0.25 + windup * 0.35), 1.0, true)
 	for side: int in [-1, 1]:
 		var hand := Vector2(side * 23.0, -5.0 + bob - lift * 27.0)
 		var clenched := 0.0
-		if attack == Attack.FIST and side == _hand_side:
+		var hand_rotation := 0.0
+		if attack == Attack.FIST and side < 0:
 			if state == State.WINDUP:
 				clenched = windup
 				hand += Vector2(side * 5.0, -13.0) * windup
+				hand_rotation = -0.7 * windup
 			elif state == State.ACTIVE:
 				var progress := smoothstep(0.0, PUNCH_IMPACT, elapsed)
 				var recoil := smoothstep(PUNCH_IMPACT + 0.05, 0.48, elapsed)
 				hand = (hand + Vector2(side * 5.0, -13.0)).lerp(_punch_offset, progress).lerp(hand, recoil)
 				clenched = 1.0 - recoil
+				hand_rotation = lerpf(-0.7, 1.1, progress) * (1.0 - recoil)
+		elif attack == Attack.THROW_HAND and side > 0:
+			if state == State.WINDUP:
+				hand = hand.lerp(THROW_ORIGIN, windup)
+				clenched = windup
+			elif state == State.ACTIVE:
+				var flight := clampf(elapsed / THROW_DURATION, 0.0, 1.0)
+				hand = _throw_position(flight)
+				hand_rotation = TAU * 2.0 * flight
 		var region := LEFT_HAND if side < 0 else RIGHT_HAND
 		var size := region.size * 0.45 * Vector2(1.0 - clenched * 0.22, 1.0 + clenched * 0.16)
-		draw_texture_rect_region(SPRITE, Rect2(hand - size * 0.5, size), region, tint)
-	var bar := HEALTH_BAR
-	bar.position -= position
-	draw_rect(bar.grow(1.0), Color("#170e19"))
-	draw_rect(bar, Color("#4b2437"))
-	bar.size.x *= health.get_health_ratio()
-	draw_rect(bar, Color("#ef534d"))
+		draw_set_transform(hand, hand_rotation)
+		draw_texture_rect_region(SPRITE, Rect2(-size * 0.5, size), region, tint)
+		draw_set_transform(Vector2.ZERO)

@@ -66,13 +66,14 @@ func _stock_shop() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _ejecting or hero.hp <= 0 or not hero.is_physics_processing() or not room.get_exit_trigger().has_point(hero.position):
+	var doorway := room.get_exit_trigger().grow(DungeonRoom.EXIT_TRIGGER_MARGIN)
+	if _ejecting or hero.hp <= 0 or not hero.is_physics_processing() or not doorway.has_point(hero.position):
 		door_hint.hide()
 		return
 	if boss_scene_path.is_empty() or not ResourceLoader.exists(boss_scene_path, "PackedScene"):
 		door_hint.text = "Путь к боссу пока закрыт"
 		door_hint.show()
-	elif hero.velocity.y < 0.0:
+	elif hero.movement_intent.y < 0.0:
 		var error := get_tree().change_scene_to_file(boss_scene_path)
 		if error != OK:
 			door_hint.text = "Не удалось открыть вход к боссу"

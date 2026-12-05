@@ -8,8 +8,21 @@
 [sub_resource type="RectangleShape2D" id="HurtZone"]
 size = Vector2(100, 62.5)
 
-[node name="DragonBoss" type="Node2D" groups=["dungeon_damageable", "enemies"]]
+[sub_resource type="Gradient" id="FlameFalloff"]
+offsets = PackedFloat32Array(0, 0.34, 1)
+colors = PackedColorArray(1, 1, 1, 0.93, 1, 1, 1, 0.36, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="FlameGlow"]
+gradient = SubResource("FlameFalloff")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="DragonBoss" type="Node2D" groups=["boss_hud", "dungeon_damageable", "enemies"]]
 script = ExtResource("1")
+metadata/boss_title = "Дракон"
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("2")
@@ -28,3 +41,10 @@ shape = SubResource("HurtZone")
 
 [node name="ScreenShakeComponent" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="FireLight" type="PointLight2D" parent="."]
+color = Color(1, 0.47, 0.18, 1)
+energy = 0.0
+range_z_min = -1
+texture = SubResource("FlameGlow")
+texture_scale = 0.82

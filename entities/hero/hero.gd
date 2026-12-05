@@ -43,6 +43,7 @@ const HERO_HEIGHT := 16.5
 var hp := PLAYER_MAX_HP
 var player_hurt_timer := 0.0
 var facing := Vector2.RIGHT
+var movement_intent := Vector2.ZERO
 var hero_step_phase := 0.0
 var hero_walk_amount := 0.0
 var _frost_hits := 0
@@ -118,6 +119,7 @@ func _physics_process(delta: float) -> void:
 	player_hurt_timer = maxf(0.0, player_hurt_timer - delta)
 	_web_slow_left = maxf(0.0, _web_slow_left - delta)
 	if _freeze_left > 0.0:
+		movement_intent = Vector2.ZERO
 		velocity = Vector2.ZERO
 		weapon_holder.update_runup(Vector2.ZERO, delta)
 		_freeze_left = maxf(0.0, _freeze_left - delta)
@@ -144,6 +146,7 @@ func _physics_process(delta: float) -> void:
 		weapon_holder.set_aim(facing)
 		motion = _dash_direction * DASH_SPEED * minf(delta, _dash_left)
 		_dash_left = maxf(0.0, _dash_left - delta)
+	movement_intent = direction
 	var previous_position := global_position
 	var distance := Motion.move(self, motion, movement_bounds)
 	weapon_holder.update_runup(direction if distance > 0.01 else Vector2.ZERO, delta)
@@ -254,6 +257,7 @@ func heal(amount: int) -> bool:
 
 func place_at(spawn: Vector2, preserve_violin_charge := false) -> void:
 	position = spawn
+	movement_intent = Vector2.ZERO
 	velocity = Vector2.ZERO
 	_dash_left = 0.0
 	_guard_left = 0.0

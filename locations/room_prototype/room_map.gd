@@ -88,8 +88,8 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if hero.hp <= 0 or not hero.is_physics_processing() or _doors_locked():
 		return
-	var direction := nearby_door(0.0)
-	if direction == Vector2i.ZERO or hero.velocity.dot(Vector2(direction)) <= 0.0:
+	var direction := nearby_door()
+	if direction == Vector2i.ZERO or hero.movement_intent.dot(Vector2(direction)) <= 0.0:
 		return
 	if merchant_ejection != null and merchant_ejection.intercept_exit():
 		return
@@ -121,10 +121,10 @@ func get_play_bounds() -> Rect2:
 	return Rect2(to_global(floor_rect.position), to_global(floor_rect.end) - to_global(floor_rect.position))
 
 
-func nearby_door(margin := 4.0) -> Vector2i:
+func nearby_door() -> Vector2i:
 	for direction in current_room.additional_archways:
 		var trigger: Rect2 = DungeonRoom.EXIT_TRIGGERS[direction]
-		if trigger.grow(margin).has_point(hero.position):
+		if trigger.grow(DungeonRoom.EXIT_TRIGGER_MARGIN).has_point(hero.position):
 			return direction
 	return Vector2i.ZERO
 
