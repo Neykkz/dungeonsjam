@@ -4,11 +4,14 @@ const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const EnemySpawnPoint := preload("res://locations/room_prototype/enemy_spawn_point.gd")
 const Slime := preload("res://entities/slime/slime.gd")
 const STARTER_CHEST_SCENE := preload("res://interactables/chest.tscn")
+const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
+const Hero := preload("res://entities/hero/hero.gd")
 
 @export var lock_doors := true
 @export var require_starter_chest := false
 @export var completion_reward: PackedScene
 @export var skip_if_weapon_unlocked: StringName
+@export var finishes_run := false
 
 @onready var _room := get_parent() as DungeonRoom
 
@@ -34,10 +37,12 @@ func activate(movement_bounds: Rect2) -> void:
 	if skip_if_weapon_unlocked != &"" and GameState.is_weapon_unlocked(skip_if_weapon_unlocked):
 		_update_doors()
 		return
+	var corner := to_local(_room.to_global(movement_bounds.position))
+	var local_bounds := Rect2(corner, to_local(_room.to_global(movement_bounds.end)) - corner)
 	for child in get_children():
 		var point := child as EnemySpawnPoint
 		if point != null and point.enemy_scene != null:
-			_spawn_enemy(point, movement_bounds)
+			_spawn_enemy(point, local_bounds)
 	_update_doors()
 
 
@@ -68,7 +73,11 @@ func _spawn_enemy(point: EnemySpawnPoint, movement_bounds: Rect2) -> void:
 func _on_enemy_died(enemy: Node2D) -> void:
 	_enemies_left -= 1
 	_update_doors()
-	if _enemies_left == 0 and completion_reward != null:
+	if _enemies_left != 0:
+		return
+	if finishes_run:
+		_show_victory.call_deferred()
+	elif completion_reward != null:
 		_spawn_completion_reward.call_deferred(enemy.position)
 
 
@@ -76,6 +85,16 @@ func _spawn_completion_reward(position_in_room: Vector2) -> void:
 	var reward := completion_reward.instantiate() as Node2D
 	reward.position = position_in_room
 	add_child(reward)
+
+
+func _show_victory() -> void:
+	await get_tree().create_timer(0.65).timeout
+	if not is_inside_tree() or not is_visible_in_tree():
+		return
+	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
+	if is_instance_valid(hero) and hero.hp > 0:
+		GameAudio.play_cue(&"victory")
+		add_child(VICTORY_SCENE.instantiate())
 
 
 func _connect_starter_chest(chest: Chest) -> void:
@@ -103,5 +122,5 @@ func _replace_starter_chest(chest_position: Vector2) -> void:
 
 
 func _update_doors() -> void:
-	_room.cleared = _enemies_left == 0 and not waiting_for_starter_chest
+	_room.cleared = _enemies_left == 0 and not waiting_for_starter_chest and not finishes_run
 	_room.queue_redraw()

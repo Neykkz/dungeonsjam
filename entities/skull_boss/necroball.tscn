@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/skull_boss/necroball.gd" id="1"]
+[ext_resource type="Script" path="res://components/reflectable_projectile_component.gd" id="2"]
+
+[node name="Necroball" type="Node2D"]
+z_index = 1
+script = ExtResource("1")
+speed = 104.0
+lifetime = 1.8
+reflected_damage = 1.5
+
+[node name="ReflectableProjectileComponent" type="Node" parent="."]
+script = ExtResource("2")
+rotate_to_direction = false

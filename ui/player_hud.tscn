@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/player_hud_art.gd" id="2_art"]
 [ext_resource type="Texture2D" path="res://assets/items/coin.png" id="3_coin"]
+[ext_resource type="Script" path="res://ui/skill_bar.gd" id="4_skills"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ChargeTrack"]
 bg_color = Color(0.082353, 0.105882, 0.188235, 1)
@@ -27,6 +28,15 @@ offset_right = 128.0
 offset_bottom = 32.0
 mouse_filter = 2
 script = ExtResource("2_art")
+
+[node name="SkillBar" type="Control" parent="Layout"]
+layout_mode = 0
+offset_left = 204.0
+offset_top = 2.0
+offset_right = 284.0
+offset_bottom = 30.0
+mouse_filter = 2
+script = ExtResource("4_skills")
 
 [node name="AttackCharge" type="ProgressBar" parent="Layout"]
 layout_mode = 0

@@ -5,14 +5,13 @@
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
 [ext_resource type="Script" uid="uid://ct2ujctgekibo" path="res://locations/room_prototype/enemy_spawn_point.gd" id="4_point"]
 [ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="chest"]
-[ext_resource type="PackedScene" path="res://entities/excalibur_knight/excalibur_knight.tscn" id="knight"]
-[ext_resource type="PackedScene" path="res://interactables/excalibur_stone.tscn" id="excalibur_reward"]
 [ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire_mage"]
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red_mage"]
 [ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="slime"]
 [ext_resource type="PackedScene" path="res://entities/spider/spider.tscn" id="spider"]
 [ext_resource type="PackedScene" path="res://entities/thread_spider/thread_spider.tscn" id="thread_spider"]
+[ext_resource type="PackedScene" path="res://entities/skull_boss/skull_boss.tscn" id="skull_boss"]
 
 [node name="Ending1Room" unique_id=1034253661 instance=ExtResource("1_map")]
 reset_coins_on_enter = true
@@ -193,13 +192,12 @@ enemy_scene = ExtResource("thread_spider")
 [node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3"]
 z_as_relative = false
 script = ExtResource("3_encounter")
-completion_reward = ExtResource("excalibur_reward")
-skip_if_weapon_unlocked = &"excalibur"
+finishes_run = true
 
-[node name="ExcaliburKnight" type="Marker2D" parent="Rooms/Room08/Encounter"]
-position = Vector2(160, 110)
+[node name="SkullBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
+position = Vector2(160, 75)
 script = ExtResource("4_point")
-enemy_scene = ExtResource("knight")
+enemy_scene = ExtResource("skull_boss")
 
 [node name="Sales" parent="Rooms/Shop" parent_id_path=PackedInt32Array(2145868170) index="4" unique_id=1325301931 node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
 hero = NodePath("../../../Hero")

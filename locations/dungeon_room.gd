@@ -22,6 +22,7 @@ const DECOR_ATLAS := preload("res://assets/location/shop_furniture_atlas.png")
 const WEB_REGION := Rect2(875, 710, 144, 115)
 const WEB_SIZE := Vector2(18, 14)
 const FLOOR_TINT := Color("#b5afc5")
+const VOID_TINT := Color("#13121c")
 const Furnishings := preload("res://locations/room_furnishings.gd")
 
 const FLOOR_WIDTH := 228.8
@@ -79,6 +80,8 @@ var cleared := false
 var exit_direction := Vector2i.UP
 var exit_kind := ExitKind.ARCHWAY
 var boss_entrance_direction := Vector2i.ZERO
+var north_breach_bounds := Rect2()
+var _north_breach_floor := PackedVector2Array()
 var additional_archways: Array[Vector2i] = []:
 	set(value):
 		additional_archways = value
@@ -102,6 +105,40 @@ func set_exit_direction(direction: Vector2i, kind: ExitKind) -> void:
 
 func get_exit_trigger() -> Rect2:
 	return EXIT_TRIGGERS.get(exit_direction, Rect2())
+
+
+func open_north_breach(width: float, depth: float) -> void:
+	if north_breach_bounds.has_area():
+		return
+	north_breach_bounds = Rect2(CENTER_X - width * 0.5, FLOOR_TOP, width, depth)
+	var outline := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.97, 0.33), Vector2(1.0, 0.60),
+		Vector2(0.95, 0.93), Vector2(0.87, 0.85), Vector2(0.77, 0.99), Vector2(0.68, 0.93),
+		Vector2(0.56, 1.0), Vector2(0.43, 0.95), Vector2(0.33, 1.0), Vector2(0.23, 0.91),
+		Vector2(0.13, 0.98), Vector2(0.04, 0.88), Vector2(0.02, 0.58), Vector2(0.05, 0.31),
+	])
+	for point in outline:
+		_north_breach_floor.append(north_breach_bounds.position + point * north_breach_bounds.size)
+	additional_archways.erase(Vector2i.UP)
+	var decor := get_node_or_null("Decor")
+	if decor != null:
+		var collapse := north_breach_bounds.grow(5.0)
+		collapse.position.y -= HORIZONTAL_WALL_DEPTH
+		collapse.size.y += HORIZONTAL_WALL_DEPTH
+		for prop in decor.get_children():
+			if prop is Node2D and collapse.has_point(to_local(prop.global_position)):
+				prop.queue_free()
+
+	var edge := StaticBody2D.new()
+	edge.name = "NorthBreachEdge"
+	edge.collision_layer = 16
+	edge.collision_mask = 0
+	var shape := CollisionPolygon2D.new()
+	shape.name = "CollisionPolygon2D"
+	shape.polygon = _north_breach_floor
+	edge.add_child(shape)
+	add_child(edge)
+	queue_redraw()
 
 
 func generate_furnishings(
@@ -217,7 +254,9 @@ func draw_wall_strip(
 	var axis := Vector2.RIGHT if horizontal else Vector2.DOWN
 	var length := size.dot(axis)
 	var opening_width := 0.0
-	if direction == boss_entrance_direction or (direction == exit_direction and exit_kind == ExitKind.BOSS_GATE):
+	if direction == Vector2i.UP and north_breach_bounds.has_area():
+		opening_width = north_breach_bounds.size.x
+	elif direction == boss_entrance_direction or (direction == exit_direction and exit_kind == ExitKind.BOSS_GATE):
 		opening_width = 31.0
 	elif direction == exit_direction or direction in additional_archways:
 		opening_width = 26.0
@@ -307,10 +346,12 @@ func draw_boss_gate(center: Vector2, opened: bool) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 320, 180), Color("#13121c"))
+	draw_rect(Rect2(0, 0, 320, 180), VOID_TINT)
 	draw_floor()
 	if use_new_walls:
 		draw_textured_walls()
+		if north_breach_bounds.has_area():
+			_draw_breach_edges()
 	else:
 		draw_walls()
 	draw_corner_webs()
@@ -325,3 +366,21 @@ func _draw() -> void:
 		draw_directional_door(direction, frame)
 	if boss_entrance_direction != Vector2i.ZERO:
 		draw_boss_gate(EXIT_CENTERS[boss_entrance_direction], true)
+
+
+func _draw_breach_edges() -> void:
+	draw_colored_polygon(_north_breach_floor, VOID_TINT)
+	var rim := _north_breach_floor.slice(1)
+	rim.append(_north_breach_floor[0])
+	draw_polyline(rim, Color("#382e47"), 3.5)
+	draw_polyline(rim, Color("#664f72"), 1.1)
+	for side: int in [-1, 1]:
+		var edge := CENTER_X + side * north_breach_bounds.size.x * 0.5
+		var top := FLOOR_TOP - HORIZONTAL_WALL_DEPTH
+		var contour := PackedVector2Array([
+			Vector2(edge, top), Vector2(edge - side * 5.0, top + 2.5),
+			Vector2(edge + side * 2.0, top + 7.0), Vector2(edge - side * 4.0, top + 12.0),
+			Vector2(edge + side * 1.0, FLOOR_TOP), Vector2(edge + side * 7.0, FLOOR_TOP),
+			Vector2(edge + side * 7.0, top),
+		])
+		draw_colored_polygon(contour, Color("#574b65"))

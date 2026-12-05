@@ -9,6 +9,7 @@ const HudArt := preload("res://ui/player_hud_art.gd")
 @onready var _attack_charge: ProgressBar = $Layout/AttackCharge
 @onready var _equipment: Label = $Layout/Equipment
 @onready var _potion: Label = $Layout/Potion
+@onready var _skill_bar: SkillBar = $Layout/SkillBar
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 		push_error("PlayerHUD требует ссылку на героя.")
 		return
 
+	_skill_bar.hero = hero
 	hero.health_changed.connect(_on_hero_health_changed)
 	EventBus.coins_changed.connect(_update_equipment.unbind(1))
 	GameState.weapon_changed.connect(_update_equipment.unbind(1))
