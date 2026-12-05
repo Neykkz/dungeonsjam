@@ -82,6 +82,12 @@ func is_weapon_unlocked(weapon_id: StringName) -> bool:
 	return unlocked_weapons.has(weapon_id)
 
 
+func _reset_weapons() -> void:
+	unlocked_weapons.clear()
+	equipped_weapon_id = &""
+	weapon_changed.emit(equipped_weapon_id)
+
+
 func add_coins(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -184,6 +190,7 @@ func respawn_after_death() -> void:
 	if error == OK:
 		# The destination hero reads this value in _ready().
 		player_health = MAX_HEALTH
+		_reset_weapons()
 	else:
 		push_error("Не удалось открыть %s после смерти: %s" % [scene_path, error_string(error)])
 	player_deaths = death_count
@@ -229,10 +236,8 @@ func reset_progress() -> void:
 	_speed_left = 0.0
 	_strength_left = 0.0
 	tick_potion_effects(0.0)
-	unlocked_weapons.clear()
-	equipped_weapon_id = &""
+	_reset_weapons()
 
 	reset_coins()
 	player_deaths = 0
 	potions_changed.emit()
-	weapon_changed.emit(equipped_weapon_id)
