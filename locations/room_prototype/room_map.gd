@@ -4,18 +4,20 @@ const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
 const RoomEncounter := preload("res://locations/room_prototype/room_encounter.gd")
 const ROOM_SIZE := Vector2(320, 180)
-const START_CELL := Vector2i(0, 2)
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const WALK_BOUNDS := Rect2(
 	DungeonRoom.FLOOR_LEFT + 4, DungeonRoom.FLOOR_TOP + 2,
 	DungeonRoom.FLOOR_WIDTH - 8, DungeonRoom.FLOOR_HEIGHT - 6
 )
 
+@export var start_cell := Vector2i(0, 2)
 @export var shop_entrances: Dictionary[Vector2i, Vector2i] = {
 	Vector2i(2, 1): Vector2i.RIGHT,
 	Vector2i(4, 1): Vector2i.LEFT,
 }
 @export var shop_label := "Торговец"
+@export var shop_is_passage := false
+@export var excluded_rooms: Array[StringName] = []
 @export var reset_coins_on_enter := false
 @export var starting_weapon: StringName
 
@@ -27,7 +29,8 @@ const WALK_BOUNDS := Rect2(
 
 var rooms_by_cell: Dictionary[Vector2i, DungeonRoom] = {}
 var current_room: DungeonRoom
-var current_cell := START_CELL
+var current_cell: Vector2i
+var _shop_exits: Dictionary[Vector2i, Vector2i] = {}
 
 
 func _ready() -> void:
@@ -40,8 +43,15 @@ func _ready() -> void:
 	hero.movement_bounds = WALK_BOUNDS
 	shop.set_exit_direction(Vector2i.ZERO, DungeonRoom.ExitKind.ARCHWAY)
 	shop.hide()
+	if shop_is_passage:
+		for cell in shop_entrances:
+			_shop_exits[-shop_entrances[cell]] = cell
 	for room: DungeonRoom in rooms.get_children():
 		if room == shop:
+			continue
+		if room.name in excluded_rooms:
+			rooms.remove_child(room)
+			room.queue_free()
 			continue
 		rooms_by_cell[Vector2i(room.position / ROOM_SIZE)] = room
 	for cell in rooms_by_cell:
@@ -57,7 +67,7 @@ func _ready() -> void:
 		room.set_exit_direction(Vector2i.ZERO, exit_kind)
 		room.additional_archways = archways
 		room.hide()
-	show_room(current_cell)
+	show_room(start_cell)
 
 
 func _process(_delta: float) -> void:
@@ -82,10 +92,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if current_room == shop:
-		show_room(current_cell)
+		show_room(_shop_exits.get(direction, current_cell))
 	elif shop_entrances.get(current_cell) == direction:
-		# Keep current_cell at the entrance until the player returns.
-		shop.additional_archways = [-direction]
+		var exits: Array[Vector2i] = [-direction]
+		if shop_is_passage:
+			exits.assign(_shop_exits.keys())
+		shop.additional_archways = exits
 		display_room(shop, shop_label)
 	else:
 		show_room(current_cell + direction)
@@ -120,7 +132,7 @@ func show_room(cell: Vector2i) -> void:
 
 
 func return_to_start() -> void:
-	show_room(START_CELL)
+	show_room(start_cell)
 
 
 func display_room(room: DungeonRoom, label: String) -> void:

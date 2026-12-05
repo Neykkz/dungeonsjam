@@ -14,10 +14,25 @@
 [ext_resource type="PackedScene" path="res://entities/skull_boss/skull_boss.tscn" id="skull_boss"]
 
 [node name="Ending1Room" unique_id=1034253661 instance=ExtResource("1_map")]
+shop_entrances = Dictionary[Vector2i, Vector2i]({
+Vector2i(3, 0): Vector2i(1, 0),
+Vector2i(4, 1): Vector2i(0, -1)
+})
+shop_is_passage = true
+excluded_rooms = Array[StringName]([&"Room05"])
 reset_coins_on_enter = true
 
 [node name="Room04" parent="Rooms" index="3" unique_id=902689683]
 open_archway_directions = Array[Vector2i]([Vector2i(0, 1)])
+
+[node name="Room05" parent="Rooms" index="4" unique_id=1291790132]
+visible = false
+
+[node name="Room07" parent="Rooms" index="6" unique_id=1899114981]
+position = Vector2(640, 0)
+
+[node name="Shop" parent="Rooms" index="8" unique_id=2145868170]
+position = Vector2(1280, 0)
 
 [node name="CollisionShape2D" parent="Rooms/Room01/Decor/Shelf" index="0"]
 position = Vector2(0, -22)
@@ -97,34 +112,17 @@ position = Vector2(174, 136)
 script = ExtResource("4_point")
 enemy_scene = ExtResource("thread_spider")
 
-[node name="Encounter" type="Node2D" parent="Rooms/Room05" parent_id_path=PackedInt32Array(1291790132) index="3" unique_id=2061634035]
+[node name="Decor" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="2"]
+visible = false
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="3"]
 z_as_relative = false
 script = ExtResource("3_encounter")
+lock_doors = false
 
-[node name="Slime1" type="Marker2D" parent="Rooms/Room05/Encounter" index="0" unique_id=1842149094]
-position = Vector2(125, 83)
-script = ExtResource("4_point")
-enemy_scene = ExtResource("slime")
-
-[node name="Spider1" type="Marker2D" parent="Rooms/Room05/Encounter" index="1" unique_id=1549128631]
-position = Vector2(222, 110)
-script = ExtResource("4_point")
-enemy_scene = ExtResource("spider")
-
-[node name="RedMage1" type="Marker2D" parent="Rooms/Room05/Encounter" index="2" unique_id=467997688]
-position = Vector2(84, 69)
-script = ExtResource("4_point")
-enemy_scene = ExtResource("red_mage")
-
-[node name="ThreadSpider1" type="Marker2D" parent="Rooms/Room05/Encounter" index="3" unique_id=1492869395]
-position = Vector2(85, 111.666664)
-script = ExtResource("4_point")
-enemy_scene = ExtResource("thread_spider")
-
-[node name="ThreadSpider2" type="Marker2D" parent="Rooms/Room05/Encounter" index="4" unique_id=1550441330]
-position = Vector2(85, 111.666664)
-script = ExtResource("4_point")
-enemy_scene = ExtResource("thread_spider")
+[node name="Chest" parent="Rooms/Room04/Encounter" instance=ExtResource("chest")]
+position = Vector2(160, 96)
+keep_loot_in_room = true
 
 [node name="Encounter" type="Node2D" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="3" unique_id=1475058796]
 z_as_relative = false
