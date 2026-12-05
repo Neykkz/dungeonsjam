@@ -68,6 +68,27 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Звуковые эффекты"
 
+[node name="Cheats" type="CheckButton" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Ё — убить всех врагов · K — умереть · цифры 1–20 — выдать оружие"
+text = "Режим читов"
+
+[node name="CheatsHint" type="Label" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.66, 1)
+theme_override_font_sizes/font_size = 13
+text = "Ё — убить врагов · K — умереть · 1–20 — оружие"
+horizontal_alignment = 1
+
+[node name="ControlsButton" type="Button" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Управление"
+
 [node name="Continue" type="Button" parent="Center/Panel/Settings"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
@@ -79,6 +100,99 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Выйти на главный экран"
+
+[node name="Controls" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(470, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Center/Panel/Controls/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Управление"
+
+[node name="ControlsClose" type="Button" parent="Center/Panel/Controls/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 38)
+layout_mode = 2
+tooltip_text = "Назад к настройкам"
+text = "×"
+
+[node name="ControlsHint" type="Label" parent="Center/Panel/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.79, 0.74, 0.85, 1)
+theme_override_font_sizes/font_size = 13
+text = "Нажмите на клавишу, чтобы переназначить её."
+horizontal_alignment = 1
+
+[node name="Presets" type="HBoxContainer" parent="Center/Panel/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="Center/Panel/Controls/Presets"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Ходьба:"
+
+[node name="PresetArrows" type="Button" parent="Center/Panel/Controls/Presets"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "Стрелки"
+
+[node name="PresetWasd" type="Button" parent="Center/Panel/Controls/Presets"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "WASD"
+
+[node name="PresetBoth" type="Button" parent="Center/Panel/Controls/Presets"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "Оба"
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Controls"]
+custom_minimum_size = Vector2(0, 236)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="GridContainer" parent="Center/Panel/Controls/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="Footer" type="HBoxContainer" parent="Center/Panel/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ResetControls" type="Button" parent="Center/Panel/Controls/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "По умолчанию"
+
+[node name="ControlsDone" type="Button" parent="Center/Panel/Controls/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Готово"
 
 [node name="Confirmation" type="VBoxContainer" parent="Center/Panel"]
 unique_name_in_owner = true

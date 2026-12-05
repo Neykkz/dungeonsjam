@@ -27,6 +27,7 @@ const CHEAT_SCRIPTS := [
 	"res://cheats/clear_enemies.gd",
 	"res://cheats/player_death_debug.gd",
 ]
+const CHEATS_SETTINGS_PATH := "user://cheats.cfg"
 
 ## Разблокированные оружия: id -> true.
 var unlocked_weapons: Dictionary = {}
@@ -54,19 +55,42 @@ var _unlocked_skills: Array[int] = []
 var _choosing_skill := false
 var _death_transition_active := false
 var _chest_drop_retention: Dictionary[StringName, float] = {}
+var _cheat_nodes: Array[Node] = []
 
 
 func _ready() -> void:
-	if OS.is_debug_build():
-		_load_cheats.call_deferred()
+	var settings := ConfigFile.new()
+	settings.load(CHEATS_SETTINGS_PATH)
+	if bool(settings.get_value("cheats", "enabled", false)):
+		set_cheats_enabled.call_deferred(true)
 
 
-func _load_cheats() -> void:
-	for path: String in CHEAT_SCRIPTS:
-		if ResourceLoader.exists(path, "Script"):
-			var script := load(path) as Script
-			if script != null and script.can_instantiate():
-				add_child(script.new())
+func are_cheats_enabled() -> bool:
+	return not _cheat_nodes.is_empty()
+
+
+## Режим читов включается в настройках и запоминается между запусками.
+func set_cheats_enabled(enabled: bool) -> void:
+	if enabled == are_cheats_enabled():
+		return
+	if enabled:
+		for path: String in CHEAT_SCRIPTS:
+			if ResourceLoader.exists(path, "Script"):
+				var script := load(path) as Script
+				if script != null and script.can_instantiate():
+					var cheat: Node = script.new()
+					add_child(cheat)
+					_cheat_nodes.append(cheat)
+	else:
+		for cheat in _cheat_nodes:
+			if is_instance_valid(cheat):
+				cheat.queue_free()
+		_cheat_nodes.clear()
+	var settings := ConfigFile.new()
+	settings.set_value("cheats", "enabled", enabled)
+	var error := settings.save(CHEATS_SETTINGS_PATH)
+	if error != OK:
+		push_error("Не удалось сохранить режим читов: %s" % error_string(error))
 
 
 func unlock_weapon(weapon_id: StringName) -> void:
