@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/thread_spider/thread_spider.tscn" id="spider"]
 [ext_resource type="PackedScene" path="res://entities/excalibur_knight/excalibur_knight.tscn" id="knight"]
+[ext_resource type="PackedScene" path="res://interactables/excalibur_stone.tscn" id="excalibur_stone"]
 [ext_resource type="PackedScene" path="res://entities/eye_boss/eye_boss.tscn" id="eye_boss"]
 [ext_resource type="PackedScene" path="res://interactables/healing_fountain.tscn" id="fountain"]
 
@@ -151,6 +152,7 @@ position = Vector2(213, 102)
 [node name="Encounter" type="Node2D" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="3"]
 z_as_relative = false
 script = ExtResource("encounter")
+completion_reward = ExtResource("excalibur_stone")
 
 [node name="KnightSpawn" type="Marker2D" parent="Rooms/Room06/Encounter"]
 position = Vector2(160, 98)

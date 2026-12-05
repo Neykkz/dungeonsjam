@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://locations/room_prototype/room_encounter.gd" id="encounter"]
 [ext_resource type="Script" path="res://locations/room_prototype/enemy_spawn_point.gd" id="spawn_point"]
 [ext_resource type="PackedScene" path="res://entities/dragon_boss/dragon_boss.tscn" id="dragon"]
+[ext_resource type="PackedScene" path="res://entities/excalibur_knight/excalibur_knight.tscn" id="knight"]
+[ext_resource type="PackedScene" path="res://interactables/excalibur_stone.tscn" id="excalibur_stone"]
 [ext_resource type="PackedScene" path="res://weapons/weapon_pickup.tscn" id="pickup"]
 [ext_resource type="Resource" path="res://weapons/wooden_sword/wooden_sword.tres" id="sword"]
 
@@ -104,6 +106,16 @@ weapon_data = ExtResource("sword")
 [node name="Decor" parent="Rooms/Room03" instance=ExtResource("room_03")]
 
 [node name="Decor" parent="Rooms/Room04" instance=ExtResource("room_04")]
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room04"]
+z_as_relative = false
+script = ExtResource("encounter")
+completion_reward = ExtResource("excalibur_stone")
+
+[node name="KnightSpawn" type="Marker2D" parent="Rooms/Room04/Encounter"]
+position = Vector2(165, 105)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("knight")
 
 [node name="Decor" parent="Rooms/Room05" instance=ExtResource("room_05")]
 
