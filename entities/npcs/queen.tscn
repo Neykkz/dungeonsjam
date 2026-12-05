@@ -44,7 +44,7 @@ offset_right = 230.0
 offset_bottom = -17.0
 scale = Vector2(0.333333, 0.333333)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 21
 
 [node name="Dialogue" parent="." index="2"]
 texture_filter = 2

@@ -9,7 +9,7 @@
 [ext_resource type="Font" path="res://ui/pixel_effect_font.tres" id="7_pixel"]
 
 [sub_resource type="CircleShape2D" id="Near"]
-radius = 25.0
+radius = 18.0
 
 [node name="Merchant" type="Area2D"]
 texture_filter = 1
@@ -27,6 +27,21 @@ scale = Vector2(0.115, 0.115)
 texture = ExtResource("2")
 
 [node name="Dialogue" parent="." instance=ExtResource("3_dialogue")]
+
+[node name="Prompt" type="Label" parent="."]
+visible = false
+z_index = 2
+offset_left = -37.0
+offset_top = -34.0
+offset_right = 37.0
+offset_bottom = -22.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.87, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.11, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 7
+text = "[E] Поговорить"
+horizontal_alignment = 1
 
 [node name="SpeechTimer" type="Timer" parent="."]
 wait_time = 1.6

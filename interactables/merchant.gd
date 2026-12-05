@@ -7,6 +7,7 @@ const BOSS_GREETING := "Выбирай снаряжение перед босс�
 @export var before_boss := false
 
 @onready var dialogue: CanvasLayer = $Dialogue
+@onready var prompt: Label = $Prompt
 @onready var dialogue_panel: PanelContainer = $Dialogue/Overlay/Panel
 @onready var speech: Label = $Dialogue/Overlay/Panel/Margin/Content/Text
 @onready var sprite: Sprite2D = $Sprite2D
@@ -16,7 +17,7 @@ const BOSS_GREETING := "Выбирай снаряжение перед босс�
 @onready var palm: Sprite2D = $Arm/Palm
 @onready var impact_text: Label = $ImpactText
 
-var _player_near := false
+var _nearby_hero: Node2D
 var _swinging := false
 var _idle: Tween
 
@@ -44,6 +45,7 @@ func warn_customer(message := "Монет не хватает даже на са
 	speech_timer.stop()
 	speech.text = message
 	dialogue.show()
+	_update_prompt()
 
 
 func hide_warning() -> void:
@@ -117,16 +119,32 @@ func _finish_swing() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
-		_player_near = true
-		if not _swinging and is_visible_in_tree():
-			dialogue.show()
+		_nearby_hero = body
+		_update_prompt()
 
 
 func _on_body_exited(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		_player_near = false
+	if body == _nearby_hero:
+		_nearby_hero = null
 		if speech_timer.is_stopped() and not _swinging:
 			dialogue.hide()
+		_update_prompt()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"interact") and _can_talk():
+		dialogue.visible = not dialogue.visible
+		_update_prompt()
+		get_viewport().set_input_as_handled()
+
+
+func _can_talk() -> bool:
+	return is_visible_in_tree() and not _swinging and speech_timer.is_stopped() \
+		and is_instance_valid(_nearby_hero) and _nearby_hero.get("hp") > 0
+
+
+func _update_prompt() -> void:
+	prompt.visible = _can_talk() and not dialogue.visible
 
 
 func _on_purchase_denied() -> void:
@@ -135,16 +153,19 @@ func _on_purchase_denied() -> void:
 	speech.text = "Не хватает монет!"
 	dialogue.show()
 	speech_timer.start()
+	_update_prompt()
 
 
 func _restore_greeting() -> void:
 	speech.text = BOSS_GREETING if before_boss else GREETING
-	dialogue.visible = is_visible_in_tree() and _player_near
+	dialogue.hide()
+	_update_prompt()
 
 
 func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
 		speech_timer.stop()
 		dialogue.hide()
+		_update_prompt()
 	elif not _swinging:
 		_restore_greeting()

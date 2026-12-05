@@ -165,7 +165,7 @@ enemy_scene = ExtResource("knight")
 script = ExtResource("room_activity")
 
 [node name="Merchant" parent="Rooms/Room07/Market" instance=ExtResource("merchant")]
-position = Vector2(160, 77)
+position = Vector2(195, 68)
 before_boss = true
 
 [node name="Sales" parent="Rooms/Room07/Market" node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]

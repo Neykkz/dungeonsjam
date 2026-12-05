@@ -85,7 +85,7 @@ keep_gift_in_room = true
 script = ExtResource("room_activity")
 
 [node name="Merchant" parent="Rooms/Room04/Market" instance=ExtResource("merchant")]
-position = Vector2(160, 77)
+position = Vector2(195, 68)
 
 [node name="Sales" parent="Rooms/Room04/Market" node_paths=PackedStringArray("hero") instance=ExtResource("sales")]
 hero = NodePath("../../../../Hero")

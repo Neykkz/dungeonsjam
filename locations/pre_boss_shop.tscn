@@ -45,7 +45,7 @@ collision_mask = 0
 
 [node name="Merchant" parent="." instance=ExtResource("4")]
 before_boss = true
-position = Vector2(195, 77)
+position = Vector2(195, 68)
 
 [node name="Stands" type="Node2D" parent="."]
 
