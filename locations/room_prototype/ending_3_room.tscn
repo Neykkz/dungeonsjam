@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://ui/neutral_ending.tscn" id="neutral_ending"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
 [ext_resource type="Script" path="res://locations/room_prototype/room_encounter.gd" id="encounter"]
 [ext_resource type="Script" path="res://locations/room_prototype/enemy_spawn_point.gd" id="spawn_point"]
@@ -173,6 +174,7 @@ hero = NodePath("../../../../Hero")
 z_as_relative = false
 script = ExtResource("encounter")
 finishes_run = true
+victory_comic = ExtResource("neutral_ending")
 
 [node name="EyeBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
 position = Vector2(160, 95)

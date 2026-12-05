@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://v4oj0ff1oydi"]
 
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://ui/neutral_ending.tscn" id="neutral_ending"]
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="2_kt204"]
 [ext_resource type="Script" uid="uid://ct2ujctgekibo" path="res://locations/room_prototype/enemy_spawn_point.gd" id="3_8jgch"]
 [ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="4_1jebs"]
@@ -194,6 +195,7 @@ enemy_scene = ExtResource("5_emai0")
 z_as_relative = false
 script = ExtResource("2_kt204")
 finishes_run = true
+victory_comic = ExtResource("neutral_ending")
 
 [node name="EyeBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
 position = Vector2(160, 95)

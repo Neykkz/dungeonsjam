@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/bazar_intro.tscn" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/neutral_ending/NeutrALEND1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/neutral_ending/NEUTRALEND.png" id="3"]
+
+[node name="NeutralEnding" instance=ExtResource("1")]
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+restart_after_comic = true

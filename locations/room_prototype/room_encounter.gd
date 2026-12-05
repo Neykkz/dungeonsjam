@@ -13,6 +13,7 @@ const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 @export var completion_reward: PackedScene
 @export var skip_if_weapon_unlocked: StringName
 @export var finishes_run := false
+@export var victory_comic: PackedScene
 
 @onready var _room := get_parent() as DungeonRoom
 
@@ -129,6 +130,8 @@ func _show_victory() -> void:
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
 	if is_instance_valid(hero) and hero.hp > 0:
 		GameAudio.play_cue(&"victory")
+		if victory_comic != null and get_tree().change_scene_to_packed(victory_comic) == OK:
+			return
 		add_child(VICTORY_SCENE.instantiate())
 
 

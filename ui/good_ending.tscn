@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/bazar_intro.tscn" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/good_ending/GoodEnd1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/good_ending/GoodEnd2.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/good_ending/GoodEnd3.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ending_stories/good_ending/GoodEnd.png" id="5"]
+
+[node name="GoodEnding" instance=ExtResource("1")]
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+restart_after_comic = true

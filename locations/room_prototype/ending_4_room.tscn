@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://locations/room_prototype/room_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://ui/bad_ending.tscn" id="bad_ending"]
 [ext_resource type="PackedScene" path="res://locations/room_prototype/room.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://entities/hero/hero.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://interactables/shop_weapon_slot.tscn" id="4"]
@@ -125,6 +126,7 @@ enemy_scene = ExtResource("knight")
 z_as_relative = false
 script = ExtResource("encounter")
 finishes_run = true
+victory_comic = ExtResource("bad_ending")
 
 [node name="DragonSpawn" type="Marker2D" parent="Rooms/Room06/Encounter"]
 position = Vector2(194, 98)

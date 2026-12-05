@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
 [ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red_mage"]
 [ext_resource type="PackedScene" path="res://entities/skull_boss/skull_boss.tscn" id="skull_boss"]
+[ext_resource type="PackedScene" path="res://ui/good_ending.tscn" id="good_ending"]
 [ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="slime"]
 [ext_resource type="PackedScene" path="res://entities/spider/spider.tscn" id="spider"]
 [ext_resource type="PackedScene" path="res://entities/thread_spider/thread_spider.tscn" id="thread_spider"]
@@ -190,6 +191,7 @@ enemy_scene = ExtResource("thread_spider")
 z_as_relative = false
 script = ExtResource("3_encounter")
 finishes_run = true
+victory_comic = ExtResource("good_ending")
 
 [node name="SkullBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter" index="0" unique_id=1760963448]
 position = Vector2(160, 75)
