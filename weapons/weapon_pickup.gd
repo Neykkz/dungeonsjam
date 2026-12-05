@@ -96,7 +96,8 @@ func start_drop(direction: Vector2 = Vector2.ZERO) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _can_pickup and is_instance_valid(_player_in_range) and _player_in_range.get("hp") > 0 and event.is_action_pressed("interact"):
+	if is_visible_in_tree() and _can_pickup and is_instance_valid(_player_in_range) \
+		and _player_in_range.get("hp") > 0 and event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		_pick_up()
 

@@ -18,6 +18,7 @@ const TABLE_COLLISION_MARGIN := Vector2(2.0, 2.0)
 @onready var receipt: Label = $Receipt
 
 var sold := false
+var drop_container: Node2D
 var _player: Node2D
 var _tag_position: Vector2
 var _feedback: Tween
@@ -90,7 +91,7 @@ func _buy() -> void:
 		GameState.unlock_weapon(weapon_data.id)
 		GameState.equip_weapon(weapon_data.id)
 		if previous != null:
-			WeaponPickup.spawn_drop(self, PICKUP_SCENE, previous, to_global(Vector2(0, 16)), Vector2.DOWN)
+			WeaponPickup.spawn_drop(self, PICKUP_SCENE, previous, to_global(Vector2(0, 16)), Vector2.DOWN, drop_container)
 
 	_reset_feedback()
 	_refresh()

@@ -83,7 +83,7 @@ func _hit_hurtbox(hurtbox: HurtboxComponent) -> void:
 	var target := hurtbox.get_actor()
 	if target == null:
 		target = hurtbox
-	if not hurtbox.can_receive_hit() or target.is_queued_for_deletion() or (hit_once_per_target and target in _hit_targets):
+	if not hurtbox.can_receive_hit() or not _can_hit_target(target):
 		return
 	var direction := global_position.direction_to(target.global_position)
 	if direction == Vector2.ZERO:
@@ -96,7 +96,7 @@ func _hit_hurtbox(hurtbox: HurtboxComponent) -> void:
 
 
 func _hit_direct(target: Node2D) -> void:
-	if hit_once_per_target and target in _hit_targets:
+	if not _can_hit_target(target):
 		return
 	_hit_targets.append(target)
 	var direction := (target.global_position - global_position).normalized()
@@ -109,7 +109,7 @@ func _hit_direct(target: Node2D) -> void:
 
 
 func _hit_receiver(target: Node2D) -> void:
-	if hit_once_per_target and target in _hit_targets:
+	if not _can_hit_target(target):
 		return
 	_hit_targets.append(target)
 	var direction := (target.global_position - global_position).normalized()
@@ -119,6 +119,12 @@ func _hit_receiver(target: Node2D) -> void:
 		target.call("receive_hit", damage, source, direction, knockback_force, global_position)
 	target_hit.emit(target, target, damage)
 	_check_limit()
+
+
+func _can_hit_target(target: Node2D) -> bool:
+	return not _limit_notified and not target.is_queued_for_deletion() \
+		and not (is_instance_valid(source) and source.is_queued_for_deletion()) \
+		and not (hit_once_per_target and target in _hit_targets)
 
 
 func _check_limit() -> void:

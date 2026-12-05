@@ -16,7 +16,8 @@ static func hurtboxes(space: PhysicsDirectSpaceState2D, shape: Shape2D, pose: Tr
 		var hurtbox := result.get("collider") as HurtboxComponent
 		if hurtbox != null:
 			var actor := hurtbox.get_actor()
-			if actor != null and not actor.is_queued_for_deletion() and (actor.is_in_group("enemies") or actor is BreakableBarrel):
+			if actor != null and not actor.is_queued_for_deletion() \
+				and (actor.is_in_group("enemies") or actor is BreakableBarrel or actor is BreakableFurniture):
 				targets.append(hurtbox)
 	return targets
 

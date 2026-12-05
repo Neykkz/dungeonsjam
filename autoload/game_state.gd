@@ -9,6 +9,7 @@ signal player_deaths_changed(total_deaths: int)
 const MAX_HEALTH := 6
 const ROOM_COUNT := 9
 const SHOP_ROOM := ROOM_COUNT - 1
+const ARENA_SCENE := "res://locations/arena/arena.tscn"
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
@@ -197,8 +198,9 @@ func return_to_start() -> Error:
 
 
 func return_from_shop() -> Error:
-	var error := return_to_start()
+	var error := get_tree().change_scene_to_file(ARENA_SCENE)
 	if error == OK:
+		_coins_spent_on_route = 0
 		shop_abandoned = true
 		_shop_landing_pending = true
 	return error

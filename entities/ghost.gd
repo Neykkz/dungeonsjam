@@ -58,6 +58,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func set_ai_paused(value: bool) -> void:
+	ai_paused = value
+
+
 func get_stun_anchor() -> Vector2:
 	return Vector2(0.0, -35.0)
 

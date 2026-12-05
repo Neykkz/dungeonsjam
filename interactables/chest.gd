@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player_in_range and not is_opened and event.is_action_pressed("interact"):
+	if is_visible_in_tree() and player_in_range and not is_opened and event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		open_chest()
 

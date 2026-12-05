@@ -37,7 +37,11 @@ script = ExtResource("3_encounter")
 require_starter_chest = true
 
 [node name="StarterChest" parent="Rooms/Room01/Encounter" index="0" unique_id=460077967 instance=ExtResource("chest")]
-position = Vector2(160, 91)
+position = Vector2(143, 91)
+keep_loot_in_room = true
+
+[node name="StarterChest2" parent="Rooms/Room01/Encounter" index="1" instance=ExtResource("chest")]
+position = Vector2(177, 91)
 keep_loot_in_room = true
 
 [node name="Encounter" type="Node2D" parent="Rooms/Room02" parent_id_path=PackedInt32Array(2075916204) index="3" unique_id=1735797224]

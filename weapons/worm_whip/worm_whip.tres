@@ -9,7 +9,7 @@
 script = ExtResource("1")
 id = &"worm_whip"
 display_name = "Хлыст червя"
-description = "Хлыст наносит урон и отбрасывает врагов перед героем."
+description = "Хлыст наносит урон, отбрасывает и оглушает врагов на 0,25 секунды."
 damage = 0.45
 cooldown = 0.65
 texture = ExtResource("4")

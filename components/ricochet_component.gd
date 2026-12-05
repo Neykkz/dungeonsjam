@@ -99,7 +99,9 @@ func _find_nearest_enemy(exclude: Node2D) -> Node2D:
 	var best_distance := search_radius * search_radius
 	for node in get_tree().get_nodes_in_group(enemy_group):
 		var enemy := node as Node2D
-		if enemy == null or enemy == exclude or enemy in _visited or not enemy.visible:
+		if enemy == null or enemy == exclude or enemy in _visited:
+			continue
+		if enemy.is_queued_for_deletion() or not enemy.is_visible_in_tree():
 			continue
 		var health := enemy.get_node_or_null("HealthComponent") as HealthComponent
 		if health != null and (health.is_dead or health.invulnerable):

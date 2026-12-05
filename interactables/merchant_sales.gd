@@ -5,7 +5,6 @@ const ShopStock := preload("res://interactables/shop_stock.gd")
 
 @export var hero: Hero
 @export var queen_offering_id: StringName
-@export var regular_potion_price := -1
 
 @onready var stands: Node2D = $Stands
 @onready var drops: Node2D = $Drops
@@ -15,6 +14,8 @@ var _stocked := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
+	for slot: ShopWeaponSlot in stands.get_children():
+		slot.drop_container = drops
 	visibility_changed.connect(_on_visibility_changed)
 
 
@@ -29,7 +30,7 @@ func _on_visibility_changed() -> void:
 	if not _stocked:
 		_stocked = true
 		var price_floor := GameState.coins + 1 if _has_queen_offering() else 0
-		var potion_price := price_floor if price_floor > 0 else regular_potion_price
+		var potion_price := price_floor if price_floor > 0 else -1
 		ShopStock.fill(stands, hero.weapon_holder.weapons, price_floor, potion_price)
 
 

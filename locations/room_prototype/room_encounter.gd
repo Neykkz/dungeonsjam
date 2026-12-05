@@ -18,14 +18,16 @@ const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
 var _started := false
 var _enemies_left := 0
-var waiting_for_starter_chest := false
+var has_chests := false
+var waiting_for_weapon := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
-	waiting_for_starter_chest = require_starter_chest
-	if require_starter_chest:
-		_connect_starter_chest($StarterChest)
+	for child in get_children():
+		if child is Chest:
+			_register_chest(child)
+	GameState.weapon_changed.connect(_on_weapon_changed)
 
 
 func activate(movement_bounds: Rect2) -> void:
@@ -44,6 +46,7 @@ func activate(movement_bounds: Rect2) -> void:
 		var point := child as EnemySpawnPoint
 		if point != null and point.enemy_scene != null:
 			_spawn_enemy(point, local_bounds)
+	_sync_chest_availability()
 	_update_doors()
 
 
@@ -51,7 +54,7 @@ func deactivate() -> void:
 	remove_from_group(SpawnUtils.WORLD_GROUP)
 	process_mode = Node.PROCESS_MODE_DISABLED
 	for child in get_children():
-		if child.is_in_group(&"encounter") or child.is_in_group(&"enemy_projectile") or child.is_in_group(&"player_attack"):
+		if child.is_in_group(&"encounter") or child.is_in_group(&"enemy_projectile"):
 			child.queue_free()
 
 
@@ -85,6 +88,7 @@ func _spawn_enemy(point: EnemySpawnPoint, movement_bounds: Rect2) -> void:
 
 func _on_enemy_died(enemy: Node2D) -> void:
 	_enemies_left -= 1
+	_sync_chest_availability()
 	_update_doors()
 	if _enemies_left != 0:
 		return
@@ -97,7 +101,10 @@ func _on_enemy_died(enemy: Node2D) -> void:
 func _spawn_completion_reward(position_in_room: Vector2) -> void:
 	var reward := completion_reward.instantiate() as Node2D
 	reward.position = position_in_room
+	if reward is Chest:
+		_register_chest(reward)
 	add_child(reward)
+	_update_doors()
 
 
 func _show_victory() -> void:
@@ -110,14 +117,18 @@ func _show_victory() -> void:
 		add_child(VICTORY_SCENE.instantiate())
 
 
-func _connect_starter_chest(chest: Chest) -> void:
-	chest.mimic_spawned.connect(_on_starter_mimic_spawned.bind(chest.position))
-	chest.loot_revealed.connect(_on_starter_loot_revealed, CONNECT_ONE_SHOT)
+func _register_chest(chest: Chest) -> void:
+	has_chests = true
+	if require_starter_chest:
+		chest.mimic_spawned.connect(_on_starter_mimic_spawned.bind(chest.position))
 
 
-func _on_starter_loot_revealed() -> void:
-	waiting_for_starter_chest = false
-	_update_doors()
+func _sync_chest_availability() -> void:
+	var available := _enemies_left == 0
+	for chest in get_children():
+		if chest is Chest:
+			chest.visible = available
+			chest.set_deferred("process_mode", Node.PROCESS_MODE_INHERIT if available else Node.PROCESS_MODE_DISABLED)
 
 
 func _on_starter_mimic_spawned(mimic: Node, chest_position: Vector2) -> void:
@@ -125,15 +136,26 @@ func _on_starter_mimic_spawned(mimic: Node, chest_position: Vector2) -> void:
 
 
 func _replace_starter_chest(chest_position: Vector2) -> void:
-	if not is_inside_tree() or GameState.player_health <= 0 or not waiting_for_starter_chest:
+	if not is_inside_tree() or is_queued_for_deletion() or GameState.player_health <= 0:
 		return
 	var chest := STARTER_CHEST_SCENE.instantiate() as Chest
 	chest.position = chest_position
 	chest.keep_loot_in_room = true
-	_connect_starter_chest(chest)
+	_register_chest(chest)
 	add_child(chest)
+	_sync_chest_availability()
+
+
+func _on_weapon_changed(_weapon_id: StringName) -> void:
+	if _started and has_chests:
+		_update_doors()
 
 
 func _update_doors() -> void:
-	_room.cleared = _enemies_left == 0 and not waiting_for_starter_chest and not finishes_run
+	if not is_inside_tree():
+		return
+	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
+	waiting_for_weapon = _enemies_left == 0 and has_chests and is_instance_valid(hero) \
+		and hero.weapon_holder.get_weapon_data(GameState.equipped_weapon_id) == null
+	_room.cleared = _enemies_left == 0 and not waiting_for_weapon and not finishes_run
 	_room.queue_redraw()

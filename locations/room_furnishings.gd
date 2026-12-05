@@ -6,6 +6,7 @@ enum Decor { CRATES, SHELF, COLUMN, ALTAR, GRATE, RUBBLE, MOSS, CANDLES, BANNER,
 const ATLAS := preload("res://assets/location/shop_furniture_atlas.png")
 const BARREL := preload("res://Props/barrel.tscn")
 const BRAZIER := preload("res://entities/props/brazier.tscn")
+const BREAKABLE_DECOR := [Decor.CRATES, Decor.SHELF, Decor.BENCH, Decor.SACKS]
 
 # Source rect, rendered width, and depth of the collision footprint at the base.
 const DETAILS := {
@@ -102,7 +103,7 @@ static func populate(parent: Node2D, floor_rect: Rect2, layout: Layout, mirrored
 		var footprint := Rect2(spot - Vector2(width * 0.40, depth), Vector2(width * 0.80, depth))
 		if depth > 0.0 and (not floor_rect.encloses(footprint) or not _claim(footprint, reserved)):
 			continue
-		_add_decor(parent, spot, details[0], width, depth, footprint.size)
+		_add_decor(parent, spot, details[0], width, depth, footprint.size, entry[0] in BREAKABLE_DECOR)
 
 	for fire_position in FIRES[layout]:
 		var spot := _mirror(fire_position, center_x, mirrored)
@@ -128,7 +129,9 @@ static func populate(parent: Node2D, floor_rect: Rect2, layout: Layout, mirrored
 		remaining -= 1
 
 
-static func _add_decor(parent: Node2D, spot: Vector2, region: Rect2, width: float, depth: float, footprint: Vector2) -> void:
+static func _add_decor(
+	parent: Node2D, spot: Vector2, region: Rect2, width: float, depth: float, footprint: Vector2, breakable: bool
+) -> void:
 	var sprite := Sprite2D.new()
 	sprite.texture = ATLAS
 	sprite.region_enabled = true
@@ -143,7 +146,7 @@ static func _add_decor(parent: Node2D, spot: Vector2, region: Rect2, width: floa
 		parent.add_child(sprite)
 		return
 
-	var body := StaticBody2D.new()
+	var body := BreakableFurniture.new() if breakable else StaticBody2D.new()
 	body.position = spot
 	body.collision_layer = 16
 	body.collision_mask = 0

@@ -13,6 +13,7 @@ const PROMISE := "За подношение я могу подарить зел�
 ## Можно задать отдельный ключ для разных комнат, созданных из одной сцены.
 @export var offering_location_id: StringName
 @export var mandatory_audience := false
+@export var keep_gift_in_room := false
 
 @onready var audience: CanvasLayer = $Audience
 @onready var audience_text: Label = $Audience/Overlay/Panel/Margin/Content/Text
@@ -139,7 +140,8 @@ func _reward_for_roll(roll: float) -> String:
 		if not weapons.is_empty():
 			var gift: WeaponData = weapons.pick_random()
 			var origin := to_global(Vector2(0, 15))
-			if WeaponPickup.spawn_drop(self, WEAPON_PICKUP, gift, origin, Vector2.DOWN) != null:
+			var container := self if keep_gift_in_room else null
+			if WeaponPickup.spawn_drop(self, WEAPON_PICKUP, gift, origin, Vector2.DOWN, container) != null:
 				return "Прими мой дар: %s." % gift.display_name
 	elif roll < WEAPON_CHANCE + POTION_CHANCE:
 		var gift: PotionData = GameState.POTIONS.pick_random()

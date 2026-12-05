@@ -63,7 +63,7 @@ func _ready() -> void:
 				archways.append(direction)
 		var exit_kind := DungeonRoom.ExitKind.ARCHWAY
 		var encounter := room.get_node_or_null("Encounter") as RoomEncounter
-		if encounter != null and encounter.lock_doors:
+		if encounter != null and (encounter.lock_doors or encounter.has_chests):
 			exit_kind = DungeonRoom.ExitKind.DOOR
 		room.set_exit_direction(Vector2i.ZERO, exit_kind)
 		room.additional_archways = archways
@@ -76,14 +76,14 @@ func _process(_delta: float) -> void:
 	if not door_hint.visible:
 		return
 	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
-	if encounter != null and encounter.waiting_for_starter_chest:
-		door_hint.text = "Откройте сундук"
+	if encounter != null and encounter.waiting_for_weapon:
+		door_hint.text = "Возьмите оружие"
 	else:
 		door_hint.text = "Победите всех врагов" if _doors_locked() else "E — перейти"
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"interact"):
+	if hero.hp <= 0 or not event.is_action_pressed(&"interact"):
 		return
 	var direction := nearby_door()
 	if direction == Vector2i.ZERO:
@@ -144,6 +144,9 @@ func return_to_start() -> void:
 
 func display_room(room: DungeonRoom, label: String) -> void:
 	if current_room != null:
+		for attack in get_tree().get_nodes_in_group(&"player_attack"):
+			if is_ancestor_of(attack):
+				attack.queue_free()
 		var previous_encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
 		if previous_encounter != null:
 			previous_encounter.deactivate()

@@ -54,8 +54,10 @@ func _physics_process(delta: float) -> void:
 	var next_position := global_position + direction * _flight_speed() * delta
 	var reflected := reflection != null and reflection.is_reflected
 	var target_mask := reflection.reflected_collision_mask if reflected else PLAYER_LAYER
-	var ray := PhysicsRayQueryParameters2D.create(global_position, next_position, _wall_mask | target_mask)
-	ray.collide_with_areas = reflected
+	var ray := PhysicsRayQueryParameters2D.create(
+		global_position, next_position, _wall_mask | target_mask | BreakableFurniture.DAMAGE_LAYER
+	)
+	ray.collide_with_areas = true
 	ray.hit_from_inside = true
 	if reflected:
 		var player := get_tree().get_first_node_in_group("player") as CollisionObject2D
@@ -77,8 +79,10 @@ func _physics_process(delta: float) -> void:
 
 func _resolve_hit(collider: Object, reflected: bool) -> bool:
 	if collider is BreakableBarrel:
-		if reflected:
-			collider.take_damage(damage * ReflectableProjectileComponent.DAMAGE_MULTIPLIER)
+		var multiplier := ReflectableProjectileComponent.DAMAGE_MULTIPLIER if reflected else 1.0
+		collider.take_damage(damage * multiplier)
+	elif BreakableFurniture.is_decor_hurtbox(collider) and not reflected:
+		return collider.receive_hit(damage, self)
 	elif reflected and collider is HurtboxComponent:
 		var amount := float(damage) if reflected_damage < 0.0 else reflected_damage
 		return collider.receive_hit(amount * ReflectableProjectileComponent.DAMAGE_MULTIPLIER, self, direction, reflected_knockback, global_position)

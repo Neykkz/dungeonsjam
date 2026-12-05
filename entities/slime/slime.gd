@@ -129,14 +129,10 @@ func _physics_process(delta: float) -> void:
 		var previous_time := bite_time
 		bite_time += delta
 		if previous_time < windup and bite_time >= windup:
-			var distance := toward_player.length()
-			if is_boss and distance <= BOSS_SLAM_RANGE and bite_path_is_clear(hero.global_position):
-				hero.take_damage(2)
-			elif not is_boss and distance <= SLIME_BITE_HIT_RANGE and toward_player.dot(bite_direction) >= 0.6 * distance and bite_path_is_clear(hero.global_position):
-				hero.take_damage(1)
+			_hit_bite(hero, toward_player)
 		if bite_time >= (BOSS_SLAM_DURATION if is_boss else SLIME_BITE_DURATION):
 			bite_time = -1.0
-	elif toward_player.length() <= SLIME_BITE_START_RANGE and bite_path_is_clear(hero.global_position):
+	elif _can_start_bite(toward_player):
 		bite_direction = toward_player.normalized()
 		if absf(toward_player.x) > 1.5:
 			facing_x = signf(toward_player.x)
@@ -148,9 +144,35 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func bite_path_is_clear(target: Vector2) -> bool:
-	var ray := PhysicsRayQueryParameters2D.create(global_position, target, collision_mask)
-	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+func _can_start_bite(toward_player: Vector2) -> bool:
+	var target := to_global(toward_player.limit_length(SLIME_BITE_START_RANGE))
+	var obstacle := _bite_obstacle(target)
+	if BreakableFurniture.is_decor_hurtbox(obstacle):
+		return obstacle.can_receive_hit()
+	return obstacle == null and toward_player.length() <= SLIME_BITE_START_RANGE
+
+
+func _hit_bite(hero: Node2D, toward_player: Vector2) -> void:
+	var reach := BOSS_SLAM_RANGE if is_boss else SLIME_BITE_HIT_RANGE
+	var distance := toward_player.length()
+	var facing_hero := is_boss or toward_player.dot(bite_direction) >= 0.6 * distance
+	var hero_in_reach := distance <= reach and facing_hero
+	var target := hero.global_position if hero_in_reach else to_global(bite_direction * reach)
+	var obstacle := _bite_obstacle(target)
+	var damage := 2 if is_boss else 1
+	if BreakableFurniture.is_decor_hurtbox(obstacle):
+		obstacle.receive_hit(damage, self)
+	elif obstacle == null and hero_in_reach:
+		hero.call("take_damage", damage)
+
+
+func _bite_obstacle(target: Vector2) -> Object:
+	var ray := PhysicsRayQueryParameters2D.create(
+		global_position, target, collision_mask | BreakableFurniture.DAMAGE_LAYER, [get_rid()]
+	)
+	ray.collide_with_areas = true
+	ray.hit_from_inside = true
+	return get_world_2d().direct_space_state.intersect_ray(ray).get("collider")
 
 
 func crawl(toward_player: Vector2, delta: float) -> void:

@@ -2,12 +2,178 @@
 
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
+[ext_resource type="Script" path="res://locations/room_prototype/room_encounter.gd" id="encounter"]
+[ext_resource type="Script" path="res://locations/room_prototype/enemy_spawn_point.gd" id="spawn_point"]
+[ext_resource type="Script" path="res://locations/room_prototype/room_decor.gd" id="room_activity"]
+[ext_resource type="PackedScene" path="res://interactables/chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://interactables/merchant.tscn" id="merchant"]
+[ext_resource type="PackedScene" path="res://entities/slime/slime.tscn" id="slime"]
+[ext_resource type="PackedScene" path="res://entities/fire_mage/fire_mage.tscn" id="fire"]
+[ext_resource type="PackedScene" path="res://entities/red_mage/red_mage.tscn" id="red"]
+[ext_resource type="PackedScene" path="res://entities/ghost.tscn" id="ghost"]
+[ext_resource type="PackedScene" path="res://entities/thread_spider/thread_spider.tscn" id="spider"]
+[ext_resource type="PackedScene" path="res://entities/excalibur_knight/excalibur_knight.tscn" id="knight"]
+[ext_resource type="PackedScene" path="res://entities/eye_boss/eye_boss.tscn" id="eye_boss"]
+[ext_resource type="PackedScene" path="res://interactables/healing_fountain.tscn" id="fountain"]
 
 [node name="Ending3Room" instance=ExtResource("1_map")]
+start_cell = Vector2i(0, 0)
+shop_entrances = Dictionary[Vector2i, Vector2i]({})
 reset_coins_on_enter = true
 
-[node name="Sales" parent="Rooms/Shop" node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
-hero = NodePath("../../../Hero")
+[node name="Room01" parent="Rooms" index="0" unique_id=494197979]
+position = Vector2(0, 0)
+
+[node name="Room02" parent="Rooms" index="1" unique_id=2075916204]
+position = Vector2(320, 0)
+
+[node name="Room03" parent="Rooms" index="2" unique_id=1893183805]
+position = Vector2(320, 180)
+
+[node name="Room04" parent="Rooms" index="3" unique_id=902689683]
+position = Vector2(320, 360)
+
+[node name="Room05" parent="Rooms" index="4" unique_id=1291790132]
+position = Vector2(640, 360)
+
+[node name="Room06" parent="Rooms" index="5" unique_id=1243406431]
+position = Vector2(640, 540)
+
+[node name="Room07" parent="Rooms" index="6" unique_id=1899114981]
+position = Vector2(640, 720)
+
+[node name="Room08" parent="Rooms" index="7" unique_id=1315419921]
+position = Vector2(320, 720)
+
+[node name="Shop" parent="Rooms" index="8" unique_id=2145868170]
+visible = false
+
+[node name="Decor" parent="Rooms/Room05" parent_id_path=PackedInt32Array(1291790132) index="2"]
+visible = false
+
+[node name="Decor" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="2"]
+visible = false
+
+[node name="Decor" parent="Rooms/Room07" parent_id_path=PackedInt32Array(1899114981) index="2"]
+visible = false
+
+[node name="Decor" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="2"]
+visible = false
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room01" parent_id_path=PackedInt32Array(494197979) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+require_starter_chest = true
+
+[node name="StarterChest" parent="Rooms/Room01/Encounter" instance=ExtResource("chest")]
+position = Vector2(160, 91)
+keep_loot_in_room = true
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room02" parent_id_path=PackedInt32Array(2075916204) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+
+[node name="Slime1" type="Marker2D" parent="Rooms/Room02/Encounter" index="0"]
+position = Vector2(120, 84)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("slime")
+
+[node name="Slime2" type="Marker2D" parent="Rooms/Room02/Encounter" index="1"]
+position = Vector2(224, 115)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("slime")
+
+[node name="FireMage3" type="Marker2D" parent="Rooms/Room02/Encounter" index="2"]
+position = Vector2(166, 72)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("fire")
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room03" parent_id_path=PackedInt32Array(1893183805) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+
+[node name="Slime1" type="Marker2D" parent="Rooms/Room03/Encounter" index="0"]
+position = Vector2(116, 78)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("slime")
+
+[node name="Slime2" type="Marker2D" parent="Rooms/Room03/Encounter" index="1"]
+position = Vector2(188, 113)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("slime")
+
+[node name="Ghost3" type="Marker2D" parent="Rooms/Room03/Encounter" index="2"]
+position = Vector2(228, 106)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("ghost")
+
+[node name="RedMage4" type="Marker2D" parent="Rooms/Room03/Encounter" index="3"]
+position = Vector2(213, 64)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("red")
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room04" parent_id_path=PackedInt32Array(902689683) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+
+[node name="Slime1" type="Marker2D" parent="Rooms/Room04/Encounter" index="0"]
+position = Vector2(118, 117)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("slime")
+
+[node name="FireMage2" type="Marker2D" parent="Rooms/Room04/Encounter" index="1"]
+position = Vector2(142, 69)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("fire")
+
+[node name="RedMage3" type="Marker2D" parent="Rooms/Room04/Encounter" index="2"]
+position = Vector2(228, 69)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("red")
+
+[node name="Ghost4" type="Marker2D" parent="Rooms/Room04/Encounter" index="3"]
+position = Vector2(165, 104)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("ghost")
+
+[node name="ThreadSpider5" type="Marker2D" parent="Rooms/Room04/Encounter" index="4"]
+position = Vector2(231, 101)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("spider")
+
+[node name="Rewards" type="Node2D" parent="Rooms/Room05" parent_id_path=PackedInt32Array(1291790132) index="3"]
+script = ExtResource("room_activity")
+
+[node name="HealingFountain" parent="Rooms/Room05/Rewards" instance=ExtResource("fountain")]
+position = Vector2(213, 102)
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room06" parent_id_path=PackedInt32Array(1243406431) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+
+[node name="KnightSpawn" type="Marker2D" parent="Rooms/Room06/Encounter"]
+position = Vector2(160, 98)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("knight")
+
+[node name="Market" type="Node2D" parent="Rooms/Room07" parent_id_path=PackedInt32Array(1899114981) index="3"]
+script = ExtResource("room_activity")
+
+[node name="Merchant" parent="Rooms/Room07/Market" instance=ExtResource("merchant")]
+position = Vector2(160, 77)
+
+[node name="Sales" parent="Rooms/Room07/Market" node_paths=PackedStringArray("hero") instance=ExtResource("2_sales")]
+hero = NodePath("../../../../Hero")
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3"]
+z_as_relative = false
+script = ExtResource("encounter")
+finishes_run = true
+
+[node name="EyeBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
+position = Vector2(160, 95)
+script = ExtResource("spawn_point")
+enemy_scene = ExtResource("eye_boss")
 
 [node name="RoomLabel" parent="." index="2"]
 mouse_filter = 2

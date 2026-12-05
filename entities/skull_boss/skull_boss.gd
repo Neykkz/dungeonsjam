@@ -52,6 +52,10 @@ func take_damage(amount: float, _impulse := Vector2.ZERO, source: Node = null) -
 	hurtbox.receive_hit(amount, source)
 
 
+func set_ai_paused(value: bool) -> void:
+	set_physics_process(not value)
+
+
 func _physics_process(delta: float) -> void:
 	var previous := elapsed
 	elapsed += delta

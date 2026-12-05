@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://Props/breakable_furniture.gd" id="breakable_furniture"]
+
 [ext_resource type="Texture2D" path="res://assets/location/shop_furniture_atlas.png" id="2_atlas"]
 [ext_resource type="Script" path="res://locations/room_prototype/room_decor.gd" id="3_decor"]
 [ext_resource type="PackedScene" path="res://Props/barrel.tscn" id="4_barrel"]
@@ -90,6 +92,7 @@ opened = true
 position = Vector2(181, 80)
 collision_layer = 16
 collision_mask = 0
+script = ExtResource("breakable_furniture")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Bench"]
 position = Vector2(0, -4)
@@ -105,6 +108,7 @@ texture = SubResource("Atlas_Bench")
 position = Vector2(196, 84)
 collision_layer = 16
 collision_mask = 0
+script = ExtResource("breakable_furniture")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Stool"]
 position = Vector2(0, -3.5)
@@ -120,6 +124,7 @@ texture = SubResource("Atlas_Stool")
 position = Vector2(135, 104)
 collision_layer = 16
 collision_mask = 0
+script = ExtResource("breakable_furniture")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Stool2"]
 position = Vector2(0, 2)

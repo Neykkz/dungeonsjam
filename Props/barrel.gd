@@ -32,6 +32,11 @@ var broken := false
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		hurtbox.collision_layer |= BreakableFurniture.DAMAGE_LAYER
+		var collider := $HurtboxComponent/CollisionShape2D as CollisionShape2D
+		var shape := collider.shape.duplicate() as RectangleShape2D
+		shape.size *= 1.5
+		collider.shape = shape
 		health.died.connect(_break)
 
 

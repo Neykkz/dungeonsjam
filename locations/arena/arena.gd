@@ -53,6 +53,7 @@ var knight: ExcaliburKnight
 var knight_reward_pending := false
 var victory_pending := false
 var active_chest: Chest
+var _room_has_chest := false
 var room_position := Vector2i.ZERO
 var visited_rooms: Array[Vector2i] = [Vector2i.ZERO]
 var _queen_audience_pending := false
@@ -76,6 +77,7 @@ func _ready() -> void:
 		update_status()
 		return
 	active_chest = $RoomEntities/StarterChest
+	_room_has_chest = true
 	active_chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	configure_exit()
 	_furnish_room(Furnishings.Layout.STARTER, false)
@@ -87,9 +89,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if boss_only or hero.hp == 0 or living_enemies > 0 or knight_reward_pending or _queen_audience_pending or _landing_from_shop:
 		return
-	if depth == 1 and not hero.weapon_holder.has_weapon():
-		return
-	if is_instance_valid(active_chest) and active_chest.reward_pending:
+	if _room_has_chest and not hero.weapon_holder.has_weapon():
 		return
 	if dungeon_room.get_exit_trigger().has_point(hero.position):
 		enter_room()
@@ -157,6 +157,8 @@ func spawn_chest(defeated_at: Vector2, room_depth: int) -> void:
 		chest.mimic_spawned.connect(_on_starter_mimic_spawned)
 	room_entities.add_child(chest)
 	active_chest = chest
+	_room_has_chest = true
+	update_status()
 
 
 func _queen_audience_id() -> StringName:
@@ -222,9 +224,7 @@ func configure_exit() -> void:
 			available.assign(DIRECTIONS)
 		exit_direction = available[random.randi_range(0, available.size() - 1)]
 	var kind := DungeonRoom.ExitKind.DOOR
-	if depth == 1:
-		kind = DungeonRoom.ExitKind.ARCHWAY
-	elif depth == LAST_COMBAT_ROOM:
+	if depth == LAST_COMBAT_ROOM:
 		kind = DungeonRoom.ExitKind.BOSS_GATE
 	dungeon_room.set_exit_direction(exit_direction, kind)
 
@@ -238,6 +238,7 @@ func enter_room() -> void:
 			status.text = "Не удалось войти к торговцу"
 		return
 	active_chest = null
+	_room_has_chest = false
 	for node in get_children():
 		if node.is_in_group("encounter") or node.is_in_group("loot"):
 			node.queue_free()
@@ -344,6 +345,8 @@ func _show_victory() -> void:
 
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0 and not knight_reward_pending and not _queen_audience_pending
+	if _room_has_chest and not hero.weapon_holder.has_weapon():
+		dungeon_room.cleared = false
 	dungeon_room.queue_redraw()
 	var status_parts := PackedStringArray()
 	if OS.has_feature("editor_runtime"):

@@ -36,7 +36,6 @@ const HERO_HEIGHT := 16.5
 
 var hp := PLAYER_MAX_HP
 var player_hurt_timer := 0.0
-var _last_damage_physics_frame := -1
 var facing := Vector2.RIGHT
 var hero_step_phase := 0.0
 var hero_walk_amount := 0.0
@@ -134,7 +133,7 @@ func receive_frost_hit(damage: int) -> void:
 	if hp <= 0:
 		return
 	var has_shield := weapon_holder.get_weapon_id() == SHIELD_ID
-	if not has_shield:
+	if not has_shield or _freeze_left > 0.0:
 		take_damage(damage)
 	if hp <= 0 or _freeze_left > 0.0:
 		return
@@ -156,13 +155,9 @@ func _frost_tint_strength() -> float:
 	return 0.34 * _frost_hits
 
 
-func take_damage(amount: int, bypass_invulnerability := false) -> void:
+func take_damage(amount: int) -> void:
 	if amount <= 0 or hp == 0:
 		return
-	var physics_frame := Engine.get_physics_frames()
-	if player_hurt_timer > 0.0 and physics_frame != _last_damage_physics_frame and not bypass_invulnerability:
-		return
-	_last_damage_physics_frame = physics_frame
 	hp = maxi(0, hp - amount)
 	GameAudio.play_cue(&"hero_hurt")
 	GameState.player_health = hp

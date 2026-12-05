@@ -6,6 +6,8 @@ extends Node2D
 
 signal finished
 
+const STUN_DURATION := 0.25
+
 @export var radius: float = 24.0
 @export var duration: float = 0.24
 @export var knockback_force: float = 90.0
@@ -18,6 +20,19 @@ var _is_finished: bool = false
 
 func _ready() -> void:
 	add_to_group("player_attack")
+	splash.target_hit.connect(_stun_enemy)
+
+
+func _stun_enemy(target: Node2D, _damage: float) -> void:
+	if not target.is_in_group(&"enemies") or target.is_queued_for_deletion():
+		return
+	var stun := target.get_node_or_null("PainStunComponent") as PainStunComponent
+	if stun == null:
+		stun = PainStunComponent.new()
+		stun.name = "PainStunComponent"
+		target.add_child(stun)
+	if stun.get_time_left() < STUN_DURATION:
+		stun.apply_pain(STUN_DURATION, self, true, true)
 
 
 func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:

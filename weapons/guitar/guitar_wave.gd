@@ -3,15 +3,16 @@ extends Area2D
 
 signal finished
 
+const RANGE_FRACTION := 0.25
+
 @export var speed: float = 250.0
-@export var lifetime: float = 1.1
 @export var knockback_force: float = 90.0
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var pierce: LayerPierceComponent = $LayerPierceComponent
 
 var _direction: Vector2 = Vector2.RIGHT
-var _elapsed: float = 0.0
+var _travel_left: float = 0.0
 var _is_finished: bool = false
 var _pending_hits: Array[Dictionary] = []
 
@@ -24,23 +25,30 @@ func _ready() -> void:
 	pierce.pierce_finished.connect(_finish)
 
 
-func launch(_origin: Vector2, direction: Vector2, base_damage: float) -> void:
+func launch(origin: Vector2, direction: Vector2, base_damage: float) -> void:
 	if direction != Vector2.ZERO:
 		_direction = direction.normalized()
 	rotation = _direction.angle()
 	hitbox.rotation = 0.0
 	pierce.reset(base_damage)
+	var canvas := get_canvas_transform()
+	var screen_reach := get_viewport_rect().size.x * RANGE_FRACTION
+	var world_reach := screen_reach / canvas.basis_xform(_direction).length()
+	var shape := $HitboxComponent/CollisionShape2D.shape as CircleShape2D
+	var front_offset := (global_position - origin).dot(_direction) + shape.radius * _world_scale()
+	_travel_left = maxf(world_reach - front_offset, 0.0)
 
 
 func _physics_process(delta: float) -> void:
 	_apply_pending_hits()
 	if _is_finished:
 		return
-	_elapsed += delta
-	global_position += _direction * speed * _world_scale() * delta
-	if _elapsed >= lifetime:
+	if _travel_left <= 0.0:
 		_finish()
 		return
+	var travel := minf(_travel_left, speed * _world_scale() * delta)
+	global_position += _direction * travel
+	_travel_left -= travel
 	queue_redraw()
 
 
@@ -76,7 +84,7 @@ func _apply_hit(hurtbox: Node, target: Node2D) -> void:
 
 
 func _draw() -> void:
-	var fade := clampf((lifetime - _elapsed) / 0.25, 0.0, 1.0)
+	var fade := clampf(_travel_left / (speed * _world_scale() * 0.12), 0.0, 1.0)
 	for i in range(3):
 		var ring_radius := 8.0 + i * 5.0
 		var alpha := fade * (0.85 - i * 0.2)

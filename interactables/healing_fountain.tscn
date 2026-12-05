@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://interactables/healing_fountain.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/location/dungeon-new-rewards.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="Full"]
+atlas = ExtResource("2")
+region = Rect2(15, 385, 341, 351)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Empty"]
+atlas = ExtResource("2")
+region = Rect2(369, 385, 329, 351)
+filter_clip = true
+
+[sub_resource type="CircleShape2D" id="Reach"]
+radius = 24.0
+
+[sub_resource type="RectangleShape2D" id="Footprint"]
+size = Vector2(25, 12)
+
+[node name="HealingFountain" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1")
+empty_texture = SubResource("Empty")
+
+[node name="Reach" type="CollisionShape2D" parent="."]
+shape = SubResource("Reach")
+
+[node name="Body" type="StaticBody2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Body"]
+shape = SubResource("Footprint")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -13)
+scale = Vector2(0.095, 0.095)
+texture = SubResource("Full")
+
+[node name="Prompt" type="Label" parent="."]
+visible = false
+z_index = 2
+offset_left = -79.0
+offset_top = -45.0
+offset_right = 79.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.74, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.13, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1

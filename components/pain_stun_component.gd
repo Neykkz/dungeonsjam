@@ -49,8 +49,10 @@ func _ready() -> void:
 		_health.died.connect(_on_target_died)
 
 
-func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
-	if immune_to_stun:
+func apply_pain(
+	duration: float = -1.0, _source: Node = null, bypass_stun_immunity := false, preserve_knockback := false
+) -> bool:
+	if immune_to_stun and not bypass_stun_immunity:
 		return false
 	if _health != null and (_health.is_dead or _health.invulnerable):
 		return false
@@ -67,7 +69,7 @@ func apply_pain(duration: float = -1.0, _source: Node = null) -> bool:
 	_time_left = applied_duration
 	_resolve_visual()
 	_apply_visual_start()
-	_pause_ai()
+	_pause_ai(preserve_knockback)
 	_show_stars()
 	set_process(true)
 	stun_started.emit(applied_duration)
@@ -190,7 +192,7 @@ func _update_stars() -> void:
 	_stars.update_orbit(_elapsed, _time_left)
 
 
-func _pause_ai() -> void:
+func _pause_ai(preserve_knockback: bool) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
@@ -199,7 +201,7 @@ func _pause_ai() -> void:
 		_used_ai_method = true
 	if _has_property(parent, "velocity"):
 		parent.set("velocity", Vector2.ZERO)
-	if not suspend_knockback:
+	if not suspend_knockback or preserve_knockback:
 		return
 	_knockback = KnockbackComponent.find_on(parent)
 	if _knockback != null:
