@@ -18,6 +18,7 @@ const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
 var _started := false
 var _enemies_left := 0
+var _waiting_for_reward := false
 var has_chests := false
 var waiting_for_weapon := false
 
@@ -37,6 +38,9 @@ func activate(movement_bounds: Rect2) -> void:
 		return
 
 	_started = true
+	if _waiting_for_reward:
+		_update_doors()
+		return
 	if skip_if_weapon_unlocked != &"" and GameState.is_weapon_unlocked(skip_if_weapon_unlocked):
 		_update_doors()
 		return
@@ -88,22 +92,33 @@ func _spawn_enemy(point: EnemySpawnPoint, movement_bounds: Rect2) -> void:
 
 func _on_enemy_died(enemy: Node2D) -> void:
 	_enemies_left -= 1
+	if _enemies_left == 0 and not finishes_run and completion_reward != null:
+		_waiting_for_reward = true
+		_spawn_completion_reward.call_deferred(enemy.position)
 	_sync_chest_availability()
 	_update_doors()
 	if _enemies_left != 0:
 		return
 	if finishes_run:
 		_show_victory.call_deferred()
-	elif completion_reward != null:
-		_spawn_completion_reward.call_deferred(enemy.position)
 
 
 func _spawn_completion_reward(position_in_room: Vector2) -> void:
 	var reward := completion_reward.instantiate() as Node2D
-	reward.position = position_in_room
+	var bounds := DungeonRoom.FLOOR.grow(-9.0)
+	reward.position = position_in_room.clamp(bounds.position, bounds.end)
 	if reward is Chest:
 		_register_chest(reward)
+	if reward is WeaponPickup:
+		reward.collected.connect(_on_reward_collected, CONNECT_ONE_SHOT)
+	else:
+		_waiting_for_reward = false
 	add_child(reward)
+	_update_doors()
+
+
+func _on_reward_collected(_weapon: WeaponData) -> void:
+	_waiting_for_reward = false
 	_update_doors()
 
 
@@ -155,7 +170,7 @@ func _update_doors() -> void:
 	if not is_inside_tree():
 		return
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
-	waiting_for_weapon = _enemies_left == 0 and has_chests and is_instance_valid(hero) \
-		and hero.weapon_holder.get_weapon_data(GameState.equipped_weapon_id) == null
+	waiting_for_weapon = _waiting_for_reward or (_enemies_left == 0 and has_chests and is_instance_valid(hero) \
+		and hero.weapon_holder.get_weapon_data(GameState.equipped_weapon_id) == null)
 	_room.cleared = _enemies_left == 0 and not waiting_for_weapon and not finishes_run
 	_room.queue_redraw()

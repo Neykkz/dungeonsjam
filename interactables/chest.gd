@@ -73,8 +73,8 @@ func open_chest() -> void:
 	if roll_result == 20:
 		_flash_gold()
 	var weapon_data := _pick_weapon(roll_result)
-	if weapon_data != null:
-		_spawn_weapon(weapon_data)
+	if weapon_data != null and _spawn_weapon(weapon_data) != null:
+		GameState.record_chest_drop(weapon_data.id)
 		loot_revealed.emit()
 
 
@@ -94,25 +94,35 @@ func _pick_weapon(roll: int) -> WeaponData:
 		selected = rare_weapons
 
 	var available := selected.filter(_can_drop_weapon)
-	if not available.is_empty():
-		return available.pick_random()
-	for fallback: Array[WeaponData] in [legendary_weapons, epic_weapons, rare_weapons, common_weapons]:
-		available = fallback.filter(_can_drop_weapon)
-		if not available.is_empty():
-			return available.pick_random()
-	return null
+	var pools: Array[Array] = [legendary_weapons, epic_weapons, rare_weapons, common_weapons]
+	if available.is_empty():
+		for fallback in pools:
+			available = fallback.filter(_can_drop_weapon)
+			if not available.is_empty():
+				break
+	if available.is_empty():
+		return null
+	var rolled := available.pick_random() as WeaponData
+	if randf() < GameState.get_chest_drop_retention(rolled.id):
+		return rolled
+	var alternatives: Dictionary[StringName, WeaponData] = {}
+	for pool in pools:
+		for weapon: WeaponData in pool:
+			if _can_drop_weapon(weapon) and weapon.id != rolled.id:
+				alternatives[weapon.id] = weapon
+	return rolled if alternatives.is_empty() else alternatives.values().pick_random()
 
 
 func _can_drop_weapon(weapon: WeaponData) -> bool:
 	return weapon != null and not weapon.story_only
 
 
-func _spawn_weapon(weapon_data: WeaponData) -> void:
+func _spawn_weapon(weapon_data: WeaponData) -> WeaponPickup:
 	var hero := get_tree().get_first_node_in_group("dungeon_hero") as Node2D
 	var horizontal := -1.0 if hero != null and hero.global_position.x >= global_position.x else 1.0
 	var drop_direction := Vector2(horizontal, 0.65).normalized()
 	var container := get_parent() if keep_loot_in_room else null
-	WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction, container)
+	return WeaponPickup.spawn_drop(self, WEAPON_PICKUP_SCENE, weapon_data, spawn_point.global_position, drop_direction, container)
 
 
 

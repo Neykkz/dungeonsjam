@@ -10,6 +10,7 @@ const MAX_HEALTH := 6
 const ROOM_COUNT := 9
 const SHOP_ROOM := ROOM_COUNT - 1
 const ARENA_SCENE := "res://locations/arena/arena.tscn"
+const Skills := preload("res://entities/hero/hero_skills.gd")
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
@@ -48,6 +49,9 @@ var _coins_spent_on_route := 0
 var _shop_landing_pending := false
 var _speed_left := 0.0
 var _strength_left := 0.0
+var _unlocked_skills: Array[int] = []
+var _choosing_skill := false
+var _chest_drop_retention: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
@@ -174,9 +178,54 @@ func tick_potion_effects(delta: float) -> void:
 
 
 func respawn_after_death() -> void:
-	if player_health != 0:
+	if player_health != 0 or _choosing_skill:
 		return
+	var remaining := get_available_skills()
+	if player_deaths < RESPAWN_SCENES.size() and not remaining.is_empty():
+		var scene := load("res://ui/death_skill_choice.tscn") as PackedScene
+		var current_scene := get_tree().current_scene
+		if scene != null and current_scene != null:
+			_choosing_skill = true
+			get_tree().paused = true
+			var dialog := scene.instantiate()
+			dialog.setup(remaining)
+			current_scene.add_child(dialog)
+			return
+	_respawn()
 
+
+func has_skill(index: int) -> bool:
+	return index in _unlocked_skills
+
+
+func get_chest_drop_retention(weapon_id: StringName) -> float:
+	return _chest_drop_retention.get(weapon_id, 1.0)
+
+
+func record_chest_drop(weapon_id: StringName) -> void:
+	_chest_drop_retention[weapon_id] = get_chest_drop_retention(weapon_id) * 0.8
+
+
+func get_available_skills() -> Array[int]:
+	var remaining: Array[int] = []
+	for index in Skills.ACTIONS.size():
+		if not has_skill(index):
+			remaining.append(index)
+	return remaining
+
+
+func continue_after_death(index: int) -> Error:
+	if not _choosing_skill or player_health != 0 or index not in get_available_skills():
+		return ERR_INVALID_PARAMETER
+	var error := _respawn()
+	if error == OK:
+		_unlocked_skills.append(index)
+		_choosing_skill = false
+		get_tree().paused = false
+	return error
+
+
+func _respawn() -> Error:
 	var death_count := player_deaths + 1
 	var scene_index := mini(death_count, RESPAWN_SCENES.size()) - 1
 	var scene_path := RESPAWN_SCENES[scene_index]
@@ -184,9 +233,10 @@ func respawn_after_death() -> void:
 	if error == OK:
 		# The destination hero reads this value in _ready().
 		player_health = MAX_HEALTH
+		player_deaths = death_count
 	else:
 		push_error("Не удалось открыть %s после смерти: %s" % [scene_path, error_string(error)])
-	player_deaths = death_count
+	return error
 
 
 func return_to_start() -> Error:
@@ -228,6 +278,9 @@ func reset_progress() -> void:
 	_queen_offerings.clear()
 	_speed_left = 0.0
 	_strength_left = 0.0
+	_unlocked_skills.clear()
+	_choosing_skill = false
+	_chest_drop_retention.clear()
 	tick_potion_effects(0.0)
 	unlocked_weapons.clear()
 	equipped_weapon_id = &""

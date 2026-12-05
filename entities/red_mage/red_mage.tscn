@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://components/coin_drop_component.gd" id="12"]
 [ext_resource type="PackedScene" path="res://items/coin.tscn" id="13"]
 [ext_resource type="Script" path="res://components/hitbox_component.gd" id="14"]
+[ext_resource type="PackedScene" path="res://components/enemy_health_bar.tscn" id="15_health_bar"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 8.0
@@ -122,3 +123,6 @@ script = ExtResource("14")
 damage = 1.0
 target_mask = 0
 auto_apply_damage = false
+
+[node name="HealthBar" parent="." instance=ExtResource("15_health_bar")]
+position = Vector2(0, -25)

@@ -10,6 +10,7 @@ const BITE_WINDUP := 0.12
 const BITE_SNAP := 0.08
 const BITE_DURATION := 0.32
 const LANDING_GRID_STEP := 12.0
+const HEALTH_BAR_OFFSET := 17.0
 
 @export var bite_damage: int = 1
 @export var web_damage: int = 1
@@ -25,6 +26,7 @@ const LANDING_GRID_STEP := 12.0
 @onready var pain: PainStunComponent = $PainStunComponent
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var thread: Line2D = $Thread
+@onready var _health_bar: Node2D = $HealthBar
 
 var state := State.DESCENDING
 var _bounds_source: Node
@@ -278,6 +280,7 @@ func _set_grounded(grounded: bool) -> void:
 
 func _update_air_visual() -> void:
 	sprite.position = Vector2(0.0, -_height)
+	_health_bar.position.y = -_height - HEALTH_BAR_OFFSET
 	thread.set_point_position(0, Vector2(0.0, -_drop_height))
 	thread.set_point_position(1, sprite.position)
 	queue_redraw()

@@ -6,10 +6,16 @@ signal health_changed(current_hp: int)
 const Motion := preload("res://entities/actor_motion.gd")
 const STUN_STARS := preload("res://components/stun_stars.gd")
 const ShopGetUpPose := preload("res://entities/hero/shop_getup_pose.gd")
+const Skills := preload("res://entities/hero/hero_skills.gd")
 const SHOP_LANDING_ANGLE := -PI * 0.5
 const SHOP_STUN_DURATION := 1.15
 const SHOP_RISE_DURATION := 1.68
 const SPEED := 80.0
+const DASH_SPEED := 270.0
+const DASH_DURATION := 0.16
+const GUARD_DURATION := 1.5
+const RAGE_DURATION := 3.0
+const RAGE_RECOVERY_RATE := 1.5
 const MOVEMENT_KEY_DIRECTIONS := {
 	&"ui_left": Vector2.LEFT,
 	&"ui_right": Vector2.RIGHT,
@@ -44,6 +50,11 @@ var _frost_left := 0.0
 var _freeze_left := 0.0
 var _web_slow_left := 0.0
 var _shop_getup_progress := -1.0
+var _skill_cooldowns: Array[float] = [0.0, 0.0, 0.0]
+var _dash_left := 0.0
+var _dash_direction := Vector2.ZERO
+var _guard_left := 0.0
+var _rage_left := 0.0
 
 
 func _ready() -> void:
@@ -64,10 +75,46 @@ func get_attack_charge() -> float:
 	return weapon_holder.get_attack_charge()
 
 
+func get_skill_cooldown(index: int) -> float:
+	return _skill_cooldowns[index]
+
+
+func get_weapon_cooldown_rate() -> float:
+	return RAGE_RECOVERY_RATE if _rage_left > 0.0 else 1.0
+
+
+func get_weapon_damage_bonus() -> float:
+	return 1.0 if _rage_left > 0.0 else 0.0
+
+
+func _activate_skill(index: int) -> void:
+	if not GameState.has_skill(index) or _skill_cooldowns[index] > 0.0:
+		return
+	match index:
+		Skills.Skill.DASH:
+			var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+			_dash_direction = direction.normalized() if direction != Vector2.ZERO else facing
+			_dash_left = DASH_DURATION
+		Skills.Skill.GUARD:
+			_guard_left = GUARD_DURATION
+		Skills.Skill.RAGE:
+			_rage_left = RAGE_DURATION
+	_skill_cooldowns[index] = Skills.COOLDOWNS[index]
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or hp == 0:
 		return
 	GameState.tick_potion_effects(delta)
+	var rage_time := minf(delta, _rage_left)
+	for index in _skill_cooldowns.size():
+		var recovery := delta
+		if index != Skills.Skill.RAGE:
+			recovery += rage_time * (RAGE_RECOVERY_RATE - 1.0)
+		_skill_cooldowns[index] = maxf(0.0, _skill_cooldowns[index] - recovery)
+	_rage_left = maxf(0.0, _rage_left - delta)
+	_guard_left = maxf(0.0, _guard_left - delta)
 	player_hurt_timer = maxf(0.0, player_hurt_timer - delta)
 	_web_slow_left = maxf(0.0, _web_slow_left - delta)
 	if _freeze_left > 0.0:
@@ -90,8 +137,15 @@ func _physics_process(delta: float) -> void:
 	var speed_factor := FROST_SPEED_FACTOR if _frost_hits > 0 else 1.0
 	if _web_slow_left > 0.0:
 		speed_factor = minf(speed_factor, WEB_SPEED_FACTOR)
+	var motion := direction * SPEED * speed_factor * GameState.speed_multiplier * delta
+	if _dash_left > 0.0:
+		direction = _dash_direction
+		facing = direction
+		weapon_holder.set_aim(facing)
+		motion = _dash_direction * DASH_SPEED * minf(delta, _dash_left)
+		_dash_left = maxf(0.0, _dash_left - delta)
 	var previous_position := global_position
-	var distance := Motion.move(self, direction * SPEED * speed_factor * GameState.speed_multiplier * delta, movement_bounds)
+	var distance := Motion.move(self, motion, movement_bounds)
 	weapon_holder.update_runup(direction if distance > 0.01 else Vector2.ZERO, delta)
 	velocity = (global_position - previous_position) / delta
 	hero_step_phase = fposmod(hero_step_phase + distance * TAU / 27.0, TAU)
@@ -104,6 +158,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if hp == 0:
 		return
+	for index in Skills.ACTIONS.size():
+		if event.is_action_pressed(Skills.ACTIONS[index]):
+			if _freeze_left <= 0.0:
+				_activate_skill(index)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("use_potion"):
 		if GameState.consume_potion():
 			hp = GameState.player_health
@@ -130,7 +190,7 @@ func apply_web_slow(duration: float) -> void:
 
 
 func receive_frost_hit(damage: int) -> void:
-	if hp <= 0:
+	if hp <= 0 or _block_hit():
 		return
 	var has_shield := weapon_holder.get_weapon_id() == SHIELD_ID
 	if not has_shield or _freeze_left > 0.0:
@@ -143,6 +203,7 @@ func receive_frost_hit(damage: int) -> void:
 	var freeze_threshold := 3 if has_shield else 2
 	if _frost_hits >= freeze_threshold:
 		_freeze_left = FREEZE_DURATION
+		_dash_left = 0.0
 		_frost_left = 0.0
 		hero_walk_amount = 0.0
 		weapon_holder.cancel_attack()
@@ -158,6 +219,8 @@ func _frost_tint_strength() -> float:
 func take_damage(amount: int) -> void:
 	if amount <= 0 or hp == 0:
 		return
+	if _block_hit():
+		return
 	hp = maxi(0, hp - amount)
 	GameAudio.play_cue(&"hero_hurt")
 	GameState.player_health = hp
@@ -170,6 +233,13 @@ func take_damage(amount: int) -> void:
 			GameState.respawn_after_death.call_deferred()
 	health_changed.emit(hp)
 	queue_redraw()
+
+
+func _block_hit() -> bool:
+	if _guard_left <= 0.0:
+		return false
+	GameAudio.play_cue(&"hit")
+	return true
 
 
 func heal(amount: int) -> bool:
@@ -185,6 +255,8 @@ func heal(amount: int) -> bool:
 func place_at(spawn: Vector2, preserve_violin_charge := false) -> void:
 	position = spawn
 	velocity = Vector2.ZERO
+	_dash_left = 0.0
+	_guard_left = 0.0
 	_web_slow_left = 0.0
 	if not preserve_violin_charge or weapon_holder.get_weapon_id() != &"violin":
 		weapon_holder.cancel_attack()
@@ -275,6 +347,8 @@ func _draw_normal_pose(opacity: float = 1.0) -> void:
 	draw_set_transform(ground, 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2(0, -1), 6.2, Color(0.09, 0.07, 0.13, 0.53 * opacity))
 	draw_set_transform(Vector2.ZERO)
+	if _guard_left > 0.0 and hp > 0:
+		draw_arc(ground + Vector2(0, -7), 12.0, 0.0, TAU, 24, Color("#8ed7ef"), 1.0, true)
 
 	var grip_x := 2.7 * mirror if side_view else (4.9 if back_view else -4.9)
 	var grip := ground + Vector2(grip_x, -4.6 + bob)
@@ -285,6 +359,8 @@ func _draw_normal_pose(opacity: float = 1.0) -> void:
 	if player_hurt_timer > 0.0:
 		tint = tint.lerp(Color("#f06a70"), player_hurt_timer / PLAYER_HURT_TIME)
 	tint = tint.lerp(ICE_TINT, _frost_tint_strength())
+	if _rage_left > 0.0:
+		tint = tint.lerp(Color("#ff985c"), 0.24)
 	if hp == 0:
 		tint = Color("#756776")
 	tint.a *= opacity

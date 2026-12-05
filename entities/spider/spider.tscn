@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://components/pain_stun_component.gd" id="8"]
 [ext_resource type="Script" path="res://components/coin_drop_component.gd" id="9"]
 [ext_resource type="PackedScene" path="res://items/coin.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://components/enemy_health_bar.tscn" id="11_health_bar"]
 
 [sub_resource type="CircleShape2D" id="Body"]
 radius = 8.0
@@ -77,3 +78,6 @@ script = ExtResource("8")
 [node name="CoinDropComponent" type="Node" parent="."]
 script = ExtResource("9")
 coin_scene = ExtResource("10")
+
+[node name="HealthBar" parent="." instance=ExtResource("11_health_bar")]
+position = Vector2(0, -17)

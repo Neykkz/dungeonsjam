@@ -6,6 +6,7 @@
 
 [ext_resource type="Script" path="res://components/coin_drop_component.gd" id="4_coins"]
 [ext_resource type="PackedScene" path="res://items/coin.tscn" id="5_coin"]
+[ext_resource type="PackedScene" path="res://components/enemy_health_bar.tscn" id="6_health_bar"]
 
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(8, 8)
@@ -36,3 +37,6 @@ shape = SubResource("Body")
 [node name="CoinDropComponent" type="Node" parent="."]
 script = ExtResource("4_coins")
 coin_scene = ExtResource("5_coin")
+
+[node name="HealthBar" parent="." instance=ExtResource("6_health_bar")]
+position = Vector2(0, -13)

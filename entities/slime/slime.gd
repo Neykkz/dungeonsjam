@@ -61,6 +61,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	health.set_max_health(max_hp)
+	if is_boss:
+		$HealthBar.queue_free()
 	health.damaged.connect(_on_damage)
 	health.died.connect(_on_death)
 

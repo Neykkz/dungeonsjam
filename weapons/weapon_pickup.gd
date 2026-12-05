@@ -44,6 +44,7 @@ static func spawn_drop(
 
 func _ready() -> void:
 	add_to_group("loot")
+	add_to_group("weapon_pickup")
 	pickup_area.body_entered.connect(_on_body_entered)
 	pickup_area.body_exited.connect(_on_body_exited)
 	prompt.visible = false
@@ -53,6 +54,10 @@ func _ready() -> void:
 func setup(data: WeaponData) -> void:
 	weapon_data = data
 	_refresh_visual()
+
+
+func can_inspect() -> bool:
+	return _can_pickup and weapon_data != null
 
 
 func start_drop(direction: Vector2 = Vector2.ZERO) -> void:

@@ -85,8 +85,10 @@ func _complete_attack(spawned: Node) -> bool:
 func get_attack_damage(base_damage: float) -> float:
 	var holder := get_parent()
 	var actor := holder.get_parent() if holder != null else null
-	var multiplier := GameState.damage_multiplier if actor != null and actor.is_in_group("player") else 1.0
-	return base_damage * multiplier
+	if actor == null or not actor.is_in_group("player"):
+		return base_damage
+	var bonus := float(actor.call("get_weapon_damage_bonus")) if actor.has_method("get_weapon_damage_bonus") else 0.0
+	return base_damage * GameState.damage_multiplier + bonus
 
 
 func _get_attack_cooldown() -> float:
@@ -164,7 +166,12 @@ func get_cooldown_left() -> float:
 
 func _process(delta: float) -> void:
 	if _cooldown_left > 0.0:
-		_cooldown_left = maxf(0.0, _cooldown_left - delta)
+		var holder := get_parent()
+		var actor := holder.get_parent() if holder != null else null
+		var rate := 1.0
+		if actor != null and actor.has_method("get_weapon_cooldown_rate"):
+			rate = float(actor.call("get_weapon_cooldown_rate"))
+		_cooldown_left = maxf(0.0, _cooldown_left - delta * rate)
 
 	var charge := get_charge_ratio() if is_charging() else 0.0
 	var was_recoiling := _recoil_left > 0.0

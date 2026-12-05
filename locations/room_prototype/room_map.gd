@@ -72,28 +72,29 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	door_hint.visible = nearby_door() != Vector2i.ZERO
+	door_hint.visible = _doors_locked() and nearby_door() != Vector2i.ZERO
 	if not door_hint.visible:
 		return
 	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
 	if encounter != null and encounter.waiting_for_weapon:
 		door_hint.text = "Возьмите оружие"
 	else:
-		door_hint.text = "Победите всех врагов" if _doors_locked() else "E — перейти"
+		door_hint.text = "Победите всех врагов"
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if hero.hp <= 0 or not event.is_action_pressed(&"interact"):
+func _physics_process(_delta: float) -> void:
+	if hero.hp <= 0 or not hero.is_physics_processing() or _doors_locked():
 		return
-	var direction := nearby_door()
-	if direction == Vector2i.ZERO:
-		return
-	get_viewport().set_input_as_handled()
-	if _doors_locked():
+	var direction := nearby_door(0.0)
+	if direction == Vector2i.ZERO or hero.velocity.dot(Vector2(direction)) <= 0.0:
 		return
 	if merchant_ejection != null and merchant_ejection.intercept_exit():
 		return
 
+	_enter_door(direction)
+
+
+func _enter_door(direction: Vector2i) -> void:
 	if current_room == shop:
 		show_room(_shop_exits.get(direction, current_cell))
 	elif shop_entrances.get(current_cell) == direction:
@@ -117,10 +118,10 @@ func get_play_bounds() -> Rect2:
 	return Rect2(to_global(floor_rect.position), to_global(floor_rect.end) - to_global(floor_rect.position))
 
 
-func nearby_door() -> Vector2i:
+func nearby_door(margin := 4.0) -> Vector2i:
 	for direction in current_room.additional_archways:
 		var trigger: Rect2 = DungeonRoom.EXIT_TRIGGERS[direction]
-		if trigger.grow(4.0).has_point(hero.position):
+		if trigger.grow(margin).has_point(hero.position):
 			return direction
 	return Vector2i.ZERO
 

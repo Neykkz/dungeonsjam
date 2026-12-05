@@ -3,8 +3,6 @@ extends Node2D
 const DungeonRoom := preload("res://locations/dungeon_room.gd")
 const Hero := preload("res://entities/hero/hero.gd")
 const ShopStock := preload("res://interactables/shop_stock.gd")
-const BOSS_GATE_APPROACH := Rect2(DungeonRoom.CENTER_X - 15.0, DungeonRoom.FLOOR_TOP, 30.0, 15.0)
-
 @export_file("*.tscn") var boss_scene_path: String
 
 @onready var room: DungeonRoom = $DungeonRoom
@@ -68,7 +66,17 @@ func _stock_shop() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	door_hint.visible = not _ejecting and BOSS_GATE_APPROACH.has_point(hero.position)
+	if _ejecting or hero.hp <= 0 or not hero.is_physics_processing() or not room.get_exit_trigger().has_point(hero.position):
+		door_hint.hide()
+		return
+	if boss_scene_path.is_empty() or not ResourceLoader.exists(boss_scene_path, "PackedScene"):
+		door_hint.text = "Путь к боссу пока закрыт"
+		door_hint.show()
+	elif hero.velocity.y < 0.0:
+		var error := get_tree().change_scene_to_file(boss_scene_path)
+		if error != OK:
+			door_hint.text = "Не удалось открыть вход к боссу"
+			door_hint.show()
 
 
 func _on_coins_changed(_balance: int) -> void:
@@ -152,15 +160,3 @@ func _show_surprise() -> void:
 
 func _follow_launch_arc(progress: float, start: Vector2, destination: Vector2) -> void:
 	hero.position = start.lerp(destination, progress) + Vector2.UP * sin(PI * progress) * 17.0
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _ejecting or not event.is_action_pressed("interact") or not BOSS_GATE_APPROACH.has_point(hero.position):
-		return
-	get_viewport().set_input_as_handled()
-	if boss_scene_path.is_empty() or not ResourceLoader.exists(boss_scene_path, "PackedScene"):
-		door_hint.text = "Путь к боссу пока закрыт"
-		return
-	var error := get_tree().change_scene_to_file(boss_scene_path)
-	if error != OK:
-		door_hint.text = "Не удалось открыть вход к боссу"

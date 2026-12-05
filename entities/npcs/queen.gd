@@ -3,6 +3,8 @@ extends "res://entities/npcs/guide.gd"
 
 signal audience_finished
 
+enum AudienceStep { CLOSED, GREETING, PROMISE, CHOICE, FAREWELL }
+
 const WEAPON_PICKUP := preload("res://weapons/weapon_pickup.tscn")
 const POTION_CHANCE := 0.08
 const WEAPON_CHANCE := 0.02
@@ -21,8 +23,8 @@ const PROMISE := "За подношение я могу подарить зел�
 @onready var accept_button: Button = choices.get_node("Yes")
 @onready var decline_button: Button = choices.get_node("No")
 
-var _audience_active := false
-var _awaiting_choice := false
+var _step := AudienceStep.CLOSED
+var _line_delay: Tween
 var _restore_movement := false
 var _restore_keyboard := false
 
@@ -46,14 +48,28 @@ func _start_mandatory_audience() -> void:
 
 
 func _process(delta: float) -> void:
-	if _audience_active or not has_pending_audience():
+	if _step != AudienceStep.CLOSED or not has_pending_audience():
 		prompt.hide()
 		return
 	super._process(delta)
 
 
 func _input(event: InputEvent) -> void:
-	if _audience_active and (event.is_action("interact") or event.is_action("ui_cancel")):
+	if _step == AudienceStep.CLOSED:
+		return
+	if event.is_action("interact"):
+		get_viewport().set_input_as_handled()
+		return
+	var cancel := event.is_action("ui_cancel")
+	if not cancel and not event.is_action("ui_accept"):
+		return
+	if event.is_echo():
+		get_viewport().set_input_as_handled()
+	elif _step != AudienceStep.CHOICE and event.is_pressed():
+		get_viewport().set_input_as_handled()
+		_line_delay.kill()
+		_advance_dialogue()
+	elif cancel:
 		get_viewport().set_input_as_handled()
 
 
@@ -69,9 +85,9 @@ func has_pending_audience() -> bool:
 
 
 func start_audience() -> void:
-	if _audience_active or not has_pending_audience() or not is_instance_valid(hero) or hero.hp <= 0:
+	if _step != AudienceStep.CLOSED or not has_pending_audience() or not is_instance_valid(hero) or hero.hp <= 0:
 		return
-	_audience_active = true
+	_step = AudienceStep.GREETING
 	_restore_movement = hero.is_physics_processing()
 	_restore_keyboard = hero.is_processing_unhandled_key_input()
 	hero.set_physics_process(false)
@@ -82,39 +98,50 @@ func start_audience() -> void:
 	hero.queue_redraw()
 	prompt.hide()
 	dialogue.hide()
-	audience_text.text = GREETING
 	audience.show()
+	_show_line(GREETING, 3.2)
 
-	var introduction := create_tween()
-	introduction.tween_interval(3.2)
-	introduction.tween_callback(func(): audience_text.text = PROMISE)
-	introduction.tween_interval(3.7)
-	await introduction.finished
-	audience_text.text = "Сделаешь подношение за %d монет?" % offering_cost
-	_awaiting_choice = true
-	choices.show()
-	accept_button.grab_focus()
+
+func _show_line(text: String, duration: float) -> void:
+	audience_text.text = text
+	_line_delay = create_tween()
+	_line_delay.tween_interval(duration)
+	_line_delay.tween_callback(_advance_dialogue)
+
+
+func _advance_dialogue() -> void:
+	match _step:
+		AudienceStep.GREETING:
+			_step = AudienceStep.PROMISE
+			_show_line(PROMISE, 3.7)
+		AudienceStep.PROMISE:
+			_step = AudienceStep.CHOICE
+			audience_text.text = "Сделаешь подношение за %d монет?" % offering_cost
+			choices.show()
+			accept_button.grab_focus()
+		AudienceStep.FAREWELL:
+			_finish_audience()
 
 
 func _answer(accepted: bool) -> void:
-	if not _awaiting_choice:
+	if _step != AudienceStep.CHOICE:
 		return
-	_awaiting_choice = false
+	_step = AudienceStep.FAREWELL
 	choices.hide()
-	var location_id := _offering_location()
+	var reply: String
 	if not accepted:
-		audience_text.text = "Как пожелаешь, рыцарь. Ступай с миром."
-	elif GameState.try_make_queen_offering(location_id, offering_cost):
-		audience_text.text = _reward_for_roll(randf())
+		reply = "Как пожелаешь, рыцарь. Ступай с миром."
+	elif GameState.try_make_queen_offering(_offering_location(), offering_cost):
+		reply = _reward_for_roll(randf())
 	else:
-		audience_text.text = "У тебя не хватает монет. Ступай с миром, рыцарь."
+		reply = "У тебя не хватает монет. Ступай с миром, рыцарь."
+	_show_line(reply, 1.8)
 
-	var farewell := create_tween()
-	farewell.tween_interval(1.8)
-	await farewell.finished
-	GameState.complete_queen_audience(location_id)
+
+func _finish_audience() -> void:
+	GameState.complete_queen_audience(_offering_location())
 	audience.hide()
-	_audience_active = false
+	_step = AudienceStep.CLOSED
 	if is_instance_valid(hero):
 		hero.set_physics_process(_restore_movement)
 		hero.set_process_unhandled_key_input(_restore_keyboard)

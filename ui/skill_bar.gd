@@ -2,65 +2,46 @@ class_name SkillBar
 extends Control
 
 const Hero := preload("res://entities/hero/hero.gd")
+const Skills := preload("res://entities/hero/hero_skills.gd")
 const FONT := preload("res://ui/readable_font.tres")
-const ICONS: Array[Texture2D] = [
-	preload("res://assets/ui/skills/arrows.png"),
-	preload("res://assets/ui/skills/shield.png"),
-	preload("res://assets/ui/skills/rage.png"),
-]
-const ACTIONS: Array[StringName] = [&"skill_first", &"skill_second"]
-const COOLDOWNS: Array[float] = [5.0, 8.0]
 const ICON_SIZE := Vector2(19, 18)
 const CELL_WIDTH := 26.0
 
 var hero: Hero
-var _cooldown_left: Array[float] = [0.0, 0.0]
+var _cooldown_left: Array[float] = [0.0, 0.0, 0.0]
 var _key_labels: Array[String] = []
 
 
 func _ready() -> void:
-	for action in ACTIONS:
-		var keys := InputMap.action_get_events(action)
-		var key := keys[0] as InputEventKey if not keys.is_empty() else null
-		var code := KEY_NONE if key == null else key.physical_keycode
-		_key_labels.append(OS.get_keycode_string(code) if code != KEY_NONE else "—")
-	set_process(false)
+	for index in Skills.ACTIONS.size():
+		_key_labels.append(Skills.key_label(index))
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not is_instance_valid(hero) or hero.hp <= 0 or not hero.is_processing_unhandled_key_input():
+func _process(_delta: float) -> void:
+	if not is_instance_valid(hero):
 		return
-	for index in ACTIONS.size():
-		if event.is_action_pressed(ACTIONS[index]):
-			if _cooldown_left[index] <= 0.0:
-				_cooldown_left[index] = COOLDOWNS[index]
-				set_process(true)
-				queue_redraw()
-			get_viewport().set_input_as_handled()
-			return
-
-
-func _process(delta: float) -> void:
 	for index in _cooldown_left.size():
-		_cooldown_left[index] = maxf(0.0, _cooldown_left[index] - delta)
-	set_process(_cooldown_left[0] > 0.0 or _cooldown_left[1] > 0.0)
-	queue_redraw()
+		var cooldown := hero.get_skill_cooldown(index)
+		if cooldown != _cooldown_left[index]:
+			_cooldown_left[index] = cooldown
+			queue_redraw()
 
 
 func _draw() -> void:
-	for index in ICONS.size():
+	for index in Skills.ICONS.size():
 		var cell := Vector2(index * CELL_WIDTH, 0.0)
 		var bounds := Rect2(cell + Vector2((CELL_WIDTH - ICON_SIZE.x) * 0.5, 0.0), ICON_SIZE)
-		draw_texture_rect(ICONS[index], bounds, false)
-		if index < ACTIONS.size():
-			if _cooldown_left[index] > 0.0:
-				var cover := bounds.grow(-1.0)
-				cover.size.y *= _cooldown_left[index] / COOLDOWNS[index]
-				draw_rect(cover, Color("#14101dc9"))
-				_draw_label(cell + Vector2(0, 12), str(ceili(_cooldown_left[index])), 8, Color.WHITE)
-			_draw_label(cell + Vector2(0, 25), _key_labels[index], 7, Color("#ffe3a8"))
-		else:
-			_draw_label(cell + Vector2(0, 25), "Пассив", 6, Color("#ccbce9"))
+		var unlocked := GameState.has_skill(index)
+		draw_texture_rect(Skills.ICONS[index], bounds, false, Color.WHITE if unlocked else Color(0.52, 0.48, 0.6, 0.58))
+		if not unlocked:
+			_draw_label(cell + Vector2(0, 25), "Закр.", 6, Color("#9e91aa"))
+			continue
+		if _cooldown_left[index] > 0.0:
+			var cover := bounds.grow(-1.0)
+			cover.size.y *= _cooldown_left[index] / Skills.COOLDOWNS[index]
+			draw_rect(cover, Color("#14101dc9"))
+			_draw_label(cell + Vector2(0, 12), str(ceili(_cooldown_left[index])), 8, Color.WHITE)
+		_draw_label(cell + Vector2(0, 25), _key_labels[index], 7, Color("#ffe3a8"))
 
 
 func _draw_label(origin: Vector2, label: String, font_size: int, color: Color) -> void:

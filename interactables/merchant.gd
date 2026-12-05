@@ -1,10 +1,14 @@
 class_name Merchant
 extends Area2D
 
-const GREETING := "Выбирай снаряжение перед боссом!"
+const GREETING := "Закупись оружием, восстанови силы."
+const BOSS_GREETING := "Выбирай снаряжение перед боссом!"
 
-@onready var dialogue: PanelContainer = $Dialogue
-@onready var speech: Label = $Dialogue/Speech
+@export var before_boss := false
+
+@onready var dialogue: CanvasLayer = $Dialogue
+@onready var dialogue_panel: PanelContainer = $Dialogue/Overlay/Panel
+@onready var speech: Label = $Dialogue/Overlay/Panel/Margin/Content/Text
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var speech_timer: Timer = $SpeechTimer
 @onready var arm: Node2D = $Arm
@@ -22,6 +26,8 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	EventBus.shop_purchase_denied.connect(_on_purchase_denied)
 	speech_timer.timeout.connect(_restore_greeting)
+	visibility_changed.connect(_on_visibility_changed)
+	$Dialogue/Overlay/Panel/Margin/Content/Speaker.text = "Торговец"
 	_restore_greeting()
 
 	_start_idle()
@@ -42,10 +48,10 @@ func warn_customer(message := "Монет не хватает даже на са
 
 func hide_warning() -> void:
 	var fade := create_tween()
-	fade.tween_property(dialogue, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+	fade.tween_property(dialogue_panel, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
 	await fade.finished
 	dialogue.hide()
-	dialogue.modulate.a = 1.0
+	dialogue_panel.modulate.a = 1.0
 
 
 func swing_at_customer(impact_message := "ФУ НИЩЕТА", show_during_windup := false) -> void:
@@ -112,7 +118,7 @@ func _finish_swing() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_near = true
-		if not _swinging:
+		if not _swinging and is_visible_in_tree():
 			dialogue.show()
 
 
@@ -124,7 +130,7 @@ func _on_body_exited(body: Node2D) -> void:
 
 
 func _on_purchase_denied() -> void:
-	if _swinging:
+	if _swinging or not is_visible_in_tree():
 		return
 	speech.text = "Не хватает монет!"
 	dialogue.show()
@@ -132,5 +138,13 @@ func _on_purchase_denied() -> void:
 
 
 func _restore_greeting() -> void:
-	speech.text = GREETING
-	dialogue.visible = _player_near
+	speech.text = BOSS_GREETING if before_boss else GREETING
+	dialogue.visible = is_visible_in_tree() and _player_near
+
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		speech_timer.stop()
+		dialogue.hide()
+	elif not _swinging:
+		_restore_greeting()

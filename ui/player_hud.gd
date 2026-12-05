@@ -20,6 +20,7 @@ func _ready() -> void:
 		return
 
 	_skill_bar.hero = hero
+	$CombatInspection.hero = hero
 	hero.health_changed.connect(_on_hero_health_changed)
 	EventBus.coins_changed.connect(_update_equipment.unbind(1))
 	GameState.weapon_changed.connect(_update_equipment.unbind(1))
