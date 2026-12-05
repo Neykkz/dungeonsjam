@@ -12,7 +12,7 @@ radius = 7.0
 [sub_resource type="CircleShape2D" id="HurtZone"]
 radius = 10.0
 
-[node name="ExcaliburKnight" type="CharacterBody2D" groups=["boss_hud", "dungeon_damageable", "enemies"]]
+[node name="ExcaliburKnight" type="CharacterBody2D" groups=["attack_control_immune", "boss_hud", "dungeon_damageable", "enemies"]]
 collision_layer = 16
 collision_mask = 19
 motion_mode = 1

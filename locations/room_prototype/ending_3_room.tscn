@@ -23,6 +23,7 @@ start_cell = Vector2i(0, 0)
 shop_entrances = Dictionary[Vector2i, Vector2i]({})
 rotate_side_doors = true
 reset_coins_on_enter = true
+play_spawn_getup = true
 
 [node name="Room01" parent="Rooms" index="0" unique_id=494197979]
 position = Vector2(0, 0)

@@ -23,14 +23,19 @@ const KNEELING := [
 	Vector2(-3, 0), Vector2(-4, -4.5), Vector2(9, 0), Vector2(6, -0.8),
 	Vector2(2.5, -5), Vector2(-1, -10), Vector2(-5, -4.5), Vector2(-11, 0),
 ]
+# The helmet reaches -16.5 and the boot soles touch 0, matching the idle sprite.
 const STANDING := [
-	Vector2(-2.5, 0), Vector2(-2, -3.5), Vector2(3, 0), Vector2(2.5, -3.5),
-	Vector2(0, -7.2), Vector2(0, -12.1), Vector2(-1.8, -8), Vector2(-2.3, -6),
+	Vector2(-2.5, -1.1), Vector2(-2, -3.4), Vector2(3, -1.1), Vector2(2.5, -3.4),
+	Vector2(0, -5.7), Vector2(0, -9.0), Vector2(-1.8, -6.8), Vector2(-2.3, -5.4),
 ]
+const POSES := [PRONE, BRACED, KNEELING, STANDING]
+const POSE_TIMES := [0.0, 0.30, 0.62, 0.98]
 
 
-static func draw_pose(canvas: CanvasItem, ground: Vector2, progress: float, opacity: float) -> void:
-	var joints := _sample_joints(progress)
+static func draw_pose(
+	canvas: CanvasItem, ground: Vector2, progress: float, opacity: float, limb_scale := 1.0
+) -> void:
+	var joints := _sample_joints(progress, limb_scale)
 	var hip := ground + joints[Joint.HIP]
 	var shoulder := ground + joints[Joint.SHOULDER]
 	var up := hip.direction_to(shoulder)
@@ -58,35 +63,54 @@ static func draw_pose(canvas: CanvasItem, ground: Vector2, progress: float, opac
 	canvas.draw_rect(Rect2(hand - Vector2(1.1, 1.0), Vector2(2.6, 1.15)), Color(BOOT.lightened(0.28), opacity))
 
 
-static func head_position(progress: float) -> Vector2:
-	var joints := _sample_joints(progress)
+static func head_position(progress: float, limb_scale: float) -> Vector2:
+	var joints := _sample_joints(progress, limb_scale)
 	var shoulder := joints[Joint.SHOULDER]
 	return shoulder + joints[Joint.HIP].direction_to(shoulder) * 3.4
 
 
-static func free_hand_position(progress: float) -> Vector2:
-	var joints := _sample_joints(progress)
+static func free_hand_position(progress: float, limb_scale := 1.0) -> Vector2:
+	var joints := _sample_joints(progress, limb_scale)
 	var grip: Vector2 = joints[Joint.HIP]
-	return grip + Vector2(2.6, 2.6)
+	return grip + Vector2(2.6, 2.6) * limb_scale
 
 
-static func _sample_joints(progress: float) -> PackedVector2Array:
-	var from_pose := PRONE
-	var to_pose := BRACED
-	var weight := smoothstep(0.0, 0.30, progress)
-	if progress >= 0.62:
-		from_pose = KNEELING
-		to_pose = STANDING
-		weight = smoothstep(0.62, 0.98, progress)
-	elif progress >= 0.30:
-		from_pose = BRACED
-		to_pose = KNEELING
-		weight = smoothstep(0.30, 0.62, progress)
+static func _sample_joints(progress: float, limb_scale := 1.0) -> PackedVector2Array:
+	var segment := 0
+	while segment < POSES.size() - 2 and progress >= POSE_TIMES[segment + 1]:
+		segment += 1
+	var start: float = POSE_TIMES[segment]
+	var finish: float = POSE_TIMES[segment + 1]
+	var weight := clampf(inverse_lerp(start, finish, progress), 0.0, 1.0)
 	var joints := PackedVector2Array()
-	for index in range(from_pose.size()):
-		var start: Vector2 = from_pose[index]
-		joints.append(start.lerp(to_pose[index], weight))
+	for joint in PRONE.size():
+		var from: Vector2 = POSES[segment][joint]
+		var to: Vector2 = POSES[segment + 1][joint]
+		# Match joint velocity on both sides of each middle pose.
+		var handle_time := (finish - start) / 3.0
+		joints.append(from.bezier_interpolate(
+			from + _joint_velocity(segment, joint) * handle_time,
+			to - _joint_velocity(segment + 1, joint) * handle_time,
+			to, weight
+		))
+	if limb_scale < 1.0:
+		var floor_before := maxf(joints[Joint.FRONT_BOOT].y, joints[Joint.BACK_BOOT].y)
+		for joint in [Joint.FRONT_BOOT, Joint.FRONT_KNEE, Joint.BACK_BOOT, Joint.BACK_KNEE]:
+			joints[joint] = joints[Joint.HIP].lerp(joints[joint], limb_scale)
+		for joint in [Joint.ELBOW, Joint.HAND]:
+			joints[joint] = joints[Joint.SHOULDER].lerp(joints[joint], limb_scale)
+		var floor_after := maxf(joints[Joint.FRONT_BOOT].y, joints[Joint.BACK_BOOT].y)
+		for index in joints.size():
+			joints[index] += Vector2(0, floor_before - floor_after)
 	return joints
+
+
+static func _joint_velocity(pose: int, joint: int) -> Vector2:
+	if pose == 0 or pose == POSES.size() - 1:
+		return Vector2.ZERO
+	var previous: Vector2 = POSES[pose - 1][joint]
+	var next: Vector2 = POSES[pose + 1][joint]
+	return (next - previous) / (POSE_TIMES[pose + 1] - POSE_TIMES[pose - 1])
 
 
 static func _draw_leg(canvas: CanvasItem, hip: Vector2, knee: Vector2, boot: Vector2, tint: Color, opacity: float) -> void:

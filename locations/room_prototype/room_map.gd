@@ -20,6 +20,7 @@ const WALK_BOUNDS := Rect2(
 @export var rotate_side_doors := false
 @export var excluded_rooms: Array[StringName] = []
 @export var reset_coins_on_enter := false
+@export var play_spawn_getup := false
 @export var starting_weapon: StringName
 @export var merchant_ejection: MerchantEjection
 
@@ -72,6 +73,8 @@ func _ready() -> void:
 		room.additional_archways = archways
 		room.hide()
 	show_room(start_cell)
+	if play_spawn_getup:
+		hero.play_spawn_getup()
 
 
 func _process(_delta: float) -> void:

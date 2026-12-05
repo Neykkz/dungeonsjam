@@ -65,6 +65,7 @@ func _ready() -> void:
 		$HealthBar.queue_free()
 		set_meta(&"boss_title", "Король слизней")
 		add_to_group(&"boss_hud")
+		add_to_group(&"attack_control_immune")
 	health.damaged.connect(_on_damage)
 	health.died.connect(_on_death)
 
@@ -74,9 +75,9 @@ func take_damage(amount: float) -> void:
 
 
 func apply_knockback(direction: Vector2, force: float) -> void:
-	if hp > 0:
+	if hp > 0 and not is_boss:
 		knockback_blocked = false
-		knockback_velocity = (knockback_velocity + direction * force * (0.2 if is_boss else 1.0)).limit_length(260.0)
+		knockback_velocity = (knockback_velocity + direction * force).limit_length(260.0)
 
 
 func get_knockback_speed() -> float:
@@ -84,7 +85,7 @@ func get_knockback_speed() -> float:
 
 
 func is_knockback_blocked() -> bool:
-	return knockback_blocked
+	return is_boss or knockback_blocked
 
 
 func set_ai_paused(paused: bool) -> void:

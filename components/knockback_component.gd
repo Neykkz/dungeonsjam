@@ -16,6 +16,9 @@ var velocity: Vector2 = Vector2.ZERO
 func apply_impulse(direction: Vector2, force: float) -> void:
 	if not enabled or direction == Vector2.ZERO or force <= 0.0:
 		return
+	var actor := get_parent()
+	if actor != null and actor.is_in_group(&"attack_control_immune"):
+		return
 	velocity += direction.normalized() * force * strength_multiplier
 	if velocity.length() > max_speed:
 		velocity = velocity.normalized() * max_speed
@@ -44,6 +47,8 @@ func _physics_process(delta: float) -> void:
 ## или вызывает apply_knockback(direction, force), если он есть.
 static func push(target: Node, direction: Vector2, force: float) -> bool:
 	if target == null or direction == Vector2.ZERO or force <= 0.0:
+		return false
+	if target.is_in_group(&"attack_control_immune"):
 		return false
 	var component := find_on(target)
 	if component != null:

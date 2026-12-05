@@ -5,11 +5,13 @@ signal health_changed(current_hp: int)
 
 const Motion := preload("res://entities/actor_motion.gd")
 const STUN_STARS := preload("res://components/stun_stars.gd")
-const ShopGetUpPose := preload("res://entities/hero/shop_getup_pose.gd")
+const GetUpPose := preload("res://entities/hero/shop_getup_pose.gd")
 const Skills := preload("res://entities/hero/hero_skills.gd")
 const SHOP_LANDING_ANGLE := -PI * 0.5
 const SHOP_STUN_DURATION := 1.15
-const SHOP_RISE_DURATION := 1.68
+const GETUP_PRONE_DURATION := 0.224
+const GETUP_RISE_DURATION := 1.316
+const GETUP_LIMB_SCALE := 0.4165
 const SPEED := 80.0
 const DASH_SPEED := 270.0
 const DASH_DURATION := 0.08
@@ -50,7 +52,7 @@ var _frost_hits := 0
 var _frost_left := 0.0
 var _freeze_left := 0.0
 var _web_slow_left := 0.0
-var _shop_getup_progress := -1.0
+var _getup_progress := -1.0
 var _skill_cooldowns: Array[float] = [0.0, 0.0, 0.0]
 var _dash_left := 0.0
 var _dash_direction := Vector2.ZERO
@@ -269,6 +271,27 @@ func place_at(spawn: Vector2, preserve_violin_charge := false) -> void:
 	queue_redraw()
 
 
+func play_spawn_getup() -> void:
+	var resume_movement := is_physics_processing()
+	var resume_keyboard := is_processing_unhandled_key_input()
+	set_physics_process(false)
+	set_process_unhandled_key_input(false)
+	facing = Vector2.LEFT
+	await _play_getup()
+	set_physics_process(resume_movement)
+	set_process_unhandled_key_input(resume_keyboard)
+
+
+func _play_getup() -> void:
+	_apply_getup_pose(0.0)
+	var rise := create_tween()
+	rise.tween_interval(GETUP_PRONE_DURATION)
+	rise.tween_method(_apply_getup_pose, 0.0, 1.0, GETUP_RISE_DURATION)
+	await rise.finished
+	_getup_progress = -1.0
+	queue_redraw()
+
+
 func play_shop_landing(start: Vector2, landing: Vector2) -> void:
 	set_physics_process(false)
 	set_process_unhandled_key_input(false)
@@ -286,15 +309,16 @@ func play_shop_landing(start: Vector2, landing: Vector2) -> void:
 	var stars := STUN_STARS.new()
 	stars.name = "LandingStun"
 	add_child(stars)
-	var recovery := create_tween().set_parallel()
-	recovery.tween_method(_update_landing_stars.bind(stars), 0.0, SHOP_STUN_DURATION + SHOP_RISE_DURATION,
-		SHOP_STUN_DURATION + SHOP_RISE_DURATION)
-	recovery.tween_property(self, "position:x", landing.x - 7.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	recovery.tween_method(_apply_shop_getup, 0.0, 1.0, SHOP_RISE_DURATION).set_delay(SHOP_STUN_DURATION)
-	await recovery.finished
+	var recovery_duration := SHOP_STUN_DURATION + GETUP_PRONE_DURATION + GETUP_RISE_DURATION
+	var daze := create_tween()
+	daze.tween_method(_update_landing_stars.bind(stars, recovery_duration), 0.0, recovery_duration, recovery_duration)
+	var slide := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	slide.tween_property(self, "position:x", landing.x - 7.0, 0.22)
+	await get_tree().create_timer(SHOP_STUN_DURATION, false).timeout
+	await _play_getup()
 
+	daze.kill()
 	stars.queue_free()
-	_shop_getup_progress = -1.0
 	z_index = original_z
 	set_physics_process(true)
 	set_process_unhandled_key_input(true)
@@ -306,31 +330,39 @@ func _shop_tumble(progress: float, start: Vector2, landing: Vector2) -> void:
 	rotation = (-TAU * 2.0 + SHOP_LANDING_ANGLE) * progress
 
 
-func _update_landing_stars(elapsed: float, stars: STUN_STARS) -> void:
-	if _shop_getup_progress < 0.0:
+func _update_landing_stars(elapsed: float, stars: STUN_STARS, duration: float) -> void:
+	if _getup_progress < 0.0:
 		stars.position = Vector2(0, -13) + Vector2.UP.rotated(-rotation) * 8.0
 	else:
-		stars.position = ShopGetUpPose.head_position(_shop_getup_progress) + Vector2(0, -4)
+		stars.position = GetUpPose.head_position(_getup_progress, _getup_limb_scale()) + Vector2(0, -4)
 	stars.rotation = -rotation
-	stars.update_orbit(elapsed, SHOP_STUN_DURATION + SHOP_RISE_DURATION - elapsed)
+	stars.update_orbit(elapsed, duration - elapsed)
 
 
-func _apply_shop_getup(progress: float) -> void:
+func _apply_getup_pose(progress: float) -> void:
 	rotation = 0.0
-	_shop_getup_progress = progress
+	_getup_progress = progress
 	queue_redraw()
 
 
+func _getup_limb_scale() -> float:
+	var bracing := smoothstep(0.0, 0.30, _getup_progress)
+	var standing := smoothstep(0.62, 0.98, _getup_progress)
+	return lerpf(1.0, GETUP_LIMB_SCALE, bracing * (1.0 - standing))
+
+
 func _draw() -> void:
-	if _shop_getup_progress < 0.0:
+	if _getup_progress < 0.0:
 		_draw_normal_pose()
 		return
 	var ground := Vector2(0, 4) + position.round() - position
-	var settled := smoothstep(0.83, 1.0, _shop_getup_progress)
+	var settled := smoothstep(0.83, 1.0, _getup_progress)
+	var limb_scale := _getup_limb_scale()
 	if is_instance_valid(weapon_holder) and settled < 0.98:
-		var grip := (ground + ShopGetUpPose.free_hand_position(_shop_getup_progress)).lerp(ground + Vector2(-2.7, -4.6), settled)
+		var pose_grip := ground + GetUpPose.free_hand_position(_getup_progress, limb_scale)
+		var grip := pose_grip.lerp(ground + Vector2(-2.7, -4.6), settled)
 		weapon_holder.draw_held(self, grip, facing)
-	ShopGetUpPose.draw_pose(self, ground, _shop_getup_progress, 1.0 - settled)
+	GetUpPose.draw_pose(self, ground, _getup_progress, 1.0 - settled, limb_scale)
 	if settled > 0.0:
 		_draw_normal_pose(settled)
 

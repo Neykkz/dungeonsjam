@@ -8,7 +8,7 @@
 [sub_resource type="RectangleShape2D" id="HurtZone"]
 size = Vector2(52, 51)
 
-[node name="SkullBoss" type="Node2D" groups=["boss_hud", "dungeon_damageable", "enemies"]]
+[node name="SkullBoss" type="Node2D" groups=["attack_control_immune", "boss_hud", "dungeon_damageable", "enemies"]]
 script = ExtResource("1")
 metadata/boss_title = "Череп"
 

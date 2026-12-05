@@ -23,6 +23,7 @@ shop_is_passage = true
 rotate_side_doors = true
 excluded_rooms = Array[StringName]([&"Room05"])
 reset_coins_on_enter = true
+play_spawn_getup = true
 
 [node name="Room05" parent="Rooms" index="4" unique_id=1291790132]
 visible = false

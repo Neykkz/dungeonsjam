@@ -52,6 +52,9 @@ func _ready() -> void:
 func apply_pain(
 	duration: float = -1.0, _source: Node = null, bypass_stun_immunity := false, preserve_knockback := false
 ) -> bool:
+	var actor := get_parent()
+	if actor != null and actor.is_in_group(&"attack_control_immune"):
+		return false
 	if immune_to_stun and not bypass_stun_immunity:
 		return false
 	if _health != null and (_health.is_dead or _health.invulnerable):
