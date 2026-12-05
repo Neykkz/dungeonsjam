@@ -6,6 +6,6 @@
 [ext_resource type="Texture2D" path="res://assets/ending_stories/bad_ending/BadEnd3.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/ending_stories/bad_ending/BadEnd.png" id="5"]
 
-[node name="BadEnding" instance=ExtResource("1")]
+[node name="BadEnding" groups=["music_ending"] instance=ExtResource("1")]
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
 restart_after_comic = true

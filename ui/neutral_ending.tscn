@@ -4,6 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/ending_stories/neutral_ending/NeutrALEND1.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ending_stories/neutral_ending/NEUTRALEND.png" id="3"]
 
-[node name="NeutralEnding" instance=ExtResource("1")]
+[node name="NeutralEnding" groups=["music_ending"] instance=ExtResource("1")]
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 restart_after_comic = true
