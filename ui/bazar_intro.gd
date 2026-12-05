@@ -1,6 +1,7 @@
 extends Control
 
 const ScreenFade := preload("res://ui/screen_fade.gd")
+const CONTROLS_HEIGHT := 34.0
 
 @export var frames: Array[Texture2D] = [
 	preload("res://assets/ui/bazar/bazar.png"),
@@ -20,6 +21,7 @@ var _transitioning := false
 
 
 func _ready() -> void:
+	_enforce_layout()
 	_show_frame()
 	if not restart_after_comic:
 		_transitioning = true
@@ -58,6 +60,18 @@ func _leave_prologue() -> void:
 	if GameState.return_to_start() != OK:
 		curtain.queue_free()
 		_transitioning = false
+
+
+## Ending comics inherit this scene, and in exported builds the inherited nodes
+## lose their anchors and collapse to 0x0 (blank grey screen). Rebuild the layout.
+func _enforce_layout() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$Background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_illustration.offset_bottom = -CONTROLS_HEIGHT
+	_controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_controls.offset_top = -CONTROLS_HEIGHT
+	_controls.offset_bottom = 0.0
 
 
 func _show_frame() -> void:
