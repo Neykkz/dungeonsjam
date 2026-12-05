@@ -20,6 +20,7 @@ const FRAME_FOOT_ROWS := [210.0, 189.0, 190.0, 200.0, 193.0]
 const ENTRANCE_TIME := 0.78
 const LANDING_TIME := 0.28
 const CLAW_RADIUS := 42.0
+const ATTACK_DAMAGE := 2
 const CLAW_WINDUP := 0.65
 const BREATH_WINDUP := 0.95
 const STRIKE_TIME := 0.28
@@ -140,13 +141,34 @@ func _strike(hero: Hero) -> void:
 		shake.shake(3.4, 0.20)
 	else:
 		shake.shake(2.6, 0.26)
+	_hit_decor()
 	if not is_instance_valid(hero):
 		return
 	var target := to_local(hero.global_position)
 	var hit := target.length_squared() <= CLAW_RADIUS * CLAW_RADIUS if _attack == Attack.CLAWS \
 		else Geometry2D.is_point_in_polygon(target, _strike_zone)
 	if hit:
-		hero.take_damage(2)
+		hero.take_damage(ATTACK_DAMAGE)
+
+
+func _hit_decor() -> void:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.transform = global_transform
+	query.collision_mask = BreakableFurniture.DAMAGE_LAYER
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	if _attack == Attack.CLAWS:
+		var claws := CircleShape2D.new()
+		claws.radius = CLAW_RADIUS
+		query.shape = claws
+	else:
+		var breath := ConvexPolygonShape2D.new()
+		breath.points = _strike_zone
+		query.shape = breath
+	for result in get_world_2d().direct_space_state.intersect_shape(query, 64):
+		var hurtbox_hit := result.get("collider") as HurtboxComponent
+		if hurtbox_hit != null:
+			hurtbox_hit.receive_hit(ATTACK_DAMAGE, self)
 
 
 func _enter_phase(next: Phase) -> void:

@@ -14,7 +14,6 @@ const Skills := preload("res://entities/hero/hero_skills.gd")
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
-	"res://locations/room_prototype/ending_4_room.tscn",
 ]
 const WOODEN_SWORD: StringName = &"wooden_sword"
 const POTIONS: Array[PotionData] = [
@@ -51,6 +50,7 @@ var _speed_left := 0.0
 var _strength_left := 0.0
 var _unlocked_skills: Array[int] = []
 var _choosing_skill := false
+var _death_transition_active := false
 var _chest_drop_retention: Dictionary[StringName, float] = {}
 
 
@@ -184,20 +184,38 @@ func tick_potion_effects(delta: float) -> void:
 
 
 func respawn_after_death() -> void:
-	if player_health != 0 or _choosing_skill:
+	if player_health != 0 or _choosing_skill or _death_transition_active:
 		return
+	var tree := get_tree()
+	var current_scene := tree.current_scene
+	if current_scene == null:
+		return
+	_death_transition_active = true
+	tree.paused = true
+	var death_count := player_deaths + 1
+	var cutscene := (load("res://ui/death_skull.tscn") as PackedScene).instantiate()
+	current_scene.add_child(cutscene)
+	await cutscene.play(death_count)
+	cutscene.queue_free()
+	_death_transition_active = false
+	if death_count > RESPAWN_SCENES.size():
+		var error := restart_run()
+		tree.paused = false
+		if error != OK:
+			push_error("Не удалось вернуться в лобби после смерти: %s" % error_string(error))
+		return
+
 	var remaining := get_available_skills()
-	if player_deaths < RESPAWN_SCENES.size() and not remaining.is_empty():
+	if not remaining.is_empty():
 		var scene := load("res://ui/death_skill_choice.tscn") as PackedScene
-		var current_scene := get_tree().current_scene
-		if scene != null and current_scene != null:
+		if scene != null:
 			_choosing_skill = true
-			get_tree().paused = true
 			var dialog := scene.instantiate()
 			dialog.setup(remaining)
 			current_scene.add_child(dialog)
 			return
 	_respawn()
+	tree.paused = false
 
 
 func has_skill(index: int) -> bool:
@@ -287,6 +305,7 @@ func reset_progress() -> void:
 	_strength_left = 0.0
 	_unlocked_skills.clear()
 	_choosing_skill = false
+	_death_transition_active = false
 	_chest_drop_retention.clear()
 	tick_potion_effects(0.0)
 	_reset_weapons()
