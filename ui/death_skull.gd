@@ -11,8 +11,8 @@ const FRAMES: Array[Texture2D] = [
 
 
 func play(death_count: int) -> void:
-	var final_death := death_count >= FRAMES.size()
-	_before.texture = FRAMES[2] if final_death else FRAMES[death_count - 1]
+	var final_death := death_count > FRAMES.size()
+	_before.texture = FRAMES.back() if final_death else FRAMES[maxi(0, death_count - 2)]
 	_before.modulate.a = 1.0 if final_death else 0.0
 	_before.visible = not final_death
 	_after.modulate.a = 0.0
@@ -23,9 +23,12 @@ func play(death_count: int) -> void:
 		sequence.tween_callback(_before.show)
 		sequence.tween_interval(1.35)
 	else:
-		_after.texture = FRAMES[death_count]
 		sequence.tween_property(_before, "modulate:a", 1.0, 0.45)
-		sequence.tween_interval(2.0)
-		sequence.tween_property(_after, "modulate:a", 1.0, 0.85)
-		sequence.tween_interval(0.65)
+		if death_count == 1:
+			sequence.tween_interval(1.35)
+		else:
+			_after.texture = FRAMES[death_count - 1]
+			sequence.tween_interval(2.0)
+			sequence.tween_property(_after, "modulate:a", 1.0, 0.85)
+			sequence.tween_interval(0.65)
 	await sequence.finished

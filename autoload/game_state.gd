@@ -10,10 +10,12 @@ const MAX_HEALTH := 6
 const ROOM_COUNT := 9
 const SHOP_ROOM := ROOM_COUNT - 1
 const ARENA_SCENE := "res://locations/arena/arena.tscn"
+const START_ROOM := "res://locations/room_prototype/ending_1_room.tscn"
 const Skills := preload("res://entities/hero/hero_skills.gd")
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
+	"res://locations/room_prototype/ending_4_room.tscn",
 ]
 const WOODEN_SWORD: StringName = &"wooden_sword"
 const POTIONS: Array[PotionData] = [
@@ -198,15 +200,9 @@ func respawn_after_death() -> void:
 	await cutscene.play(death_count)
 	cutscene.queue_free()
 	_death_transition_active = false
-	if death_count > RESPAWN_SCENES.size():
-		var error := restart_run()
-		tree.paused = false
-		if error != OK:
-			push_error("Не удалось вернуться в лобби после смерти: %s" % error_string(error))
-		return
 
 	var remaining := get_available_skills()
-	if not remaining.is_empty():
+	if death_count <= RESPAWN_SCENES.size() and not remaining.is_empty():
 		var scene := load("res://ui/death_skill_choice.tscn") as PackedScene
 		if scene != null:
 			_choosing_skill = true
@@ -265,8 +261,7 @@ func _respawn() -> Error:
 
 
 func return_to_start() -> Error:
-	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
-	var error := get_tree().change_scene_to_file(main_scene)
+	var error := get_tree().change_scene_to_file(START_ROOM)
 	if error == OK:
 		_coins_spent_on_route = 0
 	return error

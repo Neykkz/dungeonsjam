@@ -19,7 +19,14 @@ func _ready() -> void:
 	_counter.offset_top = -36
 	_counter.offset_bottom = -12
 	GameState.player_deaths_changed.connect(_update_counter)
+	get_tree().scene_changed.connect(_update_visibility)
 	_update_counter(GameState.player_deaths)
+	_update_visibility()
+
+
+func _update_visibility() -> void:
+	var scene := get_tree().current_scene
+	_counter.visible = scene != null and not scene.is_in_group(&"intro_screen")
 
 
 func _input(event: InputEvent) -> void:
