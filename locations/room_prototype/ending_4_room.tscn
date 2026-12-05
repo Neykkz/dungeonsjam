@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://entities/npcs/guide.tscn" id="true_guide"]
+[ext_resource type="Texture2D" path="res://assets/npc/true_guide_4.png" id="guide_portrait"]
+
 [ext_resource type="Script" path="res://locations/room_prototype/room_map.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/bad_ending.tscn" id="bad_ending"]
 [ext_resource type="PackedScene" path="res://locations/room_prototype/room.tscn" id="2"]
@@ -138,5 +141,12 @@ victory_comic = ExtResource("bad_ending")
 position = Vector2(194, 98)
 script = ExtResource("spawn_point")
 enemy_scene = ExtResource("dragon")
+
+[node name="TrueGuide" parent="Rooms/Room01" node_paths=PackedStringArray("hero") instance=ExtResource("true_guide")]
+position = Vector2(119, 124)
+hero = NodePath("../../../Hero")
+idle_sway = 0.0
+portrait = ExtResource("guide_portrait")
+dialogue_lines = PackedStringArray("Я дал тебе всю силу, что мог.", "Теперь тебя ничто не остановит.", "Чтобы выбраться, тебе нужно победить дракона.", "Убей дракона.")
 
 [node name="Decor" parent="Rooms/Shop" instance=ExtResource("shop")]

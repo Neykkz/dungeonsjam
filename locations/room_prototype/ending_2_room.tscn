@@ -1,5 +1,8 @@
 [gd_scene format=3 uid="uid://v4oj0ff1oydi"]
 
+[ext_resource type="PackedScene" path="res://entities/npcs/guide.tscn" id="true_guide"]
+[ext_resource type="Texture2D" path="res://assets/npc/true_guide_2.png" id="guide_portrait"]
+
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://ui/neutral_ending.tscn" id="neutral_ending"]
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="2_kt204"]
@@ -202,5 +205,12 @@ victory_comic = ExtResource("neutral_ending")
 position = Vector2(160, 95)
 script = ExtResource("3_8jgch")
 enemy_scene = ExtResource("eye_boss")
+
+[node name="TrueGuide" parent="Rooms/Room01" node_paths=PackedStringArray("hero") instance=ExtResource("true_guide")]
+position = Vector2(119, 124)
+hero = NodePath("../../../Hero")
+idle_sway = 0.0
+portrait = ExtResource("guide_portrait")
+dialogue_lines = PackedStringArray("Не бойся, путник. Я тебе помог, смерть тебе не страшна.", "Смерть не так страшна на самом деле.", "Когда-то и меня вела дорога приключений, но однажды я встретил купца…", "Не верь принцессам в подземелье.", "Помни, твои денежные запасы ограничены.", "Да пребудет с тобой сила.")
 
 [connection signal="hero_ejected" from="Rooms/Room04/Market/Sales/Ejection" to="." method="return_to_start"]

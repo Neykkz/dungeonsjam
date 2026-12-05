@@ -1,5 +1,8 @@
 [gd_scene format=3 uid="uid://db2q3n54m6ya6"]
 
+[ext_resource type="PackedScene" path="res://entities/npcs/guide.tscn" id="true_guide"]
+[ext_resource type="Texture2D" path="res://assets/npc/true_guide_1.png" id="guide_portrait"]
+
 [ext_resource type="PackedScene" path="res://locations/room_prototype/decorated_room_map.tscn" id="1_map"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="2_sales"]
 [ext_resource type="Script" uid="uid://pc7524401jg4" path="res://locations/room_prototype/room_encounter.gd" id="3_encounter"]
@@ -46,6 +49,13 @@ keep_loot_in_room = true
 [node name="StarterChest2" parent="Rooms/Room01/Encounter" index="1" instance=ExtResource("chest")]
 position = Vector2(177, 91)
 keep_loot_in_room = true
+
+[node name="TrueGuide" parent="Rooms/Room01" node_paths=PackedStringArray("hero") instance=ExtResource("true_guide")]
+position = Vector2(119, 124)
+hero = NodePath("../../../Hero")
+idle_sway = 0.0
+portrait = ExtResource("guide_portrait")
+dialogue_lines = PackedStringArray("Привет! Хочешь отсюда выбраться? Я тебе помогу.", "Похоже, ты сильно ударился головой. Помнишь, как ходить? Используй стрелки.", "Подойди к сундуку и нажми E, чтобы открыть его. Нажми E у выпавшего оружия, чтобы подобрать его.", "Пробел — атака. У двери нажми E, чтобы перейти в следующую комнату. В боевых комнатах сначала победи врагов.")
 
 [node name="Encounter" type="Node2D" parent="Rooms/Room02" parent_id_path=PackedInt32Array(2075916204) index="3" unique_id=1735797224]
 z_as_relative = false
