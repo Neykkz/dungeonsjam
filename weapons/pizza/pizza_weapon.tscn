@@ -12,5 +12,5 @@ attack_spawn_offset = 12.0
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
 z_index = 2
-scale = Vector2(0.55, 0.55)
+scale = Vector2(0.069, 0.069)
 texture = ExtResource("2")

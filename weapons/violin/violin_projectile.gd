@@ -10,7 +10,6 @@ signal finished
 @export var lifetime: float = 0.8
 @export var knockback_force: float = 110.0
 
-@onready var sprite: Sprite2D = $Sprite2D
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var pierce: LayerPierceComponent = $LayerPierceComponent
 
@@ -51,8 +50,6 @@ func launch_charged(
 	hitbox.reset_hits()
 	pierce.max_targets = maxi(pierce_count, 1)
 	pierce.reset(base_damage)
-	if sprite != null:
-		sprite.position = Vector2.ZERO
 
 
 func _physics_process(delta: float) -> void:
@@ -82,8 +79,12 @@ func _on_target_hit(hurtbox: Node, target: Node2D, _damage: float) -> void:
 
 func _draw() -> void:
 	var alpha := clampf(_life_left / maxf(lifetime, 0.001), 0.0, 1.0)
-	draw_line(Vector2(-13.0, 0.0), Vector2(-5.0, 0.0), Color(0.95, 0.85, 0.55, alpha * 0.7), 1.0)
-	draw_line(Vector2(-10.0, -2.0), Vector2(-6.0, -2.0), Color(1.0, 1.0, 0.8, alpha * 0.5), 1.0)
+	var pulse := 0.5 + 0.5 * sin((lifetime - _life_left) * TAU * 12.0)
+	var wave_color := Color(1.0, 0.88, 0.60, alpha * 0.75)
+	for index in 3:
+		var center := Vector2(4.0 - index * 6.0 - pulse * 3.0, 0.0)
+		draw_arc(center, 4.0 + index * 1.4, -0.95, 0.95, 12, wave_color, 1.0, true)
+		wave_color.a *= 0.66
 
 
 func _finish() -> void:
