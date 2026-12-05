@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/death_skull.gd" id="1"]
 
-[node name="DeathSkull" type="CanvasLayer"]
+[node name="DeathSkull" type="CanvasLayer" groups=["music_ending"]]
 process_mode = 3
 layer = 30
 script = ExtResource("1")

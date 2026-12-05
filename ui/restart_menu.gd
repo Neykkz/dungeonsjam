@@ -1,13 +1,17 @@
 extends CanvasLayer
 
-@onready var _confirmation: ConfirmationDialog = $Confirmation
+const SettingsOverlay := preload("res://ui/settings_overlay.gd")
 
-var _was_paused := false
+@onready var _overlay: SettingsOverlay = $SettingsOverlay
+
+var _restart_requested := false
 
 
 func _ready() -> void:
-	_confirmation.canceled.connect(_cancel)
-	_confirmation.confirmed.connect(_restart)
+	$Buttons/Restart.pressed.connect(_ask_to_restart)
+	$Buttons/Settings.pressed.connect(_show_settings)
+	_overlay.closed.connect(_resume)
+	_overlay.action_confirmed.connect(_confirm_action)
 
 
 func _input(event: InputEvent) -> void:
@@ -15,25 +19,39 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.physical_keycode != KEY_R and event.keycode != KEY_R:
 		return
-	get_viewport().set_input_as_handled()
-	if not _confirmation.visible:
+	if not get_tree().paused:
+		get_viewport().set_input_as_handled()
 		_ask_to_restart()
 
 
 func _ask_to_restart() -> void:
-	_was_paused = get_tree().paused
+	if get_tree().paused:
+		return
+	_restart_requested = true
 	get_tree().paused = true
-	_confirmation.popup_centered()
-	_confirmation.get_cancel_button().grab_focus()
+	_overlay.open_confirmation("Начать заново?\nТекущий забег будет сброшен.", "Перезапуск")
 
 
-func _cancel() -> void:
-	get_tree().paused = _was_paused
+func _show_settings() -> void:
+	if get_tree().paused:
+		return
+	_restart_requested = false
+	get_tree().paused = true
+	_overlay.open_settings(true)
 
 
-func _restart() -> void:
+func _resume() -> void:
+	get_tree().paused = false
+
+
+func _confirm_action() -> void:
 	var tree := get_tree()
-	tree.paused = false
-	if GameState.restart_run() != OK:
-		tree.paused = _was_paused
-		push_error("Не удалось перезапустить игру.")
+	if _restart_requested:
+		if GameState.restart_run() != OK:
+			push_error("Не удалось перезапустить игру.")
+		tree.paused = false
+	elif tree.change_scene_to_file("res://ui/main_menu.tscn") == OK:
+		GameState.reset_progress()
+		tree.paused = false
+	else:
+		_overlay.open_settings(true)

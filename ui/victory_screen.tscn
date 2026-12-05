@@ -36,7 +36,7 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 0.86, 0.56, 1)
 
-[node name="VictoryScreen" type="CanvasLayer"]
+[node name="VictoryScreen" type="CanvasLayer" groups=["music_ending"]]
 process_mode = 3
 layer = 10
 script = ExtResource("1")

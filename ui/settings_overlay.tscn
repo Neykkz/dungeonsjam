@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/settings_overlay.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/stone_theme.tres" id="2"]
+
+[node name="SettingsOverlay" type="Control"]
+process_mode = 3
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.031, 0.023, 0.048, 0.78)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(382, 0)
+layout_mode = 2
+
+[node name="Settings" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Settings"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Center/Panel/Settings/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Настройки"
+
+[node name="Minimize" type="Button" parent="Center/Panel/Settings/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 38)
+layout_mode = 2
+tooltip_text = "Свернуть настройки"
+text = "−"
+
+[node name="Close" type="Button" parent="Center/Panel/Settings/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 38)
+layout_mode = 2
+tooltip_text = "Закрыть настройки"
+text = "×"
+
+[node name="Music" type="CheckButton" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Музыка"
+
+[node name="Effects" type="CheckButton" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Звуковые эффекты"
+
+[node name="Continue" type="Button" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Продолжить"
+
+[node name="ExitRun" type="Button" parent="Center/Panel/Settings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Выйти на главный экран"
+
+[node name="Confirmation" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Message" type="Label" parent="Center/Panel/Confirmation"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Center/Panel/Confirmation"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Cancel" type="Button" parent="Center/Panel/Confirmation/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Отмена"
+
+[node name="Confirm" type="Button" parent="Center/Panel/Confirmation/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Да"

@@ -80,6 +80,10 @@ func _physics_process(_delta: float) -> void:
 			door_hint.show()
 
 
+func get_music_context() -> StringName:
+	return &"shop"
+
+
 func _on_coins_changed(_balance: int) -> void:
 	_check_affordability.call_deferred()
 

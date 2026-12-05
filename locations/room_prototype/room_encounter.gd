@@ -26,6 +26,10 @@ var has_chests := false
 var waiting_for_weapon := false
 
 
+func has_live_enemies() -> bool:
+	return _enemies_left > 0
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	if required_pickup != null:

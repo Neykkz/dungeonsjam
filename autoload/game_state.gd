@@ -194,6 +194,7 @@ func respawn_after_death() -> void:
 		return
 	_death_transition_active = true
 	tree.paused = true
+	GameAudio.silence_for_death()
 	var death_count := player_deaths + 1
 	var cutscene := (load("res://ui/death_skull.tscn") as PackedScene).instantiate()
 	current_scene.add_child(cutscene)

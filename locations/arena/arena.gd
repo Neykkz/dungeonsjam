@@ -340,6 +340,10 @@ func _show_victory() -> void:
 	add_child(VICTORY_SCENE.instantiate())
 
 
+func get_music_context() -> StringName:
+	return &"fight" if living_enemies > 0 else &"relax"
+
+
 func update_status() -> void:
 	dungeon_room.cleared = living_enemies == 0 and not knight_reward_pending and not _queen_audience_pending
 	if _room_has_chest and not hero.weapon_holder.has_weapon():
