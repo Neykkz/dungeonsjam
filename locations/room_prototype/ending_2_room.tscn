@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://interactables/merchant.tscn" id="merchant"]
 [ext_resource type="PackedScene" path="res://interactables/merchant_sales.tscn" id="sales"]
 [ext_resource type="Script" path="res://locations/room_prototype/room_decor.gd" id="room_activity"]
+[ext_resource type="PackedScene" path="res://entities/eye_boss/eye_boss.tscn" id="eye_boss"]
 
 [node name="Ending2Room" unique_id=48852446 instance=ExtResource("1_map")]
 start_cell = Vector2i(2, 2)
@@ -186,3 +187,13 @@ enemy_scene = ExtResource("red_mage")
 position = Vector2(218, 101)
 script = ExtResource("3_8jgch")
 enemy_scene = ExtResource("5_emai0")
+
+[node name="Encounter" type="Node2D" parent="Rooms/Room08" parent_id_path=PackedInt32Array(1315419921) index="3"]
+z_as_relative = false
+script = ExtResource("2_kt204")
+finishes_run = true
+
+[node name="EyeBossSpawn" type="Marker2D" parent="Rooms/Room08/Encounter"]
+position = Vector2(160, 95)
+script = ExtResource("3_8jgch")
+enemy_scene = ExtResource("eye_boss")

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/eye_boss/summoned_eye.gd" id="1"]
+[ext_resource type="Script" path="res://entities/eye_boss/one_hit_health.gd" id="2"]
+[ext_resource type="Script" path="res://components/hurtbox_component.gd" id="3"]
+
+[sub_resource type="CircleShape2D" id="Zone"]
+radius = 6.0
+
+[node name="SummonedEye" type="Node2D" groups=["enemies"]]
+script = ExtResource("1")
+speed = 112.0
+lifetime = 2.3
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2")
+max_health = 1.0
+free_owner_on_death = true
+
+[node name="HurtboxComponent" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3")
+hurtbox_layer = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxComponent"]
+shape = SubResource("Zone")
