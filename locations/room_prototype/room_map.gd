@@ -116,6 +116,13 @@ func _doors_locked() -> bool:
 	return current_room.exit_kind == DungeonRoom.ExitKind.DOOR and not current_room.cleared
 
 
+func get_music_context() -> StringName:
+	if current_room == shop or current_room.has_node("Market"):
+		return &"shop"
+	var encounter := current_room.get_node_or_null("Encounter") as RoomEncounter
+	return &"fight" if encounter != null and encounter.has_live_enemies() else &"relax"
+
+
 func get_play_bounds() -> Rect2:
 	var floor_rect := DungeonRoom.FLOOR
 	return Rect2(to_global(floor_rect.position), to_global(floor_rect.end) - to_global(floor_rect.position))

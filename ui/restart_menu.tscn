@@ -1,15 +1,43 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/restart_menu.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/settings_icon.svg" id="2_settings"]
+[ext_resource type="Texture2D" path="res://assets/ui/restart_icon.svg" id="3_restart"]
+[ext_resource type="Theme" path="res://ui/stone_theme.tres" id="4_theme"]
+[ext_resource type="PackedScene" path="res://ui/settings_overlay.tscn" id="5_overlay"]
 
 [node name="RestartMenu" type="CanvasLayer"]
 process_mode = 3
 layer = 10
 script = ExtResource("1")
 
-[node name="Confirmation" type="ConfirmationDialog" parent="."]
-title = "Перезапуск игры"
-size = Vector2i(440, 135)
-dialog_text = "Точно хотите начать заново?\nТекущий забег будет сброшен."
-ok_button_text = "Да"
-cancel_button_text = "Нет"
+[node name="Buttons" type="HBoxContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -103.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = 53.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+theme = ExtResource("4_theme")
+
+[node name="Settings" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Настройки"
+icon = ExtResource("2_settings")
+icon_alignment = 1
+
+[node name="Restart" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Перезапустить забег (Ctrl+R)"
+icon = ExtResource("3_restart")
+icon_alignment = 1
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("5_overlay")]
