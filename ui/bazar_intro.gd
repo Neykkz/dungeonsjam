@@ -1,5 +1,7 @@
 extends Control
 
+const ScreenFade := preload("res://ui/screen_fade.gd")
+
 @export var frames: Array[Texture2D] = [
 	preload("res://assets/ui/bazar/bazar.png"),
 	preload("res://assets/ui/bazar/bazar_scene_2.png"),
@@ -14,6 +16,7 @@ extends Control
 @onready var _controls: Label = $Controls
 @onready var _navigation_hint := _controls.text
 var _frame := 0
+var _leaving := false
 
 
 func _ready() -> void:
@@ -21,6 +24,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _leaving:
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: Key = event.keycode if event.keycode != KEY_NONE else event.physical_keycode
@@ -33,13 +39,21 @@ func _input(event: InputEvent) -> void:
 				if restart_after_comic:
 					GameState.restart_run()
 				else:
-					GameState.return_to_start()
+					_leave_prologue()
 				return
 			_frame += 1
 		_:
 			return
 	get_viewport().set_input_as_handled()
 	_show_frame()
+
+
+func _leave_prologue() -> void:
+	_leaving = true
+	var curtain := await ScreenFade.to_black(self)
+	if GameState.return_to_start() != OK:
+		curtain.queue_free()
+		_leaving = false
 
 
 func _show_frame() -> void:

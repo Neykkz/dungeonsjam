@@ -12,6 +12,7 @@ const SHOP_ROOM := ROOM_COUNT - 1
 const ARENA_SCENE := "res://locations/arena/arena.tscn"
 const START_ROOM := "res://locations/room_prototype/ending_1_room.tscn"
 const Skills := preload("res://entities/hero/hero_skills.gd")
+const ScreenFade := preload("res://ui/screen_fade.gd")
 const RESPAWN_SCENES: Array[String] = [
 	"res://locations/room_prototype/ending_2_room.tscn",
 	"res://locations/room_prototype/ending_3_room.tscn",
@@ -196,8 +197,10 @@ func respawn_after_death() -> void:
 	tree.paused = true
 	GameAudio.silence_for_death()
 	var death_count := player_deaths + 1
+	var curtain := await ScreenFade.to_black(current_scene)
 	var cutscene := (load("res://ui/death_skull.tscn") as PackedScene).instantiate()
 	current_scene.add_child(cutscene)
+	curtain.queue_free()
 	await cutscene.play(death_count)
 	cutscene.queue_free()
 	_death_transition_active = false

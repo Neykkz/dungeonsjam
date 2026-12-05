@@ -5,6 +5,7 @@ const EnemySpawnPoint := preload("res://locations/room_prototype/enemy_spawn_poi
 const Slime := preload("res://entities/slime/slime.gd")
 const STARTER_CHEST_SCENE := preload("res://interactables/chest.tscn")
 const VICTORY_SCENE := preload("res://ui/victory_screen.tscn")
+const ScreenFade := preload("res://ui/screen_fade.gd")
 const Hero := preload("res://entities/hero/hero.gd")
 const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
@@ -138,15 +139,21 @@ func _on_required_pickup_collected(_weapon: WeaponData) -> void:
 
 
 func _show_victory() -> void:
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	if not is_inside_tree() or not is_visible_in_tree():
 		return
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
 	if is_instance_valid(hero) and hero.hp > 0:
+		var tree := get_tree()
+		tree.paused = true
 		GameAudio.play_cue(&"victory")
-		if victory_comic != null and get_tree().change_scene_to_packed(victory_comic) == OK:
-			return
+		var curtain := await ScreenFade.to_black(tree.current_scene)
+		if victory_comic != null:
+			tree.paused = false
+			if tree.change_scene_to_packed(victory_comic) == OK:
+				return
 		add_child(VICTORY_SCENE.instantiate())
+		curtain.queue_free()
 
 
 func _register_chest(chest: Chest) -> void:
