@@ -20,6 +20,7 @@
 [node name="Ending2Room" node_paths=PackedStringArray("merchant_ejection") unique_id=48852446 instance=ExtResource("1_map")]
 start_cell = Vector2i(2, 2)
 shop_entrances = Dictionary[Vector2i, Vector2i]({})
+rotate_side_doors = true
 reset_coins_on_enter = true
 merchant_ejection = NodePath("Rooms/Room04/Market/Sales/Ejection")
 

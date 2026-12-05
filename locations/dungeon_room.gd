@@ -65,6 +65,7 @@ const DOOR_TINT := Color(0.645, 0.518, 0.722, 1)
 const HORIZONTAL_WALL_DEPTH := 18.0
 const SIDE_WALL_DEPTH := 15.0
 const SIDE_DOOR_SPRITE_OFFSET := 6.0
+const ROTATED_SIDE_DOOR_SPRITE_OFFSET := 12.0
 const GATE_CLOSED := Rect2(653, 13, 195, 222)
 const GATE_OPEN := Rect2(1240, 12, 198, 225)
 const COLUMN := Rect2(10, 11, 101, 178)
@@ -77,6 +78,7 @@ const COLUMN := Rect2(10, 11, 101, 178)
 @export var open_archway_directions: Array[Vector2i] = []
 
 var cleared := false
+var rotate_side_doors := false
 var exit_direction := Vector2i.UP
 var exit_kind := ExitKind.ARCHWAY
 var boss_entrance_direction := Vector2i.ZERO
@@ -322,16 +324,21 @@ func draw_exit() -> void:
 
 func draw_directional_door(direction: Vector2i, state: ExitFrame) -> void:
 	var center: Vector2 = EXIT_CENTERS[direction]
-	center.x += direction.x * SIDE_DOOR_SPRITE_OFFSET
-	var frame: Rect2 = EXIT_FRAMES[direction][state]
+	var side_offset := ROTATED_SIDE_DOOR_SPRITE_OFFSET if rotate_side_doors else SIDE_DOOR_SPRITE_OFFSET
+	center.x += direction.x * side_offset
+	var frame_direction := direction
+	var angle := 0.0
+	if rotate_side_doors and direction.x != 0:
+		frame_direction = Vector2i.UP
+		angle = direction.x * PI / 2.0
+	var frame: Rect2 = EXIT_FRAMES[frame_direction][state]
 	var size := frame.size * (28.0 / frame.size.y)
 	if direction == Vector2i.DOWN:
 		center.y = FLOOR_BOTTOM + size.y * 0.5
-		draw_set_transform(center, PI)
-		draw_texture_rect_region(DOORS, Rect2(-size / 2.0, size), frame, DOOR_TINT)
-		draw_set_transform(Vector2.ZERO)
-		return
-	draw_texture_rect_region(DOORS, Rect2(center - size / 2.0, size), frame, DOOR_TINT)
+		angle = PI
+	draw_set_transform(center, angle)
+	draw_texture_rect_region(DOORS, Rect2(-size / 2.0, size), frame, DOOR_TINT)
+	draw_set_transform(Vector2.ZERO)
 
 
 func draw_boss_gate(center: Vector2, opened: bool) -> void:
