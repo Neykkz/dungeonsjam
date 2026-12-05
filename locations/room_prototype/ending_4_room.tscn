@@ -99,7 +99,12 @@ color = Color(0.76, 0.74, 0.80, 1)
 
 [node name="Decor" parent="Rooms/Room01" instance=ExtResource("room_01")]
 
-[node name="StarterSword" parent="Rooms/Room01" instance=ExtResource("pickup")]
+[node name="Encounter" type="Node2D" parent="Rooms/Room01" node_paths=PackedStringArray("required_pickup")]
+z_as_relative = false
+script = ExtResource("encounter")
+required_pickup = NodePath("StarterSword")
+
+[node name="StarterSword" parent="Rooms/Room01/Encounter" instance=ExtResource("pickup")]
 position = Vector2(166, 106)
 weapon_data = ExtResource("sword")
 

@@ -10,6 +10,7 @@ const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 
 @export var lock_doors := true
 @export var require_starter_chest := false
+@export var required_pickup: WeaponPickup
 @export var completion_reward: PackedScene
 @export var skip_if_weapon_unlocked: StringName
 @export var finishes_run := false
@@ -20,12 +21,16 @@ const SPAWNED_ENEMY_GROUP := &"room_spawned_enemy"
 var _started := false
 var _enemies_left := 0
 var _waiting_for_reward := false
+var _waiting_for_pickup := false
 var has_chests := false
 var waiting_for_weapon := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
+	if required_pickup != null:
+		_waiting_for_pickup = true
+		required_pickup.collected.connect(_on_required_pickup_collected, CONNECT_ONE_SHOT)
 	for child in get_children():
 		if child is Chest:
 			_register_chest(child)
@@ -123,6 +128,11 @@ func _on_reward_collected(_weapon: WeaponData) -> void:
 	_update_doors()
 
 
+func _on_required_pickup_collected(_weapon: WeaponData) -> void:
+	_waiting_for_pickup = false
+	_update_doors()
+
+
 func _show_victory() -> void:
 	await get_tree().create_timer(0.65).timeout
 	if not is_inside_tree() or not is_visible_in_tree():
@@ -173,7 +183,7 @@ func _update_doors() -> void:
 	if not is_inside_tree():
 		return
 	var hero := get_tree().get_first_node_in_group(&"dungeon_hero") as Hero
-	waiting_for_weapon = _waiting_for_reward or (_enemies_left == 0 and has_chests and is_instance_valid(hero) \
+	waiting_for_weapon = _waiting_for_pickup or _waiting_for_reward or (_enemies_left == 0 and has_chests and is_instance_valid(hero) \
 		and hero.weapon_holder.get_weapon_data(GameState.equipped_weapon_id) == null)
 	_room.cleared = _enemies_left == 0 and not waiting_for_weapon and not finishes_run
 	_room.queue_redraw()

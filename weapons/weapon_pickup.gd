@@ -3,6 +3,7 @@ extends Node2D
 
 const GOLD := Color("#ffd36c")
 const Hero := preload("res://entities/hero/hero.gd")
+const DungeonRoom := preload("res://locations/dungeon_room.gd")
 
 ## Универсальная обёртка над любым WeaponData. Оружие больше не подбирается
 ## автоматически: игрок должен войти в зону и нажать interact (E).
@@ -24,6 +25,8 @@ var _drop_container: Node
 static func spawn_drop(
 	context: Node, scene: PackedScene, data: WeaponData, origin: Vector2, direction: Vector2, container: Node = null
 ) -> WeaponPickup:
+	if container == null:
+		container = _find_room(context)
 	var drop_container := container
 	var pickup: WeaponPickup
 	if container == null and data.get_rarity() == WeaponData.Rarity.LEGENDARY:
@@ -40,6 +43,15 @@ static func spawn_drop(
 		pickup.setup(data)
 		pickup.start_drop(direction)
 	return pickup
+
+
+static func _find_room(context: Node) -> Node2D:
+	var node := context
+	while node != null:
+		if node is DungeonRoom:
+			return node
+		node = node.get_parent()
+	return null
 
 
 func _ready() -> void:
@@ -84,7 +96,9 @@ func start_drop(direction: Vector2 = Vector2.ZERO) -> void:
 
 	var move_tween := create_tween()
 	move_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	move_tween.tween_property(self, "global_position", target, 0.28)
+	var drop_parent := get_parent() as Node2D
+	var local_target := drop_parent.to_local(target) if drop_parent != null else target
+	move_tween.tween_property(self, "position", local_target, 0.28)
 
 	var hop_tween := create_tween()
 	hop_tween.set_trans(Tween.TRANS_QUAD)
