@@ -19,10 +19,10 @@ const GUARD_DURATION := 1.5
 const RAGE_DURATION := 3.0
 const RAGE_RECOVERY_RATE := 1.5
 const MOVEMENT_KEY_DIRECTIONS := {
-	&"ui_left": Vector2.LEFT,
-	&"ui_right": Vector2.RIGHT,
-	&"ui_up": Vector2.UP,
-	&"ui_down": Vector2.DOWN,
+	&"move_left": Vector2.LEFT,
+	&"move_right": Vector2.RIGHT,
+	&"move_up": Vector2.UP,
+	&"move_down": Vector2.DOWN,
 }
 const PLAYER_MAX_HP := preload("res://autoload/game_state.gd").MAX_HEALTH
 const PLAYER_HURT_TIME := 0.65
@@ -95,7 +95,7 @@ func _activate_skill(index: int) -> void:
 		return
 	match index:
 		Skills.Skill.DASH:
-			var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+			var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 			_dash_direction = direction.normalized() if direction != Vector2.ZERO else facing
 			_dash_left = DASH_DURATION
 		Skills.Skill.GUARD:
@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	_frost_left = maxf(0.0, _frost_left - delta)
 	if _frost_left <= 0.0:
 		_frost_hits = 0
-	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if direction != Vector2.ZERO:
 		facing = direction.normalized()
 		weapon_holder.set_aim(facing)
@@ -181,7 +181,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			weapon_holder.retarget_attack(MOVEMENT_KEY_DIRECTIONS[action])
 			return
-	if event.physical_keycode != KEY_SPACE:
+	if not event.is_action(&"attack"):
 		return
 	if not event.pressed:
 		weapon_holder.release_attack()

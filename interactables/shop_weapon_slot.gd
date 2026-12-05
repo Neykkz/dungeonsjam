@@ -153,6 +153,6 @@ func _refresh() -> void:
 	prompt.visible = not sold and _has_offer() and is_instance_valid(_player)
 	if prompt.visible:
 		if potion_data != null:
-			prompt.text = "%s · %d монет [E]\n%s" % [potion_data.display_name, price, potion_data.description]
+			prompt.text = KeyBindings.format_hint("%s · %d монет [E]\n%s" % [potion_data.display_name, price, potion_data.description])
 		else:
-			prompt.text = "%s · %d монет [E]" % [weapon_data.display_name, price]
+			prompt.text = KeyBindings.format_hint("%s · %d монет [E]" % [weapon_data.display_name, price])

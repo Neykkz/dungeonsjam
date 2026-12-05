@@ -52,4 +52,4 @@ func _update_prompt() -> void:
 	elif is_instance_valid(_hero) and _hero.hp >= Hero.PLAYER_MAX_HP:
 		prompt.text = "Здоровье полное"
 	else:
-		prompt.text = "[E] Восстановить здоровье"
+		prompt.text = KeyBindings.format_hint("[E] Восстановить здоровье")

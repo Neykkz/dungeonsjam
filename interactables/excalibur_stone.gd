@@ -20,7 +20,7 @@ func _refresh_visual() -> void:
 	_set_blade_crop(BURIED_BLADE_PIXELS)
 	sprite.position = Vector2(0, EMBEDDED_Y)
 	sprite.rotation = PI
-	prompt.text = "[E] Потянуть меч"
+	prompt.text = KeyBindings.format_hint("[E] Потянуть меч")
 
 
 func _set_blade_crop(pixels: float) -> void:
@@ -72,7 +72,7 @@ func _try_to_loosen() -> void:
 		tug.tween_property(sprite, "scale:y", 0.146, 0.09)
 		tug.tween_property(sprite, "scale:y", BLADE_SCALE, 0.11)
 	await tug.finished
-	prompt.text = "Камень шатается… [E] Рвануть" if loosening else "Не поддаётся… [E] Ещё раз"
+	prompt.text = KeyBindings.format_hint("Камень шатается… [E] Рвануть" if loosening else "Не поддаётся… [E] Ещё раз")
 
 
 func _lift_stone() -> void:

@@ -25,6 +25,7 @@ func _ready() -> void:
 	EventBus.coins_changed.connect(_update_equipment.unbind(1))
 	GameState.weapon_changed.connect(_update_equipment.unbind(1))
 	GameState.potions_changed.connect(_update_potion)
+	KeyBindings.bindings_changed.connect(_update_potion)
 	_on_hero_health_changed(hero.hp)
 	_update_equipment()
 	_update_attack_charge()
@@ -52,7 +53,7 @@ func _update_potion() -> void:
 		for potion in GameState.potions:
 			if potion.kind == next.kind:
 				count += 1
-		_potion.text = "[Q] %s · %d" % [next.display_name, count]
+		_potion.text = "[%s] %s · %d" % [KeyBindings.primary_name(&"use_potion"), next.display_name, count]
 	elif not GameState.potions.is_empty():
 		_potion.text = "Зелье лечения · %d" % GameState.potions.size()
 	else:

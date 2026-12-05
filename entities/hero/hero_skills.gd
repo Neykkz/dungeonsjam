@@ -18,8 +18,7 @@ const ICONS: Array[Texture2D] = [
 
 
 static func key_label(index: int) -> String:
-	for event in InputMap.action_get_events(ACTIONS[index]):
-		if event is InputEventKey:
-			var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-			return OS.get_keycode_string(code)
+	var bindings: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"KeyBindings")
+	if bindings != null:
+		return bindings.primary_name(ACTIONS[index])
 	return "—"

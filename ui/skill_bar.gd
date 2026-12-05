@@ -13,8 +13,15 @@ var _key_labels: Array[String] = []
 
 
 func _ready() -> void:
+	_refresh_key_labels()
+	KeyBindings.bindings_changed.connect(_refresh_key_labels)
+
+
+func _refresh_key_labels() -> void:
+	_key_labels.clear()
 	for index in Skills.ACTIONS.size():
 		_key_labels.append(Skills.key_label(index))
+	queue_redraw()
 
 
 func _process(_delta: float) -> void:
